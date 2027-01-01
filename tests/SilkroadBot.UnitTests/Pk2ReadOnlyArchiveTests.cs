@@ -118,7 +118,7 @@ public sealed class Pk2ReadOnlyArchiveTests
         const int root = 256;
         const int child = root + 2560;
         var bytes = new byte[child + 2560];
-        Encoding.UTF8.GetBytes("Joymax Pak File").CopyTo(bytes, 0);
+        Encoding.ASCII.GetBytes("JoyMax File Manager!").CopyTo(bytes, 0);
         WriteEntry(bytes, root, 0, 1, "icon", child, 0);
         BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(child + (19 * 128) + 118, 8), child);
         var path = WriteTempArchive(bytes);
@@ -139,7 +139,7 @@ public sealed class Pk2ReadOnlyArchiveTests
         const int root = 256;
         const int child = root + 2560;
         var bytes = new byte[child + 2560];
-        Encoding.UTF8.GetBytes("Joymax Pak File").CopyTo(bytes, 0);
+        Encoding.ASCII.GetBytes("JoyMax File Manager!").CopyTo(bytes, 0);
         WriteEntry(bytes, root, 0, 1, "icon", child, 0);
         WriteEntry(bytes, child, 0, 2, "oversized.ddj", child + 2560, (uint)Pk2ReadOnlyArchive.MaximumFileSize + 1);
         var path = WriteTempArchive(bytes);
@@ -154,6 +154,48 @@ public sealed class Pk2ReadOnlyArchiveTests
         finally { File.Delete(path); }
     }
 
+
+    [Fact]
+    public void TryReadFile_ReadsFullEightyNineByteEntryName()
+    {
+        var longName = new string('a', 82) + ".ddj";
+        var payload = new byte[] { 6, 5, 4 };
+        const int root = 256;
+        const int child = root + 2560;
+        const int fileOffset = child + 2560;
+        var bytes = new byte[fileOffset + payload.Length];
+        Encoding.ASCII.GetBytes("JoyMax File Manager!").CopyTo(bytes, 0);
+        WriteEntry(bytes, root, 0, 1, "icon", child, 0);
+        WriteEntry(bytes, child, 0, 2, longName, fileOffset, (uint)payload.Length);
+        payload.CopyTo(bytes, fileOffset);
+        var path = WriteTempArchive(bytes);
+
+        try
+        {
+            using var archive = new Pk2ReadOnlyArchive(path);
+            Assert.True(archive.TryReadFile("icon/" + longName, out var actual, out var error), error);
+            Assert.Equal(payload, actual);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void Constructor_RejectsInvalidHeaderSignature()
+    {
+        var path = CreateArchive([1]);
+        try
+        {
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.None))
+            {
+                stream.Position = 0;
+                stream.Write(Encoding.ASCII.GetBytes("Not a PK2 archive!!!"));
+            }
+
+            Assert.Throws<InvalidDataException>(() => new Pk2ReadOnlyArchive(path));
+        }
+        finally { File.Delete(path); }
+    }
+
     private static string CreateArchive(byte[] fileContent, bool encrypted = false)
     {
         const int rootBlockOffset = 256;
@@ -161,7 +203,7 @@ public sealed class Pk2ReadOnlyArchiveTests
         const int fileOffset = childBlockOffset + 2560;
 
         var bytes = new byte[fileOffset + fileContent.Length];
-        Encoding.UTF8.GetBytes("Joymax Pak File").CopyTo(bytes, 0);
+        Encoding.ASCII.GetBytes("JoyMax File Manager!").CopyTo(bytes, 0);
         bytes[34] = encrypted ? (byte)1 : (byte)0;
 
         WriteEntry(bytes, rootBlockOffset, 0, 1, "icon", childBlockOffset, 0);
@@ -198,7 +240,7 @@ public sealed class Pk2ReadOnlyArchiveTests
         const int fileOffset = chained + 2560;
         var payload = new byte[] { 4, 3, 2, 1 };
         var bytes = new byte[fileOffset + payload.Length];
-        Encoding.UTF8.GetBytes("Joymax Pak File").CopyTo(bytes, 0);
+        Encoding.ASCII.GetBytes("JoyMax File Manager!").CopyTo(bytes, 0);
         WriteEntry(bytes, root, 0, 1, "icon", child, 0);
         BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(child + (19 * 128) + 118, 8), chained);
         WriteEntry(bytes, chained, 0, 2, "icon_default.ddj", fileOffset, (uint)payload.Length);
