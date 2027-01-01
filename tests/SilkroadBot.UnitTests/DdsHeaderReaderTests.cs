@@ -87,8 +87,6 @@ public sealed class DdsHeaderReaderTests
     public void TryReadInfo_RecognizesUncompressedRgb24()
     {
         var dds = CreateRgbDds(2, 1, 24, 6);
-        BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(104, 4), 0);
-
         var result = DdsHeaderReader.TryReadInfo(dds, out var info, out var error);
 
         Assert.True(result, error);
@@ -128,7 +126,7 @@ public sealed class DdsHeaderReaderTests
         var dds = CreateBase(width, height, pitch * (int)height);
         BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(8, 4), 0x8);
         BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(20, 4), (uint)pitch);
-        BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(80, 4), 0x41);
+        BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(80, 4), bits == 24 ? 0x40u : 0x41u);
         BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(88, 4), bits);
         BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(92, 4), 0x00FF0000);
         BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(96, 4), 0x0000FF00);
