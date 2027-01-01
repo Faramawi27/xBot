@@ -1,0 +1,1199 @@
+﻿
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
+using SilkroadBot.Application.Services;
+using SilkroadBot.Application.Connections;
+
+namespace SilkroadBot;
+
+public partial class MainWindow : Window
+{
+    private readonly CharacterService _characterService;
+    private readonly GameServerService _gameServerService;
+    private readonly ConnectionService _connectionService;
+    private readonly GameClientService _gameClientService;
+
+    private bool _isBotRunning;
+    private bool _isLightTheme = true;
+    private bool _isLoadingServers;
+    private bool _isTestingConnection;
+
+    public MainWindow(
+        CharacterService characterService,
+        GameServerService gameServerService,
+        ConnectionService connectionService,
+        GameClientService gameClientService)
+    {
+        InitializeComponent();
+
+        _characterService = characterService;
+        _gameServerService = gameServerService;
+        _connectionService = connectionService;
+        _gameClientService = gameClientService;
+
+        ApplyTheme(MainRoot);
+
+        Background = Brushes.White;
+        AppearanceButton.Content = "☾  Dark Mode";
+
+        AddLog("Application started");
+    }
+
+    // ==========================================
+    // NAVIGATION
+    // ==========================================
+
+    private async void NavigationButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (sender is not Button button)
+            return;
+
+        string page = button.Tag?.ToString() ?? "Dashboard";
+
+        HeaderTitle.Text = page;
+
+        if (page == "Dashboard")
+        {
+            HeaderSubtitle.Text = "Manage your Silkroad automation";
+
+            DashboardContent.Visibility = Visibility.Visible;
+            PageContent.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            HeaderSubtitle.Text = $"Silkroad Bot / {page}";
+
+            DashboardContent.Visibility = Visibility.Collapsed;
+            PageContent.Visibility = Visibility.Visible;
+
+            bool isCharactersPage = page == "Characters";
+            bool isConnectionPage = page == "Connection";
+
+            CharactersPage.Visibility = isCharactersPage
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+            GameServersPage.Visibility = isConnectionPage
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+            PlaceholderPage.Visibility =
+                !isCharactersPage && !isConnectionPage
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+
+            PageTitle.Text = page;
+            PageDescription.Text = GetPageDescription(page);
+
+            if (isCharactersPage)
+                await LoadCharactersAsync();
+
+            if (isConnectionPage)
+                await LoadServersAsync();
+        }
+
+        AddLog($"Opened {page} page");
+    }
+
+    private string GetPageDescription(string page)
+    {
+        return page switch
+        {
+            "Connection" => "Manage your game servers.",
+            "Training" => "Configure training areas and automation.",
+            "Skills" => "Manage character skills and combat settings.",
+            "Inventory" => "Manage inventory and item filters.",
+            "Party" => "Manage party settings.",
+            "Pets" => "Manage your pets.",
+            "Scripts" => "Create and manage automation scripts.",
+            "Settings" => "Configure Silkroad Bot application settings.",
+            _ => "This section is under development."
+        };
+    }
+
+    // ==========================================
+    // CONNECTION TEST
+    // ==========================================
+
+    private async void TestConnectionButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (_isTestingConnection)
+            return;
+
+        _isTestingConnection = true;
+
+        TestConnectionButton.IsEnabled = false;
+        TestConnectionButton.Content = "TESTING...";
+
+        ConnectionTestStatusText.Text = "Status: Testing TCP connection...";
+        ConnectionTestStatusText.Foreground = GetTextBrush();
+
+        AddLog("Testing DuckRoad TCP connection...");
+
+        try
+        {
+            var adapter = _connectionService.FindAdapter(
+                "DuckRoad",
+                "1.611");
+
+            if (adapter is null)
+            {
+                ConnectionTestStatusText.Text =
+                    "Status: No compatible server adapter found";
+
+                ConnectionTestStatusText.Foreground = Brushes.OrangeRed;
+
+                AddLog("DuckRoad adapter was not found");
+                return;
+            }
+
+            bool connected =
+                await _connectionService.TestTcpConnectionAsync(
+                    "DuckRoad",
+                    "1.611",
+                    5000);
+
+            if (connected)
+            {
+                ConnectionTestStatusText.Text =
+                    $"Status: TCP Connected - {adapter.Host}:{adapter.Port}";
+
+                ConnectionTestStatusText.Foreground = Brushes.Green;
+
+                AddLog("DuckRoad TCP connection successful");
+
+                MessageBox.Show(
+                    "TCP connection successful!\n\n" +
+                    $"Server: {adapter.ServerName}\n" +
+                    $"Client Version: {adapter.ClientVersion}\n" +
+                    $"Host: {adapter.Host}\n" +
+                    $"Port: {adapter.Port}\n\n" +
+                    "This confirms TCP reachability only. " +
+                    "Silkroad login and game protocol are not tested.",
+                    "Connection Test",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+            else
+            {
+                ConnectionTestStatusText.Text =
+                    "Status: TCP Connection Failed";
+
+                ConnectionTestStatusText.Foreground = Brushes.OrangeRed;
+
+                AddLog("DuckRoad TCP connection failed");
+
+                MessageBox.Show(
+                    "Could not establish a TCP connection.\n\n" +
+                    "Check your internet connection and verify that " +
+                    "the server endpoint is still available.",
+                    "Connection Test",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            ConnectionTestStatusText.Text =
+                "Status: Connection test error";
+
+            ConnectionTestStatusText.Foreground = Brushes.OrangeRed;
+
+            AddLog("Connection test error");
+
+            MessageBox.Show(
+                $"Connection test failed:\n\n{ex.Message}",
+                "Connection Test",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+        finally
+        {
+            _isTestingConnection = false;
+
+            TestConnectionButton.IsEnabled = true;
+            TestConnectionButton.Content = "TEST CONNECTION";
+        }
+    }
+
+    // ==========================================
+    // GAME CLIENT DETECTION AND VERIFICATION
+    // ==========================================
+
+    private void DetectGameClientButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        DetectGameClientButton.IsEnabled = false;
+        DetectGameClientButton.Content = "DETECTING...";
+
+        try
+        {
+            AddLog("Searching for Silkroad game client...");
+
+            var client = _gameClientService.FindRunningClient();
+
+            if (client is null)
+            {
+                GameClientStatusText.Text = "Status: Not Running";
+                GameClientStatusText.Foreground = Brushes.OrangeRed;
+
+                GameClientProcessIdText.Text = "Process ID: -";
+                GameClientPathText.Text = "Executable: -";
+                GameClientStartTimeText.Text = "Started: -";
+
+                AddLog("Silkroad game client was not detected");
+
+                MessageBox.Show(
+                    "Silkroad game client was not detected.\n\n" +
+                    "Please start DuckRoad and try again.",
+                    "Game Client Detection",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+
+                return;
+            }
+
+            GameClientProcessIdText.Text =
+                $"Process ID: {client.ProcessId}";
+
+            GameClientPathText.Text =
+                $"Executable: {client.ExecutablePath}";
+
+            GameClientStartTimeText.Text =
+                $"Started: {client.StartTime:yyyy-MM-dd HH:mm:ss}";
+
+            AddLog(
+                $"Game client detected (PID: {client.ProcessId})");
+
+            // Find DuckRoad adapter
+            var adapter = _connectionService.FindAdapter(
+                "DuckRoad",
+                "1.611");
+
+            if (adapter is null)
+            {
+                GameClientStatusText.Text =
+                    "Status: Unsupported Server";
+
+                GameClientStatusText.Foreground = Brushes.OrangeRed;
+
+                AddLog("No compatible DuckRoad adapter found");
+
+                MessageBox.Show(
+                    "Game client detected, but no compatible server adapter was found.",
+                    "Client Compatibility",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+
+                return;
+            }
+
+            // Verify client SHA256
+            bool isVerified =
+                _gameClientService.MatchesAdapter(client, adapter);
+
+            if (isVerified)
+            {
+                GameClientStatusText.Text =
+                    $"Status: Verified - {adapter.ServerName} {adapter.ClientVersion}";
+
+                GameClientStatusText.Foreground = Brushes.Green;
+
+                GameClientStartTimeText.Text =
+                    $"Started: {client.StartTime:yyyy-MM-dd HH:mm:ss}\n" +
+                    $"Client Version: {adapter.ClientVersion}\n" +
+                    "SHA256: Verified";
+
+                AddLog(
+                    $"DuckRoad client verified - Version {adapter.ClientVersion}");
+
+                MessageBox.Show(
+                    "Game client verified successfully!\n\n" +
+                    $"Server: {adapter.ServerName}\n" +
+                    $"Client Version: {adapter.ClientVersion}\n" +
+                    $"Process ID: {client.ProcessId}\n" +
+                    $"Executable: {client.ExecutablePath}\n\n" +
+                    "SHA256 fingerprint matches the registered client.",
+                    "Client Verification",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+            else
+            {
+                GameClientStatusText.Text =
+                    "Status: Client Version Mismatch";
+
+                GameClientStatusText.Foreground = Brushes.OrangeRed;
+
+                GameClientStartTimeText.Text =
+                    $"Started: {client.StartTime:yyyy-MM-dd HH:mm:ss}\n" +
+                    "Client Version: Unverified\n" +
+                    "SHA256: Mismatch";
+
+                AddLog("DuckRoad client fingerprint verification failed");
+
+                MessageBox.Show(
+                    "The game client is running, but its SHA256 fingerprint " +
+                    "does not match the registered DuckRoad client.\n\n" +
+                    $"Expected Version: {adapter.ClientVersion}\n" +
+                    $"Detected SHA256: {client.Sha256}\n\n" +
+                    "The client will not be marked as compatible.",
+                    "Client Verification Failed",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            GameClientStatusText.Text = "Status: Detection Error";
+            GameClientStatusText.Foreground = Brushes.OrangeRed;
+
+            AddLog($"Game client detection error: {ex.Message}");
+
+            MessageBox.Show(
+                $"Could not detect or verify game client:\n\n{ex.Message}",
+                "Game Client Detection",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+        finally
+        {
+            DetectGameClientButton.IsEnabled = true;
+            DetectGameClientButton.Content = "DETECT GAME CLIENT";
+        }
+    }
+
+    // ==========================================
+    // GAME SERVER MANAGEMENT
+    // ==========================================
+
+    private async Task LoadServersAsync()
+    {
+        try
+        {
+            Guid? selectedServerId =
+                (GameServersDataGrid.SelectedItem as GameServerRow)?.Id;
+
+            _isLoadingServers = true;
+
+            var servers = await _gameServerService.GetServersAsync();
+
+            var rows = servers.Select(server => new GameServerRow
+            {
+                Id = server.Id,
+                Name = server.Name,
+                Version = server.Version,
+                Locale = server.Locale,
+                Status = server.IsEnabled ? "Enabled" : "Disabled",
+                CreatedAt = server.CreatedAt.ToString("yyyy-MM-dd"),
+                IsEnabled = server.IsEnabled
+            }).ToList();
+
+            GameServersDataGrid.ItemsSource = rows;
+
+            ServersCountText.Text = $"{rows.Count} Servers";
+
+            if (selectedServerId.HasValue)
+            {
+                GameServersDataGrid.SelectedItem =
+                    rows.FirstOrDefault(x => x.Id == selectedServerId.Value);
+            }
+
+            AddLog($"Loaded {rows.Count} game servers");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Could not load game servers:\n\n{ex.Message}",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+
+            AddLog("Failed to load game servers");
+        }
+        finally
+        {
+            _isLoadingServers = false;
+        }
+    }
+
+    private async void AddServerButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        string name = ServerNameTextBox.Text.Trim();
+        string version = ServerVersionTextBox.Text.Trim();
+        string locale = ServerLocaleTextBox.Text.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            MessageBox.Show(
+                "Please enter the server name.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+
+            ServerNameTextBox.Focus();
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(version))
+        {
+            MessageBox.Show(
+                "Please enter the game version.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+
+            ServerVersionTextBox.Focus();
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(locale))
+        {
+            MessageBox.Show(
+                "Please enter the server locale.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+
+            ServerLocaleTextBox.Focus();
+            return;
+        }
+
+        try
+        {
+            await _gameServerService.CreateServerAsync(
+                name,
+                version,
+                locale);
+
+            ClearServerForm();
+
+            await LoadServersAsync();
+            await LoadCharactersAsync();
+
+            AddLog($"Game server {name} added successfully");
+
+            MessageBox.Show(
+                "Game server added successfully.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Could not add game server:\n\n{ex.Message}",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private async void RefreshServersButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        await LoadServersAsync();
+        await LoadCharactersAsync();
+
+        AddLog("Game server list refreshed");
+    }
+
+    private void GameServersDataGrid_SelectionChanged(
+        object sender,
+        SelectionChangedEventArgs e)
+    {
+        if (_isLoadingServers)
+            return;
+
+        if (GameServersDataGrid.SelectedItem is not GameServerRow selected)
+            return;
+
+        ServerNameTextBox.Text = selected.Name;
+        ServerVersionTextBox.Text = selected.Version;
+        ServerLocaleTextBox.Text = selected.Locale;
+    }
+
+    private async void RenameServerButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (GameServersDataGrid.SelectedItem is not GameServerRow selected)
+        {
+            ShowSelectServerMessage();
+            return;
+        }
+
+        string newName = ServerNameTextBox.Text.Trim();
+
+        if (string.IsNullOrWhiteSpace(newName))
+        {
+            MessageBox.Show(
+                "Please enter the new server name.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+
+            ServerNameTextBox.Focus();
+            return;
+        }
+
+        try
+        {
+            await _gameServerService.RenameServerAsync(
+                selected.Id,
+                newName);
+
+            await LoadServersAsync();
+            await LoadCharactersAsync();
+
+            AddLog($"Server renamed to {newName}");
+
+            MessageBox.Show(
+                "Server name updated successfully.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Could not rename server:\n\n{ex.Message}",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private async void EnableServerButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (GameServersDataGrid.SelectedItem is not GameServerRow selected)
+        {
+            ShowSelectServerMessage();
+            return;
+        }
+
+        try
+        {
+            await _gameServerService.EnableServerAsync(selected.Id);
+
+            await LoadServersAsync();
+            await LoadCharactersAsync();
+
+            AddLog($"Server {selected.Name} enabled");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Could not enable server:\n\n{ex.Message}",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private async void DisableServerButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (GameServersDataGrid.SelectedItem is not GameServerRow selected)
+        {
+            ShowSelectServerMessage();
+            return;
+        }
+
+        try
+        {
+            await _gameServerService.DisableServerAsync(selected.Id);
+
+            await LoadServersAsync();
+            await LoadCharactersAsync();
+
+            AddLog($"Server {selected.Name} disabled");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Could not disable server:\n\n{ex.Message}",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private async void DeleteServerButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (GameServersDataGrid.SelectedItem is not GameServerRow selected)
+        {
+            ShowSelectServerMessage();
+            return;
+        }
+
+        var result = MessageBox.Show(
+            $"Are you sure you want to delete '{selected.Name}'?",
+            "Confirm Delete",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (result != MessageBoxResult.Yes)
+            return;
+
+        try
+        {
+            await _gameServerService.DeleteServerAsync(selected.Id);
+
+            ClearServerForm();
+
+            await LoadServersAsync();
+            await LoadCharactersAsync();
+
+            AddLog($"Server {selected.Name} deleted");
+
+            MessageBox.Show(
+                "Game server deleted successfully.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Could not delete server:\n\n{ex.Message}\n\n" +
+                "If this server has saved characters, delete those characters first.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private void ClearServerForm()
+    {
+        ServerNameTextBox.Clear();
+        ServerVersionTextBox.Clear();
+        ServerLocaleTextBox.Text = "Global";
+
+        GameServersDataGrid.SelectedItem = null;
+    }
+
+    private static void ShowSelectServerMessage()
+    {
+        MessageBox.Show(
+            "Please select a server first.",
+            "Silkroad Bot",
+            MessageBoxButton.OK,
+            MessageBoxImage.Warning);
+    }
+
+    // ==========================================
+    // CHARACTER MANAGEMENT
+    // ==========================================
+
+    private async Task LoadCharactersAsync()
+    {
+        try
+        {
+            var servers = await _characterService.GetGameServersAsync();
+            var characters = await _characterService.GetCharactersAsync();
+
+            ServerComboBox.ItemsSource = servers
+                .Where(server => server.IsEnabled)
+                .ToList();
+
+            var rows = characters.Select(character =>
+            {
+                var server = servers.FirstOrDefault(
+                    item => item.Id == character.ServerId);
+
+                return new CharacterRow
+                {
+                    Id = character.Id,
+                    Name = character.Name,
+                    ServerName = server?.Name ?? "Unknown",
+                    Level = character.Level,
+                    CreatedAt = character.CreatedAt.ToString("yyyy-MM-dd")
+                };
+            }).ToList();
+
+            CharactersDataGrid.ItemsSource = rows;
+
+            CharactersCountText.Text = $"{rows.Count} Characters";
+
+            if (ServerComboBox.Items.Count > 0 &&
+                ServerComboBox.SelectedIndex < 0)
+            {
+                ServerComboBox.SelectedIndex = 0;
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Could not load characters:\n\n{ex.Message}",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+
+            AddLog("Failed to load characters");
+        }
+    }
+
+    private async void AddCharacterButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (ServerComboBox.SelectedValue is not Guid serverId)
+        {
+            MessageBox.Show(
+                "Please select a game server first.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+
+            return;
+        }
+
+        string name = CharacterNameTextBox.Text.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            MessageBox.Show(
+                "Please enter the character name.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+
+            CharacterNameTextBox.Focus();
+            return;
+        }
+
+        if (!int.TryParse(
+                CharacterLevelTextBox.Text,
+                out int level) ||
+            level < 1)
+        {
+            MessageBox.Show(
+                "Please enter a valid character level.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+
+            CharacterLevelTextBox.Focus();
+            return;
+        }
+
+        try
+        {
+            await _characterService.CreateCharacterAsync(
+                serverId,
+                name,
+                level);
+
+            CharacterNameTextBox.Clear();
+            CharacterLevelTextBox.Text = "1";
+
+            await LoadCharactersAsync();
+
+            AddLog($"Character {name} added successfully");
+
+            MessageBox.Show(
+                "Character added successfully.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Could not add character:\n\n{ex.Message}",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private async void DeleteCharacterButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (CharactersDataGrid.SelectedItem is not CharacterRow selected)
+        {
+            MessageBox.Show(
+                "Please select a character first.",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+
+            return;
+        }
+
+        var result = MessageBox.Show(
+            $"Are you sure you want to delete '{selected.Name}'?",
+            "Confirm Delete",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (result != MessageBoxResult.Yes)
+            return;
+
+        try
+        {
+            await _characterService.DeleteCharacterAsync(selected.Id);
+
+            await LoadCharactersAsync();
+
+            AddLog($"Character {selected.Name} deleted");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Could not delete character:\n\n{ex.Message}",
+                "Silkroad Bot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private async void RefreshCharactersButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        await LoadCharactersAsync();
+
+        AddLog("Character list refreshed");
+    }
+
+    // ==========================================
+    // BOT CONTROL
+    // ==========================================
+
+    private void StartBotButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (_isBotRunning)
+        {
+            AddLog("Bot is already running");
+            return;
+        }
+
+        _isBotRunning = true;
+
+        BotStatusText.Text = "Ready";
+        BotStatusText.Foreground = Brushes.LightGreen;
+
+        AddLog("Start requested - game engine is not connected yet");
+
+        MessageBox.Show(
+            "The interface accepted the start request.\n\n" +
+            "The actual game automation engine has not been connected yet.",
+            "Silkroad Bot",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+    }
+
+    private void StopBotButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (!_isBotRunning)
+        {
+            AddLog("Bot is already stopped");
+            return;
+        }
+
+        _isBotRunning = false;
+
+        BotStatusText.Text = "Stopped";
+        BotStatusText.Foreground = GetTextBrush();
+
+        AddLog("Bot stopped");
+    }
+
+    // ==========================================
+    // THEME
+    // ==========================================
+
+    private void AppearanceButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        _isLightTheme = !_isLightTheme;
+
+        ApplyTheme(MainRoot);
+
+        Background = _isLightTheme
+            ? Brushes.White
+            : Brush("#111111");
+
+        AppearanceButton.Content = _isLightTheme
+            ? "☾  Dark Mode"
+            : "☼  Light Mode";
+
+        AddLog(_isLightTheme
+            ? "Light theme selected"
+            : "Dark theme selected");
+    }
+
+    private void ApplyTheme(DependencyObject parent)
+    {
+        if (parent is Border border)
+        {
+            bool isSidebar = border.Child is DockPanel;
+
+            border.Background = _isLightTheme
+                ? Brush(isSidebar ? "#F1F3F5" : "#FFFFFF")
+                : Brush(isSidebar ? "#191919" : "#202020");
+
+            border.BorderBrush = _isLightTheme
+                ? Brush("#E5E7EB")
+                : Brush("#303030");
+        }
+
+        if (parent is TextBlock textBlock)
+        {
+            if (textBlock == BotStatusText && _isBotRunning)
+            {
+                textBlock.Foreground = Brushes.LightGreen;
+            }
+            else if (textBlock == GameClientStatusText &&
+                     textBlock.Text.StartsWith("Status: Verified"))
+            {
+                textBlock.Foreground = Brushes.Green;
+            }
+            else if (textBlock == GameClientStatusText &&
+                     (textBlock.Text == "Status: Not Running" ||
+                      textBlock.Text == "Status: Detection Error" ||
+                      textBlock.Text == "Status: Unsupported Server" ||
+                      textBlock.Text == "Status: Client Version Mismatch"))
+            {
+                textBlock.Foreground = Brushes.OrangeRed;
+            }
+            else
+            {
+                textBlock.Foreground = GetTextBrush(
+                    textBlock.Text,
+                    textBlock.Foreground);
+            }
+        }
+
+        if (parent is Button button)
+        {
+            if (button == AppearanceButton)
+            {
+                button.Background = _isLightTheme
+                    ? Brush("#E5E7EB")
+                    : Brush("#292929");
+
+                button.Foreground = GetTextBrush();
+                button.BorderBrush = GetBorderBrush();
+            }
+            else if (button == TestConnectionButton ||
+                     button == DetectGameClientButton)
+            {
+                button.Background = _isLightTheme
+                    ? Brush("#1F2937")
+                    : Brushes.White;
+
+                button.Foreground = _isLightTheme
+                    ? Brushes.White
+                    : Brush("#111111");
+
+                button.BorderBrush = Brushes.Transparent;
+            }
+            else if (button.Content?.ToString() == "START BOT" ||
+                     button.Content?.ToString() == "ADD SERVER" ||
+                     button.Content?.ToString() == "ADD CHARACTER")
+            {
+                button.Background = _isLightTheme
+                    ? Brush("#1F2937")
+                    : Brushes.White;
+
+                button.Foreground = _isLightTheme
+                    ? Brushes.White
+                    : Brush("#111111");
+
+                button.BorderBrush = Brushes.Transparent;
+            }
+            else if (button.Content?.ToString() == "STOP BOT")
+            {
+                button.Background = _isLightTheme
+                    ? Brush("#E5E7EB")
+                    : Brush("#303030");
+
+                button.Foreground = GetTextBrush();
+                button.BorderBrush = GetBorderBrush();
+            }
+            else if (button.Tag is not null)
+            {
+                button.Foreground = GetTextBrush();
+
+                button.Background = button.Tag.ToString() == "Dashboard"
+                    ? (_isLightTheme ? Brush("#DCE3EB") : Brush("#303030"))
+                    : Brushes.Transparent;
+            }
+            else
+            {
+                button.Foreground = GetTextBrush();
+
+                button.Background = _isLightTheme
+                    ? Brush("#E5E7EB")
+                    : Brush("#303030");
+
+                button.BorderBrush = GetBorderBrush();
+            }
+        }
+
+        if (parent is TextBox textBox)
+        {
+            textBox.Background = _isLightTheme
+                ? Brush("#F1F3F5")
+                : Brush("#292929");
+
+            textBox.Foreground = GetTextBrush();
+            textBox.BorderBrush = GetBorderBrush();
+        }
+
+        if (parent is ComboBox comboBox)
+        {
+            comboBox.Background = _isLightTheme
+                ? Brushes.White
+                : Brush("#292929");
+
+            comboBox.Foreground = GetTextBrush();
+        }
+
+        if (parent is DataGrid dataGrid)
+        {
+            dataGrid.Background = _isLightTheme
+                ? Brushes.White
+                : Brush("#202020");
+
+            dataGrid.Foreground = GetTextBrush();
+            dataGrid.BorderBrush = GetBorderBrush();
+            dataGrid.RowBackground = _isLightTheme
+                ? Brushes.White
+                : Brush("#202020");
+
+            dataGrid.AlternatingRowBackground = _isLightTheme
+                ? Brush("#F5F6F8")
+                : Brush("#292929");
+        }
+
+        if (parent is Panel panel && panel == MainRoot)
+        {
+            panel.Background = _isLightTheme
+                ? Brush("#F5F6F8")
+                : Brush("#111111");
+        }
+
+        int count = 0;
+
+        if (parent is Visual || parent is Visual3D)
+            count = VisualTreeHelper.GetChildrenCount(parent);
+
+        for (int i = 0; i < count; i++)
+        {
+            DependencyObject child =
+                VisualTreeHelper.GetChild(parent, i);
+
+            ApplyTheme(child);
+        }
+    }
+
+    private SolidColorBrush GetTextBrush()
+    {
+        return _isLightTheme
+            ? Brush("#1F2937")
+            : Brushes.White;
+    }
+
+    private SolidColorBrush GetTextBrush(
+        string? text,
+        Brush? originalBrush)
+    {
+        if (text == "MAIN MENU" ||
+            text == "BOT CONTROL CENTER" ||
+            text == "Silkroad Bot v0.1")
+        {
+            return _isLightTheme
+                ? Brush("#6B7280")
+                : Brush("#888888");
+        }
+
+        if (originalBrush is SolidColorBrush original &&
+            original.Color == Colors.LightGreen)
+        {
+            return Brushes.LightGreen;
+        }
+
+        return GetTextBrush();
+    }
+
+    private SolidColorBrush GetBorderBrush()
+    {
+        return _isLightTheme
+            ? Brush("#D1D5DB")
+            : Brush("#444444");
+    }
+
+    private static SolidColorBrush Brush(string hex)
+    {
+        return new SolidColorBrush(
+            (Color)ColorConverter.ConvertFromString(hex));
+    }
+
+    private void AddLog(string message)
+    {
+        LatestActivityText.Text =
+            $"●  {DateTime.Now:HH:mm:ss} - {message}";
+    }
+
+    // ==========================================
+    // DATA GRID ROW MODELS
+    // ==========================================
+
+    private sealed class CharacterRow
+    {
+        public Guid Id { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+
+        public string ServerName { get; set; } = string.Empty;
+
+        public int Level { get; set; }
+
+        public string CreatedAt { get; set; } = string.Empty;
+    }
+
+    private sealed class GameServerRow
+    {
+        public Guid Id { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+
+        public string Version { get; set; } = string.Empty;
+
+        public string Locale { get; set; } = string.Empty;
+
+        public string Status { get; set; } = string.Empty;
+
+        public string CreatedAt { get; set; } = string.Empty;
+
+        public bool IsEnabled { get; set; }
+    }
+}

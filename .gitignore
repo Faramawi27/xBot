@@ -1,0 +1,15 @@
+﻿bin/
+obj/
+**/bin/
+**/obj/
+.vs/
+.vscode/
+TestResults/
+artifacts/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.env
+appsettings.Local.json
+secrets.json
