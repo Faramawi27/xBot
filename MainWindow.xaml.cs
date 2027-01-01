@@ -286,7 +286,8 @@ public partial class MainWindow : Window
                 X = x, Y = y, Z = z, HasCoordinates = true, Radius = radius, PickRadius = pickRadius,
                 AreaType = (TrainingAreaTypeComboBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Radius",
                 IsEnabled = TrainingAreaEnabledCheckBox.IsChecked == true, MinimumLevel = min, MaximumLevel = max,
-                ScriptPath = TrainingAreaScriptPathText.Text == "No walk script assigned" ? old?.ScriptPath : TrainingAreaScriptPathText.Text
+                ScriptPath = TrainingAreaScriptPathText.Text == "No walk script assigned" ? old?.ScriptPath : TrainingAreaScriptPathText.Text,
+                PolygonPoints = ParseTrainingPolygonPoints((TrainingAreaTypeComboBox.SelectedItem as ComboBoxItem)?.Content?.ToString() == "Polygon" ? TrainingAreaPolygonPointsTextBox.Text : string.Empty)
             });
             _editingTrainingAreaId = saved.Id;
             LoadTrainingAreas();
@@ -294,6 +295,22 @@ public partial class MainWindow : Window
             AddLog("Saved training area: " + saved.Name);
         }
         catch (Exception ex) { TrainingSettingsStatusText.Text = "Could not save training area: " + ex.Message; }
+    }
+
+    private static List<TrainingAreaPoint> ParseTrainingPolygonPoints(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return new List<TrainingAreaPoint>();
+        var points = new List<TrainingAreaPoint>();
+        foreach (var item in value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var coordinates = item.Split(',', StringSplitOptions.TrimEntries);
+            if (coordinates.Length != 2 ||
+                !int.TryParse(coordinates[0], out var pointX) ||
+                !int.TryParse(coordinates[1], out var pointY))
+                throw new FormatException("Polygon points must use the format X,Y; X,Y; X,Y.");
+            points.Add(new TrainingAreaPoint(pointX, pointY));
+        }
+        return points;
     }
 
     private static int? ParseOptionalTrainingInt(string value) =>
@@ -307,6 +324,7 @@ public partial class MainWindow : Window
         TrainingAreaXTextBox.Text = TrainingAreaYTextBox.Text = TrainingAreaZTextBox.Text = "0";
         TrainingAreaRadiusTextBox.Text = TrainingAreaPickRadiusTextBox.Text = "50";
         TrainingAreaTypeComboBox.SelectedIndex = 0;
+        TrainingAreaPolygonPointsTextBox.Clear();
         TrainingAreaMinLevelTextBox.Clear(); TrainingAreaMaxLevelTextBox.Clear();
         TrainingAreaEnabledCheckBox.IsChecked = true;
         TrainingAreaScriptPathText.Text = "No walk script assigned";
@@ -322,6 +340,7 @@ public partial class MainWindow : Window
         TrainingAreaXTextBox.Text = a.X.ToString(); TrainingAreaYTextBox.Text = a.Y.ToString(); TrainingAreaZTextBox.Text = a.Z.ToString();
         TrainingAreaRadiusTextBox.Text = a.Radius.ToString(); TrainingAreaPickRadiusTextBox.Text = a.PickRadius.ToString();
         TrainingAreaTypeComboBox.SelectedIndex = a.AreaType == "Polygon" ? 1 : 0;
+        TrainingAreaPolygonPointsTextBox.Text = string.Join("; ", a.PolygonPoints.Select(point => $"{point.X},{point.Y}"));
         TrainingAreaMinLevelTextBox.Text = a.MinimumLevel?.ToString() ?? "";
         TrainingAreaMaxLevelTextBox.Text = a.MaximumLevel?.ToString() ?? "";
         TrainingAreaEnabledCheckBox.IsChecked = a.IsEnabled;
