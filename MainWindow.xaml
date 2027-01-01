@@ -1073,6 +1073,48 @@
                             </StackPanel>
                         </Grid>
                     </Grid>
+                    <!-- PROTECTION CONFIGURATION PAGE -->
+                    <Grid x:Name="ProtectionPage" Visibility="Collapsed">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="Protection" FontSize="23" FontWeight="Bold"/>
+                                <TextBlock Text="Configure safety preferences for your character. These settings are stored locally; automatic reactions are not active until the protection engine is implemented."
+                                           Foreground="#888888" Margin="0,6,0,20" TextWrapping="Wrap"/>
+                                <Border Background="#F5F6F8" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="HEALTH & MANA ALERTS" FontSize="11" Foreground="#6B7280" FontWeight="Bold" Margin="0,0,0,10"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                                <TextBlock Text="Critical HP below (%)" Margin="0,0,0,5"/>
+                                                <TextBox x:Name="ProtectionHpTextBox" Style="{StaticResource InputBox}" Text="25"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                                <TextBlock Text="Low MP below (%)" Margin="0,0,0,5"/>
+                                                <TextBox x:Name="ProtectionMpTextBox" Style="{StaticResource InputBox}" Text="15"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#F5F6F8" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="SAFETY CONDITIONS" FontSize="11" Foreground="#6B7280" FontWeight="Bold" Margin="0,0,0,10"/>
+                                        <CheckBox x:Name="ProtectionStopOnDeathCheckBox" Content="Stop automation if character dies" IsChecked="True" Margin="0,5"/>
+                                        <CheckBox x:Name="ProtectionStopOnDisconnectCheckBox" Content="Stop automation if connection is lost" IsChecked="True" Margin="0,5"/>
+                                        <CheckBox x:Name="ProtectionAlertLowHpCheckBox" Content="Show alert when HP is critical" IsChecked="True" Margin="0,5"/>
+                                        <CheckBox x:Name="ProtectionAlertLowMpCheckBox" Content="Show alert when MP is low" IsChecked="True" Margin="0,5"/>
+                                        <CheckBox x:Name="ProtectionAlertInventoryFullCheckBox" Content="Show alert when inventory is full" IsChecked="True" Margin="0,5"/>
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Content="RESET" Width="95" Height="38" Margin="0,0,8,0" Click="ResetProtectionSettingsButton_Click"/>
+                                    <Button Content="SAVE SETTINGS" Width="145" Height="38" Background="#1F2937" Foreground="White" BorderThickness="0" FontWeight="Bold" Click="SaveProtectionSettingsButton_Click"/>
+                                </StackPanel>
+                                <TextBlock x:Name="ProtectionSettingsStatusText" Text="Settings not loaded." Foreground="#888888" Margin="0,12,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
                     <!-- TRAINING CONFIGURATION PAGE -->
                     <Grid x:Name="TrainingPage" Visibility="Collapsed">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
