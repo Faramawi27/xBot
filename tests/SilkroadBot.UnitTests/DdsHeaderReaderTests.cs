@@ -131,7 +131,7 @@ public sealed class DdsHeaderReaderTests
         BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(92, 4), 0x00FF0000);
         BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(96, 4), 0x0000FF00);
         BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(100, 4), 0x000000FF);
-        BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(104, 4), 0xFF000000);
+        BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(104, 4), bits == 24 ? 0u : 0xFF000000u);
         return dds;
     }
 
