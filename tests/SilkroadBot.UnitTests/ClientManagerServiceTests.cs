@@ -130,13 +130,16 @@ public sealed class ClientManagerServiceTests : IDisposable
         const string malformedJson = "{ this is not valid json";
         File.WriteAllText(StoragePath, malformedJson);
 
+        var executable = Path.Combine(_directory, "sro_client.exe");
+        File.WriteAllBytes(executable, Array.Empty<byte>());
+
         var service = new ClientManagerService(StoragePath);
 
         Assert.Throws<InvalidDataException>(() => service.GetInstances());
         Assert.Throws<InvalidDataException>(() => service.SaveInstance(new ClientInstance
         {
             Name = "DuckRoad",
-            ExecutablePath = Path.Combine(_directory, "sro_client.exe")
+            ExecutablePath = executable
         }));
         Assert.Throws<InvalidDataException>(() => service.RemoveInstance(Guid.NewGuid()));
 
