@@ -287,6 +287,76 @@ public sealed class TrainingAreaServiceTests : IDisposable
         Assert.Throws<ArgumentOutOfRangeException>(() => service.GetEligibleAreas(level));
     }
 
+    [Fact]
+    public void TrainingDecision_WaitsWhenTelemetryIsUnavailable()
+    {
+        var decision = TrainingDecisionEngine.Evaluate(
+            Array.Empty<TrainingArea>(),
+            new CharacterTelemetry(false, null, null, null));
+
+        Assert.Equal(TrainingDecisionStatus.WaitingForTelemetry, decision.Status);
+        Assert.False(decision.CanStartTraining);
+        Assert.Null(decision.SelectedArea);
+    }
+
+    [Fact]
+    public void TrainingDecision_RejectsInvalidCharacterLevel()
+    {
+        var decision = TrainingDecisionEngine.Evaluate(
+            Array.Empty<TrainingArea>(),
+            new CharacterTelemetry(true, 0, 10, 10));
+
+        Assert.Equal(TrainingDecisionStatus.InvalidTelemetry, decision.Status);
+        Assert.False(decision.CanStartTraining);
+    }
+
+    [Fact]
+    public void TrainingDecision_ReportsNoEligibleArea()
+    {
+        var decision = TrainingDecisionEngine.Evaluate(
+            new[] { new TrainingArea { Name = "Disabled", HasCoordinates = true, IsEnabled = false } },
+            new CharacterTelemetry(true, 20, 10, 10));
+
+        Assert.Equal(TrainingDecisionStatus.NoEligibleArea, decision.Status);
+        Assert.Null(decision.SelectedArea);
+    }
+
+    [Fact]
+    public void TrainingDecision_AllowsTrainingOnlyWhenInsideSelectedArea()
+    {
+        var area = new TrainingArea
+        {
+            Name = "Hotan Spot",
+            HasCoordinates = true,
+            X = 100,
+            Y = 100,
+            Radius = 30
+        };
+
+        var inside = TrainingDecisionEngine.Evaluate(
+            new[] { area }, new CharacterTelemetry(true, 30, 110, 100));
+        var outside = TrainingDecisionEngine.Evaluate(
+            new[] { area }, new CharacterTelemetry(true, 30, 200, 100));
+
+        Assert.Equal(TrainingDecisionStatus.InsideSelectedArea, inside.Status);
+        Assert.True(inside.CanStartTraining);
+        Assert.Equal("Hotan Spot", inside.SelectedArea?.Name);
+
+        Assert.Equal(TrainingDecisionStatus.OutsideSelectedArea, outside.Status);
+        Assert.False(outside.CanStartTraining);
+        Assert.Equal("Hotan Spot", outside.SelectedArea?.Name);
+    }
+
+    [Fact]
+    public void TrainingDecision_WaitsWhenAnyRequiredTelemetryFieldIsMissing()
+    {
+        var decision = TrainingDecisionEngine.Evaluate(
+            Array.Empty<TrainingArea>(),
+            new CharacterTelemetry(true, 20, null, 10));
+
+        Assert.Equal(TrainingDecisionStatus.WaitingForTelemetry, decision.Status);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_directory)) Directory.Delete(_directory, true);
