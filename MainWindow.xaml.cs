@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
+using System.Windows.Threading;
 using SilkroadBot.Application.Services;
 using SilkroadBot.Application.Connections;
 using SilkroadBot.Domain.Connections.Adapters;
@@ -21,6 +22,7 @@ public partial class MainWindow : Window
     private readonly GameClientService _gameClientService;
     private readonly ClientManagerService _clientManagerService;
     private readonly GameClientSessionService _gameClientSessionService;
+    private readonly DispatcherTimer _sessionRefreshTimer;
 
     private bool _isBotRunning;
     private bool _isLightTheme = true;
@@ -44,6 +46,13 @@ public partial class MainWindow : Window
         _clientManagerService = clientManagerService;
         _gameClientSessionService = gameClientSessionService;
 
+        _sessionRefreshTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(3)
+        };
+        _sessionRefreshTimer.Tick += (_, _) => RefreshGameClientSessionDisplay();
+        Closing += (_, _) => _sessionRefreshTimer.Stop();
+
         ApplyTheme(MainRoot);
 
         Background = Brushes.White;
@@ -64,6 +73,10 @@ public partial class MainWindow : Window
             return;
 
         string page = button.Tag?.ToString() ?? "Dashboard";
+        if (page == "Connection")
+            _sessionRefreshTimer.Start();
+        else
+            _sessionRefreshTimer.Stop();
 
         HeaderTitle.Text = page;
 
@@ -217,8 +230,20 @@ public partial class MainWindow : Window
         RoutedEventArgs e)
     {
         DetectGameClientButton.IsEnabled = false;
-        DetectGameClientButton.Content = "DETECTING...";
+        DetectGameClientButton.Content = "CHECKING...";
+        try
+        {
+            RefreshGameClientSessionDisplay(writeLog: true);
+        }
+        finally
+        {
+            DetectGameClientButton.IsEnabled = true;
+            DetectGameClientButton.Content = "DETECT GAME CLIENT";
+        }
+    }
 
+    private void RefreshGameClientSessionDisplay(bool writeLog = false)
+    {
         try
         {
             var selectedProfile = ConnectionClientComboBox.SelectedItem as ClientInstance;
@@ -230,10 +255,6 @@ public partial class MainWindow : Window
                 adapter = _connectionService.FindAdapter(serverName, clientVersion);
             }
 
-            AddLog(selectedProfile is null
-                ? "Evaluating game client session: no profile selected"
-                : $"Evaluating game client session: {selectedProfile.Name}");
-
             var result = _gameClientSessionService.Evaluate(
                 selectedProfile,
                 _gameClientService.FindRunningClients(),
@@ -242,53 +263,33 @@ public partial class MainWindow : Window
             GameClientStatusText.Text = $"Status: {result.State} - {result.Message}";
             GameClientStatusText.Foreground = result.State == GameClientSessionState.Verified
                 ? Brushes.Green
-                : Brushes.OrangeRed;
+                : result.State == GameClientSessionState.ClientNotRunning
+                    ? Brushes.OrangeRed
+                    : GetTextBrush();
 
-            if (result.Client is null)
-            {
-                GameClientProcessIdText.Text = "Process ID: -";
-                GameClientPathText.Text = selectedProfile is null
-                    ? "Executable: -"
-                    : $"Executable: {selectedProfile.ExecutablePath}";
-                GameClientStartTimeText.Text = "Started: -";
-            }
-            else
-            {
-                GameClientProcessIdText.Text = $"Process ID: {result.Client.ProcessId}";
-                GameClientPathText.Text = $"Executable: {result.Client.ExecutablePath}";
-                GameClientStartTimeText.Text =
-                    $"Started: {result.Client.StartTime:yyyy-MM-dd HH:mm:ss}\n" +
-                    $"SHA256: {(result.State == GameClientSessionState.Verified ? "Verified" : "Unverified")}";
-            }
+            GameClientProcessIdText.Text = result.Client is null
+                ? "Process ID: -"
+                : $"Process ID: {result.Client.ProcessId}";
+            GameClientPathText.Text = result.Client is null
+                ? selectedProfile is null ? "Executable: -" : $"Executable: {selectedProfile.ExecutablePath}"
+                : $"Executable: {result.Client.ExecutablePath}";
+            GameClientStartTimeText.Text = result.Client is null
+                ? "Started: -"
+                : $"Started: {result.Client.StartTime:yyyy-MM-dd HH:mm:ss}\n" +
+                  $"SHA256: {(result.State == GameClientSessionState.Verified ? "Verified" : "Unverified")}";
 
             ConnectionLoginStatusText.Text = "Login: Not established / not implemented";
             ConnectionLoginStatusText.Foreground = GetTextBrush();
-            AddLog($"Client session state: {result.State}. {result.Message}");
 
-            if (result.State == GameClientSessionState.ClientFingerprintMismatch)
-            {
-                MessageBox.Show(
-                    "The selected client process is running, but its executable fingerprint does not match the registered adapter.",
-                    "Client Verification Failed",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-            }
+            if (writeLog)
+                AddLog($"Client session state: {result.State}. {result.Message}");
         }
         catch (Exception ex)
         {
             GameClientStatusText.Text = "Status: Detection Error";
             GameClientStatusText.Foreground = Brushes.OrangeRed;
-            AddLog($"Game client session evaluation failed: {ex.Message}");
-            MessageBox.Show(
-                $"Could not evaluate game client session:\n\n{ex.Message}",
-                "Game Client Detection",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
-        }
-        finally
-        {
-            DetectGameClientButton.IsEnabled = true;
-            DetectGameClientButton.Content = "DETECT GAME CLIENT";
+            if (writeLog)
+                AddLog($"Game client session evaluation failed: {ex.Message}");
         }
     }
 
