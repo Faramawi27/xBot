@@ -1,0 +1,81 @@
+using SilkroadBot.Application.Training;
+
+namespace SilkroadBot.UnitTests;
+
+public sealed class TrainingAreaServiceTests : IDisposable
+{
+    private readonly string _directory = Path.Combine(Path.GetTempPath(), "xBot-training-tests", Guid.NewGuid().ToString("N"));
+    private string StoragePath => Path.Combine(_directory, "training-areas.json");
+
+    [Fact]
+    public void GetAreas_WhenNoFileExists_ReturnsEmpty()
+    {
+        Assert.Empty(new TrainingAreaService(StoragePath).GetAreas());
+    }
+
+    [Fact]
+    public void SaveArea_PersistsAndReloadsArea()
+    {
+        var service = new TrainingAreaService(StoragePath);
+        var saved = service.SaveArea(new TrainingArea { Name = "Hotan Spot", X = -100, Y = 250, Z = 10, HasCoordinates = true });
+
+        var loaded = Assert.Single(new TrainingAreaService(StoragePath).GetAreas());
+        Assert.Equal(saved.Id, loaded.Id);
+        Assert.Equal("Hotan Spot", loaded.Name);
+        Assert.Equal(-100, loaded.X);
+        Assert.True(loaded.HasCoordinates);
+    }
+
+    [Fact]
+    public void SaveArea_UpdatesExistingArea()
+    {
+        var service = new TrainingAreaService(StoragePath);
+        var saved = service.SaveArea(new TrainingArea { Name = "Spot A" });
+        saved.Radius = 120;
+        service.SaveArea(saved);
+        var loaded = Assert.Single(service.GetAreas());
+        Assert.Equal(120, loaded.Radius);
+    }
+
+    [Fact]
+    public void SaveArea_RejectsDuplicateNamesIgnoringCase()
+    {
+        var service = new TrainingAreaService(StoragePath);
+        service.SaveArea(new TrainingArea { Name = "Spot A" });
+        Assert.Throws<InvalidOperationException>(() => service.SaveArea(new TrainingArea { Name = "spot a" }));
+    }
+
+    [Fact]
+    public void SaveArea_RejectsInvalidRadiusAndLevelRange()
+    {
+        var service = new TrainingAreaService(StoragePath);
+        Assert.Throws<ArgumentOutOfRangeException>(() => service.SaveArea(new TrainingArea { Name = "Bad", Radius = 0 }));
+        Assert.Throws<ArgumentException>(() => service.SaveArea(new TrainingArea { Name = "Bad", MinimumLevel = 80, MaximumLevel = 20 }));
+    }
+
+    [Fact]
+    public void DeleteArea_RemovesOnlyRequestedArea()
+    {
+        var service = new TrainingAreaService(StoragePath);
+        var first = service.SaveArea(new TrainingArea { Name = "First" });
+        service.SaveArea(new TrainingArea { Name = "Second" });
+        Assert.True(service.DeleteArea(first.Id));
+        Assert.False(service.DeleteArea(first.Id));
+        Assert.Equal("Second", Assert.Single(service.GetAreas()).Name);
+    }
+
+    [Fact]
+    public void MalformedFile_IsNotOverwritten()
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(StoragePath, "{ broken");
+        var service = new TrainingAreaService(StoragePath);
+        Assert.Throws<InvalidDataException>(() => service.GetAreas());
+        Assert.Equal("{ broken", File.ReadAllText(StoragePath));
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_directory)) Directory.Delete(_directory, true);
+    }
+}
