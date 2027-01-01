@@ -21,7 +21,7 @@ public static class SkillIconPathResolver
             candidate = candidate[2..];
 
         if (candidate.StartsWith("/", StringComparison.Ordinal) ||
-            candidate.Contains(':', StringComparison.Ordinal))
+            candidate.Contains(':'))
             return false;
 
         if (candidate.StartsWith("icon/", StringComparison.OrdinalIgnoreCase))
