@@ -3,6 +3,8 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using System.Security.Cryptography;
 using SilkroadBot.Domain.Connections.Adapters;
 
@@ -24,36 +26,33 @@ public sealed class GameClientService
 {
     private const string ProcessName = "sro_client";
 
-    public GameClientInfo? FindRunningClient()
+    public GameClientInfo? FindRunningClient() =>
+        FindRunningClients().FirstOrDefault();
+
+    /// <summary>
+    /// Returns every running Silkroad client process that can be inspected.
+    /// Each Process handle is disposed before this method returns.
+    /// </summary>
+    public IReadOnlyList<GameClientInfo> FindRunningClients()
     {
         var processes = Process.GetProcessesByName(ProcessName);
+        var clients = new List<GameClientInfo>(processes.Length);
 
         try
         {
             foreach (var process in processes)
             {
-                string executablePath = string.Empty;
-                DateTime startTime = DateTime.MinValue;
+                string executablePath;
+                DateTime startTime;
 
                 try
                 {
-                    executablePath = process.MainModule?.FileName
-                        ?? string.Empty;
-                }
-                catch (Win32Exception)
-                {
-                }
-                catch (InvalidOperationException)
-                {
-                    continue;
-                }
-
-                try
-                {
+                    executablePath = process.MainModule?.FileName ?? string.Empty;
                     startTime = process.StartTime;
                 }
                 catch (Win32Exception)
                 {
+                    continue;
                 }
                 catch (InvalidOperationException)
                 {
@@ -68,17 +67,13 @@ public sealed class GameClientService
                 {
                     try
                     {
-                        var versionInfo =
-                            FileVersionInfo.GetVersionInfo(executablePath);
-
-                        fileVersion =
-                            versionInfo.FileVersion ?? "Unavailable";
-
-                        productVersion =
-                            versionInfo.ProductVersion ?? "Unavailable";
+                        var versionInfo = FileVersionInfo.GetVersionInfo(executablePath);
+                        fileVersion = versionInfo.FileVersion ?? "Unavailable";
+                        productVersion = versionInfo.ProductVersion ?? "Unavailable";
                     }
                     catch (Exception)
                     {
+                        // Version metadata is optional; retain the process entry.
                     }
 
                     try
@@ -87,11 +82,11 @@ public sealed class GameClientService
                     }
                     catch (Exception)
                     {
-                        sha256 = "Unavailable";
+                        // Hashing can fail due to access or file-sharing restrictions.
                     }
                 }
 
-                return new GameClientInfo
+                clients.Add(new GameClientInfo
                 {
                     ProcessId = process.Id,
                     ProcessName = process.ProcessName,
@@ -100,17 +95,17 @@ public sealed class GameClientService
                     FileVersion = fileVersion,
                     ProductVersion = productVersion,
                     Sha256 = sha256
-                };
+                });
             }
 
-            return null;
+            return clients
+                .OrderBy(client => client.StartTime)
+                .ToArray();
         }
         finally
         {
             foreach (var process in processes)
-            {
                 process.Dispose();
-            }
         }
     }
 
