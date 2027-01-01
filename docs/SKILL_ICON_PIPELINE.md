@@ -1,0 +1,73 @@
+# xBot Skill Icon Pipeline
+
+## Goal
+
+Display the real Silkroad Online skill icons in xBot's Skills and Attack configuration views. Icon assets are read from the user's configured game client's `Media.pk2`; xBot does not need to ship copyrighted game assets or ask users to upload them.
+
+## Verified reference-data flow
+
+The RSBot implementation provides a useful behavioral reference:
+
+- Its skill reference record reads `UI_IconFile` from reference-data column 61.
+- A skill icon is resolved as `icon/{UI_IconFile}` inside the client's Media.pk2 archive.
+- Missing or unreadable icons fall back to `icon/icon_default.ddj`.
+- The skill list caches decoded images by skill ID and reuses them across skill, attack, and buff lists.
+- A DDJ file has a 20-byte JoyMax wrapper before its DDS payload. The reference decoder strips that wrapper before decoding the DDS data.
+
+Reference locations:
+- https://github.com/JellyBitz/RSBot/blob/master/Library/RSBot.Core/Client/ReferenceObjects/RefSkill.cs
+- https://github.com/JellyBitz/RSBot/blob/master/Library/RSBot.Core/Extensions/Pk2ArchiveExtensions.cs
+- https://github.com/JellyBitz/RSBot/blob/master/Library/RSBot.Core/Extensions/ListViewExtensions.cs
+
+These links document observed behavior only. xBot must not copy RSBot source code or assume compatibility with its implementation details.
+
+## Planned xBot architecture
+
+1. **Reference metadata adapter**
+   - Accept skill ID, display name, and the exact `UI_IconFile` value supplied by the active client's reference data.
+   - Keep client-specific reference-data parsing outside the UI.
+
+2. **Safe path normalization**
+   - Use `SkillIconPathResolver` before archive access.
+   - Reject rooted paths, traversal segments, invalid separators, and non-DDJ names.
+   - Resolve invalid or missing icon names to `icon/icon_default.ddj`.
+
+3. **Read-only Media.pk2 provider**
+   - Open only the configured client's Media.pk2 in read-only mode.
+   - Read the normalized icon path.
+   - Never modify the user's game archive.
+   - Report missing archive, missing entry, and malformed archive as distinct diagnostics.
+
+4. **DDJ/DDS decoder**
+   - Validate the 20-byte JoyMax wrapper and DDS signature before decoding.
+   - Support the common DXT1, DXT3, DXT5 and uncompressed formats used by client icons.
+   - Enforce sane width, height, and decoded-buffer limits to avoid malformed-file memory exhaustion.
+   - Return a WPF-compatible image representation without leaking file or stream handles.
+
+5. **Cache and UI**
+   - Cache decoded images by client/archive identity plus normalized icon path.
+   - Reuse one cached image across Skills, Attack, and Buff lists.
+   - Use the default icon when a specific skill icon is missing; do not fail the whole list.
+   - Keep archive reads and decoding off the UI thread.
+
+## Licensing and dependency decision
+
+RSBot is licensed under AGPL-3.0. Its source is not being copied into xBot. A separate public Pk2Lib repository was also inspected; its current repository contains C++ and Rust implementations rather than a ready-to-use .NET package, and its root does not provide a clear license file. Do not add it as a dependency until its licensing and redistribution terms are confirmed.
+
+Prefer an independently implemented, read-only PK2 reader and a clearly licensed DDS decoder dependency, or an independently implemented decoder if a suitable dependency cannot be verified.
+
+## Test plan
+
+- Normalize safe icon names, including Windows separators and an optional `icon/` prefix.
+- Reject absolute paths, traversal, empty segments, control characters, and non-DDJ extensions.
+- Verify DDJ wrapper and DDS signature validation.
+- Verify supported DDS formats and reject unsupported/corrupt payloads safely.
+- Verify archive-not-found and icon-not-found behavior.
+- Verify default-icon fallback.
+- Verify cache reuse and cache separation when the configured Media.pk2 changes.
+- Verify no archive write operations are exposed by the provider.
+- Verify the UI remains responsive while icons are loaded.
+
+## Current status
+
+The path normalizer and its unit tests exist. The Media.pk2 reader, DDJ decoder, reference-data adapter, cache, and WPF integration are not implemented yet. No real in-game icon rendering is claimed at this stage.
