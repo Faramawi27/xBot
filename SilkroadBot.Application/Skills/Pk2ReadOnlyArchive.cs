@@ -13,7 +13,7 @@ public sealed class Pk2ReadOnlyArchive : IDisposable
     private const int BlockSize = 2560;
     private const int EntrySize = 128;
     private const int EntriesPerBlock = 20;
-    private const int NameLength = 81;
+    private const int NameLength = 89;
     private const int PositionOffset = 106;
     private const int SizeOffset = 114;
     private const int NextChainOffset = 118;
@@ -44,8 +44,8 @@ public sealed class Pk2ReadOnlyArchive : IDisposable
                 throw new InvalidDataException("PK2 archive is too small.");
 
             var header = ReadAt(0, HeaderSize);
-            var signature = Encoding.UTF8.GetString(header, 0, 30).TrimEnd('\0');
-            if (!signature.Contains("Joymax Pak File", StringComparison.OrdinalIgnoreCase))
+            var signature = Encoding.ASCII.GetString(header, 0, 20);
+            if (!string.Equals(signature, "JoyMax File Manager!", StringComparison.Ordinal))
                 throw new InvalidDataException("PK2 header signature is invalid.");
 
             IsEncrypted = header[34] != 0;
