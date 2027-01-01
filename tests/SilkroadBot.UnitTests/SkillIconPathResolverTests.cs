@@ -7,7 +7,7 @@ public sealed class SkillIconPathResolverTests
     [Theory]
     [InlineData("skill_warrior.ddj", "icon/skill_warrior.ddj")]
     [InlineData("icon/skill_warrior.ddj", "icon/skill_warrior.ddj")]
-    [InlineData(@"ICON\\skill_warrior.DDJ", "icon/skill_warrior.DDJ")]
+    [InlineData(@"ICON\skill_warrior.DDJ", "icon/skill_warrior.DDJ")]
     [InlineData("./skill_warrior.ddj", "icon/skill_warrior.ddj")]
     public void TryNormalize_AcceptsSafeIconNames(string input, string expected)
     {
