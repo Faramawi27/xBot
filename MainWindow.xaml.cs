@@ -164,7 +164,6 @@ public partial class MainWindow : Window
             "Connection" => "Manage your game servers.",
             "Clients" => "Manage saved Silkroad client installations and running instances.",
             "Training" => "Configure training areas and automation.",
-            "Protection" => "Configure health alerts and safety conditions.",
             "Skills" => "Manage character skills and combat settings.",
             "Inventory" => "Manage inventory and item filters.",
             "Party" => "Manage party settings.",
