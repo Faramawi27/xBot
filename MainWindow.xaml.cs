@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -17,6 +18,7 @@ public partial class MainWindow : Window
     private readonly GameServerService _gameServerService;
     private readonly ConnectionService _connectionService;
     private readonly GameClientService _gameClientService;
+    private readonly ClientManagerService _clientManagerService;
 
     private bool _isBotRunning;
     private bool _isLightTheme = true;
@@ -27,7 +29,8 @@ public partial class MainWindow : Window
         CharacterService characterService,
         GameServerService gameServerService,
         ConnectionService connectionService,
-        GameClientService gameClientService)
+        GameClientService gameClientService,
+        ClientManagerService clientManagerService)
     {
         InitializeComponent();
 
@@ -35,6 +38,7 @@ public partial class MainWindow : Window
         _gameServerService = gameServerService;
         _connectionService = connectionService;
         _gameClientService = gameClientService;
+        _clientManagerService = clientManagerService;
 
         ApplyTheme(MainRoot);
 
@@ -75,6 +79,7 @@ public partial class MainWindow : Window
 
             bool isCharactersPage = page == "Characters";
             bool isConnectionPage = page == "Connection";
+            bool isClientManagerPage = page == "Clients";
 
             CharactersPage.Visibility = isCharactersPage
                 ? Visibility.Visible
@@ -84,8 +89,12 @@ public partial class MainWindow : Window
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
+            ClientManagerPage.Visibility = isClientManagerPage
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
             PlaceholderPage.Visibility =
-                !isCharactersPage && !isConnectionPage
+                !isCharactersPage && !isConnectionPage && !isClientManagerPage
                     ? Visibility.Visible
                     : Visibility.Collapsed;
 
@@ -97,6 +106,9 @@ public partial class MainWindow : Window
 
             if (isConnectionPage)
                 await LoadServersAsync();
+
+            if (isClientManagerPage)
+                RefreshClientInstances();
         }
 
         AddLog($"Opened {page} page");
@@ -107,6 +119,7 @@ public partial class MainWindow : Window
         return page switch
         {
             "Connection" => "Manage your game servers.",
+            "Clients" => "Manage saved Silkroad client installations and running instances.",
             "Training" => "Configure training areas and automation.",
             "Skills" => "Manage character skills and combat settings.",
             "Inventory" => "Manage inventory and item filters.",
@@ -875,6 +888,185 @@ public partial class MainWindow : Window
         await LoadCharactersAsync();
 
         AddLog("Character list refreshed");
+    }
+
+    // ==========================================
+    // CLIENT MANAGER
+    // ==========================================
+
+    private void BrowseClientButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Select Silkroad game client",
+            Filter = "Silkroad client (sro_client.exe)|sro_client.exe|Executable files (*.exe)|*.exe",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) == true)
+        {
+            ClientExecutablePathTextBox.Text = dialog.FileName;
+            if (string.IsNullOrWhiteSpace(ClientNameTextBox.Text))
+                ClientNameTextBox.Text = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(dialog.FileName)) ?? "Silkroad Client";
+            AddLog("Selected game client executable");
+        }
+    }
+
+    private void SaveClientButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var selected = ClientInstancesDataGrid.SelectedItem as ClientInstanceRow;
+            var saved = _clientManagerService.SaveInstance(new ClientInstance
+            {
+                Id = selected?.Id ?? Guid.NewGuid(),
+                Name = ClientNameTextBox.Text,
+                ExecutablePath = ClientExecutablePathTextBox.Text,
+                Locale = ClientLocaleTextBox.Text,
+                ServerProfile = ClientServerProfileTextBox.Text
+            });
+
+            RefreshClientInstances();
+            var row = ((System.Collections.Generic.IEnumerable<ClientInstanceRow>)ClientInstancesDataGrid.ItemsSource!)
+                .FirstOrDefault(x => x.Id == saved.Id);
+            if (row is not null)
+                ClientInstancesDataGrid.SelectedItem = row;
+
+            AddLog($"Saved client profile: {saved.Name}");
+            MessageBox.Show("Client profile saved. The game does not need to be running.",
+                "Client Manager", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not save client profile:\n\n{ex.Message}",
+                "Client Manager", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void RemoveClientButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (ClientInstancesDataGrid.SelectedItem is not ClientInstanceRow selected)
+        {
+            MessageBox.Show("Select a saved client first.", "Client Manager",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var result = MessageBox.Show($"Remove the saved profile '{selected.Name}'?\nThe game files will not be deleted.",
+            "Confirm Remove", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (result != MessageBoxResult.Yes)
+            return;
+
+        try
+        {
+            _clientManagerService.RemoveInstance(selected.Id);
+            ClearClientEditor();
+            RefreshClientInstances();
+            AddLog($"Removed client profile: {selected.Name}");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not remove client profile:\n\n{ex.Message}",
+                "Client Manager", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void RefreshClientsButton_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshClientInstances();
+        AddLog("Saved clients and running game processes refreshed");
+    }
+
+    private void RefreshClientInstances()
+    {
+        try
+        {
+            var savedClients = _clientManagerService.GetInstances();
+            var runningClients = _gameClientService.FindRunningClients();
+            var rows = savedClients.Select(saved =>
+            {
+                var process = runningClients.FirstOrDefault(running =>
+                    !string.IsNullOrWhiteSpace(running.ExecutablePath) &&
+                    string.Equals(
+                        System.IO.Path.GetFullPath(running.ExecutablePath),
+                        System.IO.Path.GetFullPath(saved.ExecutablePath),
+                        StringComparison.OrdinalIgnoreCase));
+
+                return new ClientInstanceRow
+                {
+                    Id = saved.Id,
+                    Name = saved.Name,
+                    Locale = saved.Locale,
+                    ServerProfile = saved.ServerProfile,
+                    ExecutablePath = saved.ExecutablePath,
+                    ProcessStatus = process is null ? "Not running" : "Running",
+                    ProcessId = process?.ProcessId.ToString() ?? "-"
+                };
+            }).ToList();
+
+            // Also show running clients that have not yet been saved as profiles.
+            foreach (var process in runningClients.Where(running =>
+                !savedClients.Any(saved =>
+                    !string.IsNullOrWhiteSpace(running.ExecutablePath) &&
+                    string.Equals(
+                        System.IO.Path.GetFullPath(running.ExecutablePath),
+                        System.IO.Path.GetFullPath(saved.ExecutablePath),
+                        StringComparison.OrdinalIgnoreCase))))
+            {
+                rows.Add(new ClientInstanceRow
+                {
+                    Name = "Unregistered client",
+                    Locale = "-",
+                    ServerProfile = "-",
+                    ExecutablePath = process.ExecutablePath,
+                    ProcessStatus = "Running (not saved)",
+                    ProcessId = process.ProcessId.ToString()
+                });
+            }
+
+            ClientInstancesDataGrid.ItemsSource = rows;
+            ClientInstancesCountText.Text =
+                $"{savedClients.Count} saved profile(s) · {runningClients.Count} running process(es)";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not refresh client profiles:\n\n{ex.Message}",
+                "Client Manager", MessageBoxButton.OK, MessageBoxImage.Error);
+            AddLog("Client Manager refresh failed");
+        }
+    }
+
+    private void ClientInstancesDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ClientInstancesDataGrid.SelectedItem is not ClientInstanceRow selected ||
+            selected.Id == Guid.Empty)
+            return;
+
+        ClientNameTextBox.Text = selected.Name;
+        ClientLocaleTextBox.Text = selected.Locale;
+        ClientServerProfileTextBox.Text = selected.ServerProfile;
+        ClientExecutablePathTextBox.Text = selected.ExecutablePath;
+    }
+
+    private void ClearClientEditor()
+    {
+        ClientInstancesDataGrid.SelectedItem = null;
+        ClientNameTextBox.Text = "DuckRoad";
+        ClientLocaleTextBox.Text = "Global";
+        ClientServerProfileTextBox.Text = "DuckRoad 1.611";
+        ClientExecutablePathTextBox.Clear();
+    }
+
+    private sealed class ClientInstanceRow
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Locale { get; set; } = string.Empty;
+        public string ServerProfile { get; set; } = string.Empty;
+        public string ExecutablePath { get; set; } = string.Empty;
+        public string ProcessStatus { get; set; } = string.Empty;
+        public string ProcessId { get; set; } = "-";
     }
 
     // ==========================================
