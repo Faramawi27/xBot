@@ -1068,7 +1068,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (
             ex is ArgumentException ||
-            ex is IOException ||
+            ex is System.IO.IOException ||
             ex is NotSupportedException ||
             ex is System.Security.SecurityException)
         {
