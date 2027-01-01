@@ -63,7 +63,7 @@ public sealed class DdjPayloadReaderTests
     [InlineData(0, 24)]
     [InlineData(24, 0)]
     [InlineData(4097, 24)]
-    [InlineData(4096, 4096)]
+    [InlineData(4096, 4097)]
     public void TryExtractDds_RejectsInvalidOrExcessiveDimensions(uint width, uint height)
     {
         var ddj = CreateDdj(width, height);
@@ -73,6 +73,18 @@ public sealed class DdjPayloadReaderTests
         Assert.False(result);
         Assert.Empty(dds);
         Assert.Contains("dimensions", error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void TryExtractDds_AcceptsMaximumSupportedPixelCount()
+    {
+        var ddj = CreateDdj(4096, 4096);
+
+        var result = DdjPayloadReader.TryExtractDds(ddj, out var dds, out var error);
+
+        Assert.True(result);
+        Assert.Empty(error);
+        Assert.NotEmpty(dds);
     }
 
     private static byte[] CreateDdj(uint width, uint height)
