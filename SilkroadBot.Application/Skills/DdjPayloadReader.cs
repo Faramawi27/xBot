@@ -56,6 +56,9 @@ public static class DdjPayloadReader
             return false;
         }
 
+        if (!DdsHeaderReader.TryReadInfo(dds, out _, out error))
+            return false;
+
         ddsBytes = dds.ToArray();
         return true;
     }
