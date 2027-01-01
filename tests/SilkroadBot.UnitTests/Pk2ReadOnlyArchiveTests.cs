@@ -200,7 +200,7 @@ public sealed class Pk2ReadOnlyArchiveTests
         {
             using (var stream = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.None))
             {
-                stream.Position = 2560 + 106;
+                stream.Position = 2816 + 106;
                 stream.Write(BitConverter.GetBytes((ulong)ulong.MaxValue));
             }
 
