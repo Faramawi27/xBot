@@ -128,6 +128,8 @@ public static class DdsHeaderReader
             (redMask | greenMask | blueMask | alphaMask) > validMask ||
             (redMask & greenMask) != 0 || (redMask & blueMask) != 0 ||
             (greenMask & blueMask) != 0 ||
+            !IsContiguousMask(redMask) || !IsContiguousMask(greenMask) ||
+            !IsContiguousMask(blueMask) || (alphaMask != 0 && !IsContiguousMask(alphaMask)) ||
             (alphaMask & (redMask | greenMask | blueMask)) != 0 ||
             (bitsPerPixel == 24 && alphaMask != 0))
         {
@@ -163,6 +165,13 @@ public static class DdsHeaderReader
         var pixelFormat = bitsPerPixel == 24 ? DdsPixelFormat.Rgb24 : DdsPixelFormat.Rgba32;
         info = new DdsImageInfo(width, height, pixelFormat, HeaderLength, dataLength, checked((int)rowPitch));
         return true;
+    }
+
+    private static bool IsContiguousMask(uint mask)
+    {
+        if (mask == 0) return false;
+        var normalized = mask >> System.Numerics.BitOperations.TrailingZeroCount(mask);
+        return (normalized & (normalized + 1)) == 0;
     }
 
     private static bool TryValidateDataLength(
