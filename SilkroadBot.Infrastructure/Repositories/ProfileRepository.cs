@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using SilkroadBot.Domain.Entities;
 using SilkroadBot.Application.Abstractions.Repositories;
@@ -73,12 +72,18 @@ public sealed class ProfileRepository : IProfileRepository
                 "The selected profile does not belong to this character.");
         }
 
+        // Clear the existing default first. This avoids a transient violation
+        // of the filtered unique index when SQLite updates multiple rows.
         foreach (var profile in profiles)
         {
-            profile.SetAsDefault(profile.Id == profileId);
+            profile.SetAsDefault(false);
         }
 
         await _context.SaveChangesAsync(cancellationToken);
+
+        selectedProfile.SetAsDefault(true);
+        await _context.SaveChangesAsync(cancellationToken);
+
         await transaction.CommitAsync(cancellationToken);
     }
 
