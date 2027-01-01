@@ -11,9 +11,9 @@ public static class TrainingAreaGeometry
 
         if (area.AreaType == "Radius")
         {
-            var dx = (long)x - area.X;
-            var dy = (long)y - area.Y;
-            var radius = (long)area.Radius;
+            var dx = (double)x - area.X;
+            var dy = (double)y - area.Y;
+            var radius = (double)area.Radius;
             return area.Radius > 0 && dx * dx + dy * dy <= radius * radius;
         }
 
@@ -31,7 +31,7 @@ public static class TrainingAreaGeometry
 
             if ((a.Y > y) != (b.Y > y))
             {
-                var intersectionX = a.X + (double)(b.X - a.X) * (y - a.Y) / (b.Y - a.Y);
+                var intersectionX = a.X + ((double)b.X - a.X) * (y - a.Y) / (b.Y - a.Y);
                 if (x < intersectionX)
                     inside = !inside;
             }
