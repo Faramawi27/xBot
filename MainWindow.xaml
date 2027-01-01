@@ -773,6 +773,19 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0">
+                                    <TextBlock Text="SELECT SAVED GAME CLIENT"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               Foreground="#6B7280"/>
+
+                                    <ComboBox x:Name="ConnectionClientComboBox"
+                                              Height="36"
+                                              Margin="0,7,0,8"
+                                              Padding="7"
+                                              DisplayMemberPath="Name"
+                                              SelectedValuePath="Id"
+                                              SelectionChanged="ConnectionClientComboBox_SelectionChanged"/>
+
                                     <TextBlock Text="GAME CLIENT DETECTION"
                                                FontSize="11"
                                                FontWeight="Bold"
