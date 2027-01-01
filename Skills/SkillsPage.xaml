@@ -1,0 +1,65 @@
+<UserControl x:Class="SilkroadBot.Skills.SkillsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             MinWidth="500">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,18">
+            <TextBlock Text="Skill Library" FontSize="23" FontWeight="Bold"/>
+            <TextBlock Text="Load skill icon assets from your local Silkroad client. Skill reference metadata integration is the next stage."
+                       Foreground="#888888" Margin="0,6,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="#F5F6F8" BorderBrush="#E5E7EB"
+                BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Media.pk2 archive" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="ArchivePathText" Text="No archive selected"
+                               Foreground="#888888" Margin="0,5,12,0"
+                               TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="SELECT MEDIA.PK2" Width="155" Height="36"
+                        Padding="10,0" Click="SelectArchiveButton_Click"/>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="2" BorderBrush="#E5E7EB" BorderThickness="1"
+                CornerRadius="8" Padding="20">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Width="144" Height="144" Background="#F1F3F5"
+                        BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="8"
+                        HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <Image x:Name="DefaultIconImage" Stretch="Uniform" Margin="8"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="20,0,0,0">
+                    <TextBlock Text="Default skill icon preview" FontSize="17" FontWeight="Bold"/>
+                    <TextBlock x:Name="ArchiveStatusText"
+                               Text="Select a Media.pk2 file to inspect the default icon."
+                               Foreground="#6B7280" Margin="0,10,0,0"
+                               TextWrapping="Wrap"/>
+                    <TextBlock Text="Current limitations" FontWeight="SemiBold" Margin="0,22,0,7"/>
+                    <TextBlock Text="• Encrypted PK2 indexes are detected but not decoded yet."
+                               Foreground="#888888" TextWrapping="Wrap" Margin="0,2"/>
+                    <TextBlock Text="• Skill names and IDs require client reference-data integration."
+                               Foreground="#888888" TextWrapping="Wrap" Margin="0,2"/>
+                    <TextBlock Text="• The archive is opened read-only; xBot does not modify game files."
+                               Foreground="#888888" TextWrapping="Wrap" Margin="0,2"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
