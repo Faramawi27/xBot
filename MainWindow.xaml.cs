@@ -105,7 +105,10 @@ public partial class MainWindow : Window
                 await LoadCharactersAsync();
 
             if (isConnectionPage)
+            {
                 await LoadServersAsync();
+                LoadConnectionClientProfiles();
+            }
 
             if (isClientManagerPage)
                 RefreshClientInstances();
@@ -251,116 +254,97 @@ public partial class MainWindow : Window
 
         try
         {
-            AddLog("Searching for Silkroad game client...");
+            if (ConnectionClientComboBox.SelectedItem is not ClientInstance selectedProfile)
+            {
+                GameClientStatusText.Text = "Status: Select a saved client profile";
+                GameClientStatusText.Foreground = Brushes.OrangeRed;
+                AddLog("Client detection requires a saved profile selection");
+                MessageBox.Show(
+                    "Open Clients and save a game client profile, then select it here.",
+                    "Select Game Client",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
 
-            var client = _gameClientService.FindRunningClient();
+            AddLog($"Searching for selected client profile: {selectedProfile.Name}");
+
+            var client = _gameClientService.FindRunningClients()
+                .FirstOrDefault(running =>
+                    PathsEqual(running.ExecutablePath, selectedProfile.ExecutablePath));
 
             if (client is null)
             {
-                GameClientStatusText.Text = "Status: Not Running";
+                GameClientStatusText.Text = "Status: Selected client is not running";
                 GameClientStatusText.Foreground = Brushes.OrangeRed;
-
                 GameClientProcessIdText.Text = "Process ID: -";
-                GameClientPathText.Text = "Executable: -";
+                GameClientPathText.Text = $"Executable: {selectedProfile.ExecutablePath}";
                 GameClientStartTimeText.Text = "Started: -";
-
-                AddLog("Silkroad game client was not detected");
-
+                AddLog($"Selected client is not running: {selectedProfile.Name}");
                 MessageBox.Show(
-                    "Silkroad game client was not detected.\n\n" +
-                    "Please start DuckRoad and try again.",
+                    $"The selected profile '{selectedProfile.Name}' is not running.\n\n" +
+                    "Start that exact game client and detect it again.",
                     "Game Client Detection",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
-
                 return;
             }
 
-            GameClientProcessIdText.Text =
-                $"Process ID: {client.ProcessId}";
+            GameClientProcessIdText.Text = $"Process ID: {client.ProcessId}";
+            GameClientPathText.Text = $"Executable: {client.ExecutablePath}";
+            GameClientStartTimeText.Text = $"Started: {client.StartTime:yyyy-MM-dd HH:mm:ss}";
+            AddLog($"Selected game client detected (PID: {client.ProcessId})");
 
-            GameClientPathText.Text =
-                $"Executable: {client.ExecutablePath}";
+            if (!TryResolveServerProfile(selectedProfile.ServerProfile, out var serverName, out var clientVersion))
+            {
+                GameClientStatusText.Text = "Status: Server profile is not recognized";
+                GameClientStatusText.Foreground = Brushes.OrangeRed;
+                AddLog($"Unrecognized server profile: {selectedProfile.ServerProfile}");
+                MessageBox.Show(
+                    "The selected client profile must contain a supported server and version, " +
+                    "for example: DuckRoad 1.611.",
+                    "Client Profile",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
 
-            GameClientStartTimeText.Text =
-                $"Started: {client.StartTime:yyyy-MM-dd HH:mm:ss}";
-
-            AddLog(
-                $"Game client detected (PID: {client.ProcessId})");
-
-            // Find DuckRoad adapter
-            var adapter = _connectionService.FindAdapter(
-                "DuckRoad",
-                "1.611");
-
+            var adapter = _connectionService.FindAdapter(serverName, clientVersion);
             if (adapter is null)
             {
-                GameClientStatusText.Text =
-                    "Status: Unsupported Server";
-
+                GameClientStatusText.Text = "Status: Unsupported Server";
                 GameClientStatusText.Foreground = Brushes.OrangeRed;
-
-                AddLog("No compatible DuckRoad adapter found");
-
+                AddLog($"No adapter for {serverName} {clientVersion}");
                 MessageBox.Show(
-                    "Game client detected, but no compatible server adapter was found.",
+                    $"No compatible adapter is registered for {serverName} {clientVersion}.",
                     "Client Compatibility",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
-
                 return;
             }
 
-            // Verify client SHA256
-            bool isVerified =
-                _gameClientService.MatchesAdapter(client, adapter);
-
+            bool isVerified = _gameClientService.MatchesAdapter(client, adapter);
             if (isVerified)
             {
                 GameClientStatusText.Text =
                     $"Status: Verified - {adapter.ServerName} {adapter.ClientVersion}";
-
                 GameClientStatusText.Foreground = Brushes.Green;
-
                 GameClientStartTimeText.Text =
                     $"Started: {client.StartTime:yyyy-MM-dd HH:mm:ss}\n" +
-                    $"Client Version: {adapter.ClientVersion}\n" +
-                    "SHA256: Verified";
-
-                AddLog(
-                    $"DuckRoad client verified - Version {adapter.ClientVersion}");
-
-                MessageBox.Show(
-                    "Game client verified successfully!\n\n" +
-                    $"Server: {adapter.ServerName}\n" +
-                    $"Client Version: {adapter.ClientVersion}\n" +
-                    $"Process ID: {client.ProcessId}\n" +
-                    $"Executable: {client.ExecutablePath}\n\n" +
-                    "SHA256 fingerprint matches the registered client.",
-                    "Client Verification",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                    $"Client Version: {adapter.ClientVersion}\nSHA256: Verified";
+                AddLog($"Client verified for {adapter.ServerName} {adapter.ClientVersion}");
             }
             else
             {
-                GameClientStatusText.Text =
-                    "Status: Client Version Mismatch";
-
+                GameClientStatusText.Text = "Status: Client Version Mismatch";
                 GameClientStatusText.Foreground = Brushes.OrangeRed;
-
                 GameClientStartTimeText.Text =
                     $"Started: {client.StartTime:yyyy-MM-dd HH:mm:ss}\n" +
-                    "Client Version: Unverified\n" +
-                    "SHA256: Mismatch";
-
-                AddLog("DuckRoad client fingerprint verification failed");
-
+                    "Client Version: Unverified\nSHA256: Mismatch";
+                AddLog($"Client fingerprint mismatch for {selectedProfile.Name}");
                 MessageBox.Show(
-                    "The game client is running, but its SHA256 fingerprint " +
-                    "does not match the registered DuckRoad client.\n\n" +
-                    $"Expected Version: {adapter.ClientVersion}\n" +
-                    $"Detected SHA256: {client.Sha256}\n\n" +
-                    "The client will not be marked as compatible.",
+                    "The selected game process is running, but its SHA256 fingerprint " +
+                    "does not match the registered adapter. It will not be marked compatible.",
                     "Client Verification Failed",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -370,9 +354,7 @@ public partial class MainWindow : Window
         {
             GameClientStatusText.Text = "Status: Detection Error";
             GameClientStatusText.Foreground = Brushes.OrangeRed;
-
             AddLog($"Game client detection error: {ex.Message}");
-
             MessageBox.Show(
                 $"Could not detect or verify game client:\n\n{ex.Message}",
                 "Game Client Detection",
@@ -386,9 +368,69 @@ public partial class MainWindow : Window
         }
     }
 
-    // ==========================================
-    // GAME SERVER MANAGEMENT
-    // ==========================================
+    private void LoadConnectionClientProfiles()
+    {
+        try
+        {
+            var selectedId = ConnectionClientComboBox.SelectedValue is Guid id ? id : (Guid?)null;
+            var profiles = _clientManagerService.GetInstances();
+            ConnectionClientComboBox.ItemsSource = profiles;
+
+            if (selectedId.HasValue)
+                ConnectionClientComboBox.SelectedValue = selectedId.Value;
+
+            if (ConnectionClientComboBox.SelectedIndex < 0 && profiles.Count > 0)
+                ConnectionClientComboBox.SelectedIndex = 0;
+
+            if (profiles.Count == 0)
+            {
+                GameClientStatusText.Text = "Status: No saved client profiles";
+                GameClientStatusText.Foreground = Brushes.OrangeRed;
+            }
+        }
+        catch (Exception ex)
+        {
+            GameClientStatusText.Text = "Status: Could not load client profiles";
+            GameClientStatusText.Foreground = Brushes.OrangeRed;
+            AddLog($"Could not load connection client profiles: {ex.Message}");
+        }
+    }
+
+    private void ConnectionClientComboBox_SelectionChanged(
+        object sender,
+        SelectionChangedEventArgs e)
+    {
+        if (ConnectionClientComboBox.SelectedItem is ClientInstance profile)
+        {
+            GameClientStatusText.Text = $"Status: Selected - {profile.Name}";
+            GameClientStatusText.Foreground = GetTextBrush();
+            GameClientProcessIdText.Text = "Process ID: -";
+            GameClientPathText.Text = $"Executable: {profile.ExecutablePath}";
+            GameClientStartTimeText.Text = $"Server Profile: {profile.ServerProfile}";
+        }
+    }
+
+    private static bool TryResolveServerProfile(
+        string? serverProfile,
+        out string serverName,
+        out string clientVersion)
+    {
+        serverName = string.Empty;
+        clientVersion = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(serverProfile))
+            return false;
+
+        var value = serverProfile.Trim();
+        var separator = value.LastIndexOf(' ');
+        if (separator <= 0 || separator == value.Length - 1)
+            return false;
+
+        serverName = value[..separator].Trim();
+        clientVersion = value[(separator + 1)..].Trim();
+        return !string.IsNullOrWhiteSpace(serverName) &&
+               !string.IsNullOrWhiteSpace(clientVersion);
+    }
 
     private async Task LoadServersAsync()
     {
