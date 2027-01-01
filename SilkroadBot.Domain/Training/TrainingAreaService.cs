@@ -17,7 +17,10 @@ public sealed class TrainingArea
     public int? MinimumLevel { get; set; }
     public int? MaximumLevel { get; set; }
     public string? ScriptPath { get; set; }
+    public List<TrainingAreaPoint> PolygonPoints { get; set; } = new();
 }
+
+public sealed record TrainingAreaPoint(int X, int Y);
 
 public sealed class TrainingAreaOptions
 {
@@ -121,6 +124,30 @@ public sealed class TrainingAreaService
         if (area.HasCoordinates && (area.X is < -100000 or > 100000 || area.Y is < -100000 or > 100000))
             throw new ArgumentOutOfRangeException(nameof(area), "Coordinates are outside the supported range.");
 
+        var polygonPoints = area.PolygonPoints ?? new List<TrainingAreaPoint>();
+        if (polygonPoints.Any(point => point.X is < -100000 or > 100000 || point.Y is < -100000 or > 100000))
+            throw new ArgumentOutOfRangeException(nameof(area), "Polygon coordinates are outside the supported range.");
+        if (area.AreaType == "Polygon")
+        {
+            if (polygonPoints.Count < 3 || polygonPoints.Distinct().Count() < 3)
+                throw new ArgumentException("A polygon training area requires at least three distinct points.", nameof(area));
+            if (polygonPoints.Zip(polygonPoints.Skip(1).Append(polygonPoints[0]), (a, b) => a == b).Any(equal => equal))
+                throw new ArgumentException("Consecutive polygon points cannot be identical.", nameof(area));
+            long twiceArea = 0;
+            for (var i = 0; i < polygonPoints.Count; i++)
+            {
+                var current = polygonPoints[i];
+                var next = polygonPoints[(i + 1) % polygonPoints.Count];
+                twiceArea += (long)current.X * next.Y - (long)next.X * current.Y;
+            }
+            if (twiceArea == 0)
+                throw new ArgumentException("Polygon points must enclose a non-zero area.", nameof(area));
+        }
+        else if (polygonPoints.Count > 0)
+        {
+            throw new ArgumentException("Radius training areas cannot contain polygon points.", nameof(area));
+        }
+
         lock (_sync)
         {
             var areas = Read();
@@ -213,6 +240,7 @@ public sealed class TrainingAreaService
         Id = x.Id, Name = x.Name, X = x.X, Y = x.Y, Z = x.Z,
         HasCoordinates = x.HasCoordinates, Radius = x.Radius, PickRadius = x.PickRadius,
         AreaType = x.AreaType, IsEnabled = x.IsEnabled, MinimumLevel = x.MinimumLevel,
-        MaximumLevel = x.MaximumLevel, ScriptPath = x.ScriptPath
+        MaximumLevel = x.MaximumLevel, ScriptPath = x.ScriptPath,
+        PolygonPoints = x.PolygonPoints?.ToList() ?? new List<TrainingAreaPoint>()
     };
 }
