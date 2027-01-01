@@ -60,5 +60,10 @@ public sealed class ConnectionService
         {
             return false;
         }
+        catch (SocketException)
+        {
+            // A refused or unreachable endpoint is a failed TCP probe, not an application error.
+            return false;
+        }
     }
 }
