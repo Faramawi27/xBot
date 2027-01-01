@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Linq;
 using System.Security.Cryptography;
 using SilkroadBot.Domain.Connections.Adapters;
@@ -25,6 +26,7 @@ public sealed class GameClientInfo
 public sealed class GameClientService
 {
     private const string ProcessName = "sro_client";
+    private static readonly ConcurrentDictionary<string, (long Length, DateTime LastWriteUtc, string Hash)> HashCache = new(StringComparer.OrdinalIgnoreCase);
 
     public GameClientInfo? FindRunningClient() =>
         FindRunningClients().FirstOrDefault();
@@ -78,7 +80,7 @@ public sealed class GameClientService
 
                     try
                     {
-                        sha256 = CalculateSha256(executablePath);
+                        sha256 = GetCachedSha256(executablePath);
                     }
                     catch (Exception)
                     {
@@ -123,6 +125,24 @@ public sealed class GameClientService
             client.Sha256,
             adapter.ExpectedClientSha256,
             StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string GetCachedSha256(string filePath)
+    {
+        var info = new FileInfo(filePath);
+        var fullPath = info.FullName;
+        var lastWriteUtc = info.LastWriteTimeUtc;
+
+        if (HashCache.TryGetValue(fullPath, out var cached) &&
+            cached.Length == info.Length &&
+            cached.LastWriteUtc == lastWriteUtc)
+        {
+            return cached.Hash;
+        }
+
+        var hash = CalculateSha256(fullPath);
+        HashCache[fullPath] = (info.Length, lastWriteUtc, hash);
+        return hash;
     }
 
     private static string CalculateSha256(string filePath)
