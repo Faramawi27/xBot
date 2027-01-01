@@ -2,6 +2,7 @@
 <Window x:Class="SilkroadBot.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:skills="clr-namespace:SilkroadBot.Skills"
         Title="Silkroad Bot"
         Height="720" Width="1150"
         MinHeight="600" MinWidth="950"
@@ -426,6 +427,8 @@
                     Padding="25">
 
                 <Grid>
+
+                    <skills:SkillsPage x:Name="SkillsPage" Visibility="Collapsed"/>
 
                     <!-- PLACEHOLDER -->
                     <Grid x:Name="PlaceholderPage">
