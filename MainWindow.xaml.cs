@@ -987,11 +987,7 @@ public partial class MainWindow : Window
             var rows = savedClients.Select(saved =>
             {
                 var process = runningClients.FirstOrDefault(running =>
-                    !string.IsNullOrWhiteSpace(running.ExecutablePath) &&
-                    string.Equals(
-                        System.IO.Path.GetFullPath(running.ExecutablePath),
-                        System.IO.Path.GetFullPath(saved.ExecutablePath),
-                        StringComparison.OrdinalIgnoreCase));
+                    PathsEqual(running.ExecutablePath, saved.ExecutablePath));
 
                 return new ClientInstanceRow
                 {
@@ -1008,11 +1004,7 @@ public partial class MainWindow : Window
             // Also show running clients that have not yet been saved as profiles.
             foreach (var process in runningClients.Where(running =>
                 !savedClients.Any(saved =>
-                    !string.IsNullOrWhiteSpace(running.ExecutablePath) &&
-                    string.Equals(
-                        System.IO.Path.GetFullPath(running.ExecutablePath),
-                        System.IO.Path.GetFullPath(saved.ExecutablePath),
-                        StringComparison.OrdinalIgnoreCase))))
+                    PathsEqual(running.ExecutablePath, saved.ExecutablePath))))
             {
                 rows.Add(new ClientInstanceRow
                 {
@@ -1039,14 +1031,49 @@ public partial class MainWindow : Window
 
     private void ClientInstancesDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (ClientInstancesDataGrid.SelectedItem is not ClientInstanceRow selected ||
-            selected.Id == Guid.Empty)
+        if (ClientInstancesDataGrid.SelectedItem is not ClientInstanceRow selected)
             return;
+
+        if (selected.Id == Guid.Empty)
+        {
+            // Selecting a running but unregistered process prepares it for saving.
+            var folderName = System.IO.Path.GetFileName(
+                System.IO.Path.GetDirectoryName(selected.ExecutablePath));
+            ClientNameTextBox.Text = string.IsNullOrWhiteSpace(folderName)
+                ? "Silkroad Client"
+                : folderName;
+            ClientLocaleTextBox.Text = string.Empty;
+            ClientServerProfileTextBox.Text = string.Empty;
+            ClientExecutablePathTextBox.Text = selected.ExecutablePath;
+            return;
+        }
 
         ClientNameTextBox.Text = selected.Name;
         ClientLocaleTextBox.Text = selected.Locale;
         ClientServerProfileTextBox.Text = selected.ServerProfile;
         ClientExecutablePathTextBox.Text = selected.ExecutablePath;
+    }
+
+    private static bool PathsEqual(string? first, string? second)
+    {
+        if (string.IsNullOrWhiteSpace(first) || string.IsNullOrWhiteSpace(second))
+            return false;
+
+        try
+        {
+            return string.Equals(
+                System.IO.Path.GetFullPath(first),
+                System.IO.Path.GetFullPath(second),
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (
+            ex is ArgumentException ||
+            ex is IOException ||
+            ex is NotSupportedException ||
+            ex is System.Security.SecurityException)
+        {
+            return false;
+        }
     }
 
     private void ClearClientEditor()
