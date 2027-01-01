@@ -41,12 +41,15 @@ public partial class SkillsPage : UserControl
                 return;
             }
 
-            if (result.Dds is null ||
-                !DdsBitmapSourceFactory.TryCreate(result.Dds, out var bitmap, out var decodeError))
+            if (result.Dds is null)
             {
-                ArchiveStatusText.Text = result.Dds is null
-                    ? "The default icon entry is empty."
-                    : decodeError;
+                ArchiveStatusText.Text = "The default icon entry is empty.";
+                return;
+            }
+
+            if (!DdsBitmapSourceFactory.TryCreate(result.Dds, out var bitmap, out var decodeError))
+            {
+                ArchiveStatusText.Text = decodeError;
                 return;
             }
 
