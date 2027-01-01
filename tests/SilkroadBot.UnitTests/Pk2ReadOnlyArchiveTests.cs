@@ -92,6 +92,24 @@ public sealed class Pk2ReadOnlyArchiveTests
     }
 
     [Fact]
+    public void Constructor_ReleasesFileHandleWhenEncryptedArchiveIsRejected()
+    {
+        var path = CreateArchive([1], encrypted: true);
+        try
+        {
+            Assert.Throws<NotSupportedException>(() => new Pk2ReadOnlyArchive(path));
+
+            using var exclusive = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            Assert.True(exclusive.CanRead);
+            Assert.True(exclusive.CanWrite);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void TryReadFile_ReportsMissingEntry()
     {
         var path = CreateArchive([1]);
