@@ -65,6 +65,33 @@ public sealed class TrainingAreaServiceTests : IDisposable
     }
 
     [Fact]
+    public void SaveOptions_PersistsAndReloadsAllSettings()
+    {
+        var service = new TrainingAreaService(StoragePath);
+        service.SaveOptions(new TrainingAreaOptions
+        {
+            DontWalkAround = true,
+            EnableCollisionDetection = true,
+            ScriptWalkDelayMs = 1500,
+            ReturnWhenStuckSeconds = 120
+        });
+
+        var loaded = new TrainingAreaService(StoragePath).GetOptions();
+        Assert.True(loaded.DontWalkAround);
+        Assert.True(loaded.EnableCollisionDetection);
+        Assert.Equal(1500, loaded.ScriptWalkDelayMs);
+        Assert.Equal(120, loaded.ReturnWhenStuckSeconds);
+    }
+
+    [Fact]
+    public void SaveOptions_RejectsInvalidTiming()
+    {
+        var service = new TrainingAreaService(StoragePath);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            service.SaveOptions(new TrainingAreaOptions { ScriptWalkDelayMs = 70000 }));
+    }
+
+    [Fact]
     public void MalformedFile_IsNotOverwritten()
     {
         Directory.CreateDirectory(_directory);
