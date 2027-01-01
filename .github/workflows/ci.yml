@@ -1,0 +1,43 @@
+name: xBot CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test (.NET 10 / Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore SilkroadBot.sln
+
+      - name: Build
+        run: dotnet build SilkroadBot.sln --configuration Release --no-restore
+
+      - name: Unit tests
+        run: dotnet test tests/SilkroadBot.UnitTests/SilkroadBot.UnitTests.csproj --configuration Release --no-build --logger "trx;LogFileName=xbot-tests.trx"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xbot-test-results
+          path: tests/SilkroadBot.UnitTests/TestResults/*.trx
+          if-no-files-found: ignore
