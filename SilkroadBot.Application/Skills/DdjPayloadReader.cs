@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+
 namespace SilkroadBot.Application.Skills;
 
 /// <summary>
@@ -35,10 +37,10 @@ public static class DdjPayloadReader
             return false;
         }
 
-        var headerSize = BitConverter.ToUInt32(dds.Slice(4, 4));
-        var height = BitConverter.ToUInt32(dds.Slice(12, 4));
-        var width = BitConverter.ToUInt32(dds.Slice(16, 4));
-        var pixelFormatSize = BitConverter.ToUInt32(dds.Slice(76, 4));
+        var headerSize = BinaryPrimitives.ReadUInt32LittleEndian(dds.Slice(4, 4));
+        var height = BinaryPrimitives.ReadUInt32LittleEndian(dds.Slice(12, 4));
+        var width = BinaryPrimitives.ReadUInt32LittleEndian(dds.Slice(16, 4));
+        var pixelFormatSize = BinaryPrimitives.ReadUInt32LittleEndian(dds.Slice(76, 4));
 
         if (headerSize != 124 || pixelFormatSize != 32)
         {
