@@ -312,6 +312,44 @@ public sealed class Pk2ReadOnlyArchiveTests
         finally { File.Delete(path); }
     }
 
+    [Fact]
+    public async Task TryReadFile_IsSafeWhenDisposeRunsConcurrently()
+    {
+        var path = CreateArchive([1, 2, 3, 4]);
+        try
+        {
+            var archive = new Pk2ReadOnlyArchive(path);
+            using var start = new ManualResetEventSlim(false);
+
+            var readers = Enumerable.Range(0, 8).Select(_ => Task.Run(() =>
+            {
+                start.Wait();
+                for (var i = 0; i < 100; i++)
+                {
+                    var result = archive.TryReadFile("icon/icon_default.ddj", out var content, out var error);
+                    if (result)
+                        Assert.Equal(new byte[] { 1, 2, 3, 4 }, content);
+                    else
+                        Assert.Contains("closed", error, StringComparison.OrdinalIgnoreCase);
+                }
+            })).ToArray();
+
+            var disposer = Task.Run(() =>
+            {
+                start.Wait();
+                archive.Dispose();
+            });
+
+            start.Set();
+            await Task.WhenAll(readers.Append(disposer));
+            archive.Dispose();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static string WriteTempArchive(byte[] bytes)
     {
         var path = Path.Combine(Path.GetTempPath(), $"xbot-pk2-{Guid.NewGuid():N}.pk2");
