@@ -1139,7 +1139,7 @@
                                                 <ColumnDefinition Width="1.5*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                             <StackPanel Grid.Row="0" Grid.Column="0" Margin="3">
                                                 <TextBlock Text="Area name" Margin="0,0,0,4"/>
                                                 <TextBox x:Name="TrainingAreaNameTextBox" Style="{StaticResource InputBox}" Text=""/>
@@ -1183,7 +1183,12 @@
                                             <TextBlock x:Name="TrainingAreaScriptPathText" Grid.Row="1" Grid.Column="4" Grid.ColumnSpan="2"
                                                        Text="No walk script assigned" Foreground="#6B7280" VerticalAlignment="Center"
                                                        Margin="6,15,0,0" TextTrimming="CharacterEllipsis"/>
-                                            <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="6" Orientation="Horizontal" Margin="3,10,3,0">
+                                            <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="6" Margin="3,8,3,0">
+                                                <TextBlock Text="Polygon points (X,Y; X,Y; X,Y)" Margin="0,0,0,4"/>
+                                                <TextBox x:Name="TrainingAreaPolygonPointsTextBox" Style="{StaticResource InputBox}"
+                                                         ToolTip="Enter at least three points, for example: 10,10; 100,10; 100,100"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="6" Orientation="Horizontal" Margin="3,10,3,0">
                                                 <Button Content="SAVE AREA" Width="110" Height="34" Margin="0,0,7,0"
                                                         Background="#1F2937" Foreground="White" Click="SaveTrainingAreaButton_Click"/>
                                                 <Button Content="NEW / CLEAR" Width="105" Height="34" Margin="0,0,7,0"
