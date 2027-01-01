@@ -104,6 +104,45 @@ public sealed class ClientManagerServiceTests : IDisposable
             }));
     }
 
+    [Fact]
+    public void SaveInstance_RejectsExecutableWithWrongFileName()
+    {
+        Directory.CreateDirectory(_directory);
+        var executable = Path.Combine(_directory, "Silkroad.exe");
+        File.WriteAllBytes(executable, Array.Empty<byte>());
+
+        var service = new ClientManagerService(StoragePath);
+
+        Assert.Throws<ArgumentException>(() =>
+            service.SaveInstance(new ClientInstance
+            {
+                Name = "Wrong executable",
+                ExecutablePath = executable
+            }));
+
+        Assert.False(File.Exists(StoragePath));
+    }
+
+    [Fact]
+    public void MalformedProfileFile_IsPreservedAndNeverOverwritten()
+    {
+        Directory.CreateDirectory(_directory);
+        const string malformedJson = "{ this is not valid json";
+        File.WriteAllText(StoragePath, malformedJson);
+
+        var service = new ClientManagerService(StoragePath);
+
+        Assert.Throws<InvalidDataException>(() => service.GetInstances());
+        Assert.Throws<InvalidDataException>(() => service.SaveInstance(new ClientInstance
+        {
+            Name = "DuckRoad",
+            ExecutablePath = Path.Combine(_directory, "sro_client.exe")
+        }));
+        Assert.Throws<InvalidDataException>(() => service.RemoveInstance(Guid.NewGuid()));
+
+        Assert.Equal(malformedJson, File.ReadAllText(StoragePath));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_directory))
