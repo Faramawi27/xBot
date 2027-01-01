@@ -89,6 +89,22 @@ public sealed class TrainingAreaService
             return Read().Select(Clone).ToArray();
     }
 
+    public IReadOnlyList<TrainingArea> GetEligibleAreas(int characterLevel)
+    {
+        if (characterLevel is < 1 or > 140)
+            throw new ArgumentOutOfRangeException(nameof(characterLevel), "Character level must be between 1 and 140.");
+
+        lock (_sync)
+        {
+            return Read()
+                .Where(area => area.IsEnabled && area.HasCoordinates)
+                .Where(area => !area.MinimumLevel.HasValue || characterLevel >= area.MinimumLevel.Value)
+                .Where(area => !area.MaximumLevel.HasValue || characterLevel <= area.MaximumLevel.Value)
+                .Select(Clone)
+                .ToArray();
+        }
+    }
+
     public TrainingArea SaveArea(TrainingArea area)
     {
         ArgumentNullException.ThrowIfNull(area);
