@@ -56,8 +56,7 @@ public static class DdsPixelDecoder
             offset += blockBytes;
             var colorOffset = info.Format == DdsPixelFormat.Dxt1 ? 0 : 8;
             DecodeColorBlock(block.Slice(colorOffset, 8), info.Format == DdsPixelFormat.Dxt1,
-                bx, by, info.Width, info.Height, output,
-                info.Format == DdsPixelFormat.Dxt1 ? default : stackalloc byte[16]);
+                bx, by, info.Width, info.Height, output);
 
             if (info.Format == DdsPixelFormat.Dxt3)
                 DecodeDxt3Alpha(block[..8], bx, by, info.Width, info.Height, output);
@@ -73,8 +72,7 @@ public static class DdsPixelDecoder
         int blockY,
         uint width,
         uint height,
-        Span<byte> output,
-        Span<byte> unusedAlpha)
+        Span<byte> output)
     {
         var c0 = (ushort)(block[0] | block[1] << 8);
         var c1 = (ushort)(block[2] | block[3] << 8);
