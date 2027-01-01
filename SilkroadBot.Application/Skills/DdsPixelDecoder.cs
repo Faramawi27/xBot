@@ -88,9 +88,10 @@ public static class DdsPixelDecoder
             if (x >= width || y >= height) continue;
             var index = (int)((indices >> (2 * (py * 4 + px))) & 3);
             var dst = checked((int)(((long)y * width + x) * 4));
-            output[dst] = palette[index * 4];
+            // The palette is RGB; the public pixel buffer is BGRA.
+            output[dst] = palette[index * 4 + 2];
             output[dst + 1] = palette[index * 4 + 1];
-            output[dst + 2] = palette[index * 4 + 2];
+            output[dst + 2] = palette[index * 4];
             output[dst + 3] = palette[index * 4 + 3];
         }
     }
