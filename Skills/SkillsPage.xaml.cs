@@ -9,6 +9,8 @@ namespace SilkroadBot.Skills;
 
 public partial class SkillsPage : UserControl
 {
+    private readonly SkillIconCache iconCache = new();
+
     public SkillsPage()
     {
         InitializeComponent();
@@ -29,11 +31,20 @@ public partial class SkillsPage : UserControl
 
         ArchivePathText.Text = dialog.FileName;
         DefaultIconImage.Source = null;
-        ArchiveStatusText.Text = "Reading the archive and decoding the default icon...";
+        ArchiveStatusText.Text = "Checking the icon cache...";
         IsEnabled = false;
 
         try
         {
+            const string defaultIconPath = "icon/icon_default.ddj";
+            if (iconCache.TryGet(dialog.FileName, defaultIconPath, out var cachedBitmap))
+            {
+                DefaultIconImage.Source = cachedBitmap;
+                ArchiveStatusText.Text = "Default icon loaded from cache.";
+                return;
+            }
+
+            ArchiveStatusText.Text = "Reading the archive and decoding the default icon...";
             var result = await Task.Run(() => ReadDefaultIcon(dialog.FileName));
             if (result.Error is not null)
             {
@@ -53,8 +64,9 @@ public partial class SkillsPage : UserControl
                 return;
             }
 
+            iconCache.TryAdd(dialog.FileName, defaultIconPath, bitmap);
             DefaultIconImage.Source = bitmap;
-            ArchiveStatusText.Text = "Default icon loaded successfully from the selected read-only archive.";
+            ArchiveStatusText.Text = "Default icon loaded and cached from the selected read-only archive.";
         }
         catch (Exception ex) when (
             ex is IOException ||
