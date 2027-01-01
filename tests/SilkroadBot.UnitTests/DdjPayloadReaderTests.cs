@@ -89,7 +89,10 @@ public sealed class DdjPayloadReaderTests
 
     private static byte[] CreateDdj(uint width, uint height)
     {
-        var ddj = new byte[DdjPayloadReader.JoyMaxHeaderLength + DdjPayloadReader.DdsHeaderLength];
+        var blocksWide = Math.Max(1L, ((long)width + 3) / 4);
+        var blocksHigh = Math.Max(1L, ((long)height + 3) / 4);
+        var payloadLength = checked((int)(blocksWide * blocksHigh * 8));
+        var ddj = new byte[DdjPayloadReader.JoyMaxHeaderLength + DdsHeaderReader.HeaderLength + payloadLength];
         var dds = ddj.AsSpan(DdjPayloadReader.JoyMaxHeaderLength);
 
         "DDS "u8.CopyTo(dds);
@@ -97,6 +100,8 @@ public sealed class DdjPayloadReaderTests
         BinaryPrimitives.WriteUInt32LittleEndian(dds.Slice(12, 4), height);
         BinaryPrimitives.WriteUInt32LittleEndian(dds.Slice(16, 4), width);
         BinaryPrimitives.WriteUInt32LittleEndian(dds.Slice(76, 4), 32);
+        BinaryPrimitives.WriteUInt32LittleEndian(dds.Slice(80, 4), 0x4);
+        BinaryPrimitives.WriteUInt32LittleEndian(dds.Slice(84, 4), 0x31545844); // DXT1
 
         return ddj;
     }
