@@ -74,7 +74,7 @@ Prefer an independently implemented, read-only PK2 reader and a clearly licensed
 
 - Safe icon-path normalization and unit tests are implemented.
 - DDJ wrapper extraction and structural validation are implemented and tested.
-- An independent read-only PK2 index reader is implemented for unencrypted archives, with path, offset, directory-chain, and file-size validation.
+- An independent read-only PK2 index reader is implemented for unencrypted archives, with path, offset, directory-chain, and file-size validation. Its entry-name field uses the full 89-byte on-disk field, and its header signature check matches `JoyMax File Manager!`.
 - Encrypted PK2 indexes are detected but not yet decoded.
 - DDS pixel decoding, reference-data integration, icon caching, and WPF integration remain outstanding.
 - No real in-game icon rendering is claimed at this stage.
