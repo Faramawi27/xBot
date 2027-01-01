@@ -27,6 +27,57 @@ public sealed class TrainingAreaServiceTests : IDisposable
     }
 
     [Fact]
+    public void SaveArea_PersistsPolygonPoints()
+    {
+        var service = new TrainingAreaService(StoragePath);
+        service.SaveArea(new TrainingArea
+        {
+            Name = "Polygon Spot",
+            AreaType = "Polygon",
+            PolygonPoints = new List<TrainingAreaPoint>
+            {
+                new(10, 10), new(100, 10), new(100, 100), new(10, 100)
+            }
+        });
+
+        var loaded = Assert.Single(new TrainingAreaService(StoragePath).GetAreas());
+        Assert.Equal("Polygon", loaded.AreaType);
+        Assert.Equal(4, loaded.PolygonPoints.Count);
+        Assert.Equal(new TrainingAreaPoint(100, 100), loaded.PolygonPoints[2]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void SaveArea_RejectsPolygonWithTooFewPoints(int pointCount)
+    {
+        var points = new List<TrainingAreaPoint>
+        {
+            new(0, 0), new(10, 0)
+        }.Take(pointCount).ToList();
+
+        var service = new TrainingAreaService(StoragePath);
+        Assert.Throws<ArgumentException>(() => service.SaveArea(new TrainingArea
+        {
+            Name = "Invalid Polygon",
+            AreaType = "Polygon",
+            PolygonPoints = points
+        }));
+    }
+
+    [Fact]
+    public void SaveArea_RejectsCollinearPolygonPoints()
+    {
+        var service = new TrainingAreaService(StoragePath);
+        Assert.Throws<ArgumentException>(() => service.SaveArea(new TrainingArea
+        {
+            Name = "Flat Polygon",
+            AreaType = "Polygon",
+            PolygonPoints = new List<TrainingAreaPoint> { new(0, 0), new(10, 10), new(20, 20) }
+        }));
+    }
+
+    [Fact]
     public void SaveArea_UpdatesExistingArea()
     {
         var service = new TrainingAreaService(StoragePath);
