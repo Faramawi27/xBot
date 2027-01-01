@@ -1082,7 +1082,7 @@
                                            Foreground="#888888" Margin="0,6,0,20" TextWrapping="Wrap"/>
                                 <Border Background="#F5F6F8" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,14">
                                     <StackPanel>
-                                        <TextBlock Text="HEALTH & MANA ALERTS" FontSize="11" Foreground="#6B7280" FontWeight="Bold" Margin="0,0,0,10"/>
+                                        <TextBlock Text="HEALTH &amp; MANA ALERTS" FontSize="11" Foreground="#6B7280" FontWeight="Bold" Margin="0,0,0,10"/>
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" Margin="0,0,8,0">
