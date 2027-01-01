@@ -72,6 +72,32 @@ public sealed class DdsHeaderReaderTests
     }
 
     [Fact]
+    public void TryReadInfo_RejectsNonContiguousChannelMasks()
+    {
+        var dds = CreateRgbDds(2, 2, 32, 8);
+        BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(92, 4), 0x00F50000);
+
+        var result = DdsHeaderReader.TryReadInfo(dds, out _, out var error);
+
+        Assert.False(result);
+        Assert.Contains("masks", error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void TryReadInfo_RecognizesUncompressedRgb24()
+    {
+        var dds = CreateRgbDds(2, 1, 24, 6);
+        BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(104, 4), 0);
+
+        var result = DdsHeaderReader.TryReadInfo(dds, out var info, out var error);
+
+        Assert.True(result, error);
+        Assert.Equal(DdsPixelFormat.Rgb24, info.Format);
+        Assert.Equal(6, info.RowPitch);
+        Assert.Equal(6, info.RequiredDataLength);
+    }
+
+    [Fact]
     public void TryReadInfo_RejectsInvalidPitch()
     {
         var dds = CreateRgbDds(4, 2, 32, 4);
