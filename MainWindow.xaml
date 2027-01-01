@@ -1073,6 +1073,65 @@
                             </StackPanel>
                         </Grid>
                     </Grid>
+                    <!-- TRAINING CONFIGURATION PAGE -->
+                    <Grid x:Name="TrainingPage" Visibility="Collapsed">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="Training Configuration" FontSize="23" FontWeight="Bold"/>
+                                <TextBlock Text="Prepare and save your character's training preferences. Saving these settings does not start automation."
+                                           Foreground="#888888" Margin="0,6,0,20" TextWrapping="Wrap"/>
+                                <Border Background="#F5F6F8" BorderBrush="#E5E7EB" BorderThickness="1"
+                                        CornerRadius="8" Padding="18" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="TRAINING AREA" FontSize="11" Foreground="#6B7280" FontWeight="Bold" Margin="0,0,0,10"/>
+                                        <TextBlock Text="Area / Spot name" Margin="0,0,0,5"/>
+                                        <TextBox x:Name="TrainingSpotTextBox" Style="{StaticResource InputBox}" Text=""/>
+                                        <TextBlock Text="Search radius (game units)" Margin="0,12,0,5"/>
+                                        <TextBox x:Name="TrainingRadiusTextBox" Style="{StaticResource InputBox}" Text="50"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#F5F6F8" BorderBrush="#E5E7EB" BorderThickness="1"
+                                        CornerRadius="8" Padding="18" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="POTION THRESHOLDS" FontSize="11" Foreground="#6B7280" FontWeight="Bold" Margin="0,0,0,10"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                                <TextBlock Text="HP potion below (%)" Margin="0,0,0,5"/>
+                                                <TextBox x:Name="TrainingHpThresholdTextBox" Style="{StaticResource InputBox}" Text="70"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                                <TextBlock Text="MP potion below (%)" Margin="0,0,0,5"/>
+                                                <TextBox x:Name="TrainingMpThresholdTextBox" Style="{StaticResource InputBox}" Text="50"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#F5F6F8" BorderBrush="#E5E7EB" BorderThickness="1"
+                                        CornerRadius="8" Padding="18" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="TRAINING OPTIONS" FontSize="11" Foreground="#6B7280" FontWeight="Bold" Margin="0,0,0,10"/>
+                                        <CheckBox x:Name="TrainingUseHpPotionsCheckBox" Content="Enable HP potion preference" IsChecked="True" Margin="0,5"/>
+                                        <CheckBox x:Name="TrainingUseMpPotionsCheckBox" Content="Enable MP potion preference" IsChecked="True" Margin="0,5"/>
+                                        <CheckBox x:Name="TrainingReturnToTownCheckBox" Content="Mark return-to-town on death preference" IsChecked="False" Margin="0,5"/>
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Content="RESET" Width="95" Height="38" Margin="0,0,8,0"
+                                            Click="ResetTrainingSettingsButton_Click"/>
+                                    <Button Content="SAVE SETTINGS" Width="145" Height="38"
+                                            Background="#1F2937" Foreground="White" BorderThickness="0"
+                                            FontWeight="Bold" Click="SaveTrainingSettingsButton_Click"/>
+                                </StackPanel>
+                                <TextBlock x:Name="TrainingSettingsStatusText" Text="Settings not loaded."
+                                           Foreground="#888888" Margin="0,12,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
                 </Grid>
             </Border>
         </Grid>
