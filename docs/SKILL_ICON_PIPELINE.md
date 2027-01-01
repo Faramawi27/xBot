@@ -77,8 +77,11 @@ Prefer an independently implemented, read-only PK2 reader and a clearly licensed
 - DDJ wrapper extraction and structural validation are implemented and tested.
 - DDS header/layout validation is implemented and tested for DXT1, DXT3, DXT5, and 24/32-bit RGB formats. DDJ extraction now rejects unsupported or truncated DDS payloads before returning them.
 - Pixel decompression is implemented in `DdsPixelDecoder` and returns tightly packed BGRA32 data for DXT1, DXT3, DXT5, RGB24, and RGBA32 layouts. Unit tests cover solid color blocks, DXT1 transparency, DXT3 alpha, padded RGB rows, and partial edge blocks.
-- WPF `BitmapSource` creation and UI integration are not implemented yet.
+- WPF `BitmapSource` creation is implemented in `DdsBitmapSourceFactory`; the result is frozen for safe UI reuse.
+- A dedicated Skills page is integrated into main navigation. It can select a local Media.pk2, read `icon/icon_default.ddj` through the read-only archive reader, extract the DDS payload, decode it, and preview the default icon.
+- The page performs archive reading and DDJ extraction on a background task; WPF bitmap creation and display happen after returning to the UI thread.
+- The page does not yet parse skill reference metadata or list individual character skills. Encrypted PK2 indexes remain unsupported.
 - An independent read-only PK2 index reader is implemented for unencrypted archives, with path, offset, directory-chain, and file-size validation. Its entry-name field uses the full 89-byte on-disk field, and its header signature check matches `JoyMax File Manager!`.
 - Encrypted PK2 indexes are detected but not yet decoded.
-- Reference-data integration, icon caching, and WPF integration remain outstanding.
+- Reference-data integration and bounded icon caching remain outstanding.
 - No real in-game icon rendering is claimed at this stage.
