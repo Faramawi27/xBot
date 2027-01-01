@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly ConnectionService _connectionService;
     private readonly GameClientService _gameClientService;
     private readonly ClientManagerService _clientManagerService;
+    private readonly GameClientSessionService _gameClientSessionService;
 
     private bool _isBotRunning;
     private bool _isLightTheme = true;
@@ -31,7 +32,8 @@ public partial class MainWindow : Window
         GameServerService gameServerService,
         ConnectionService connectionService,
         GameClientService gameClientService,
-        ClientManagerService clientManagerService)
+        ClientManagerService clientManagerService,
+        GameClientSessionService gameClientSessionService)
     {
         InitializeComponent();
 
@@ -40,6 +42,7 @@ public partial class MainWindow : Window
         _connectionService = connectionService;
         _gameClientService = gameClientService;
         _clientManagerService = clientManagerService;
+        _gameClientSessionService = gameClientSessionService;
 
         ApplyTheme(MainRoot);
 
@@ -218,97 +221,54 @@ public partial class MainWindow : Window
 
         try
         {
-            if (ConnectionClientComboBox.SelectedItem is not ClientInstance selectedProfile)
+            var selectedProfile = ConnectionClientComboBox.SelectedItem as ClientInstance;
+            IServerAdapter? adapter = null;
+
+            if (selectedProfile is not null &&
+                TryResolveServerProfile(selectedProfile.ServerProfile, out var serverName, out var clientVersion))
             {
-                GameClientStatusText.Text = "Status: Select a saved client profile";
-                GameClientStatusText.Foreground = Brushes.OrangeRed;
-                AddLog("Client detection requires a saved profile selection");
-                MessageBox.Show(
-                    "Open Clients and save a game client profile, then select it here.",
-                    "Select Game Client",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-                return;
+                adapter = _connectionService.FindAdapter(serverName, clientVersion);
             }
 
-            AddLog($"Searching for selected client profile: {selectedProfile.Name}");
+            AddLog(selectedProfile is null
+                ? "Evaluating game client session: no profile selected"
+                : $"Evaluating game client session: {selectedProfile.Name}");
 
-            var client = _gameClientService.FindRunningClients()
-                .FirstOrDefault(running =>
-                    PathsEqual(running.ExecutablePath, selectedProfile.ExecutablePath));
+            var result = _gameClientSessionService.Evaluate(
+                selectedProfile,
+                _gameClientService.FindRunningClients(),
+                adapter);
 
-            if (client is null)
+            GameClientStatusText.Text = $"Status: {result.State} - {result.Message}";
+            GameClientStatusText.Foreground = result.State == GameClientSessionState.Verified
+                ? Brushes.Green
+                : Brushes.OrangeRed;
+
+            if (result.Client is null)
             {
-                GameClientStatusText.Text = "Status: Selected client is not running";
-                GameClientStatusText.Foreground = Brushes.OrangeRed;
                 GameClientProcessIdText.Text = "Process ID: -";
-                GameClientPathText.Text = $"Executable: {selectedProfile.ExecutablePath}";
+                GameClientPathText.Text = selectedProfile is null
+                    ? "Executable: -"
+                    : $"Executable: {selectedProfile.ExecutablePath}";
                 GameClientStartTimeText.Text = "Started: -";
-                AddLog($"Selected client is not running: {selectedProfile.Name}");
-                MessageBox.Show(
-                    $"The selected profile '{selectedProfile.Name}' is not running.\n\n" +
-                    "Start that exact game client and detect it again.",
-                    "Game Client Detection",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-                return;
-            }
-
-            GameClientProcessIdText.Text = $"Process ID: {client.ProcessId}";
-            GameClientPathText.Text = $"Executable: {client.ExecutablePath}";
-            GameClientStartTimeText.Text = $"Started: {client.StartTime:yyyy-MM-dd HH:mm:ss}";
-            AddLog($"Selected game client detected (PID: {client.ProcessId})");
-
-            if (!TryResolveServerProfile(selectedProfile.ServerProfile, out var serverName, out var clientVersion))
-            {
-                GameClientStatusText.Text = "Status: Server profile is not recognized";
-                GameClientStatusText.Foreground = Brushes.OrangeRed;
-                AddLog($"Unrecognized server profile: {selectedProfile.ServerProfile}");
-                MessageBox.Show(
-                    "The selected client profile must contain a supported server and version, " +
-                    "for example: DuckRoad 1.611.",
-                    "Client Profile",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-                return;
-            }
-
-            var adapter = _connectionService.FindAdapter(serverName, clientVersion);
-            if (adapter is null)
-            {
-                GameClientStatusText.Text = "Status: Unsupported Server";
-                GameClientStatusText.Foreground = Brushes.OrangeRed;
-                AddLog($"No adapter for {serverName} {clientVersion}");
-                MessageBox.Show(
-                    $"No compatible adapter is registered for {serverName} {clientVersion}.",
-                    "Client Compatibility",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-                return;
-            }
-
-            bool isVerified = _gameClientService.MatchesAdapter(client, adapter);
-            if (isVerified)
-            {
-                GameClientStatusText.Text =
-                    $"Status: Verified - {adapter.ServerName} {adapter.ClientVersion}";
-                GameClientStatusText.Foreground = Brushes.Green;
-                GameClientStartTimeText.Text =
-                    $"Started: {client.StartTime:yyyy-MM-dd HH:mm:ss}\n" +
-                    $"Client Version: {adapter.ClientVersion}\nSHA256: Verified";
-                AddLog($"Client verified for {adapter.ServerName} {adapter.ClientVersion}");
             }
             else
             {
-                GameClientStatusText.Text = "Status: Client Version Mismatch";
-                GameClientStatusText.Foreground = Brushes.OrangeRed;
+                GameClientProcessIdText.Text = $"Process ID: {result.Client.ProcessId}";
+                GameClientPathText.Text = $"Executable: {result.Client.ExecutablePath}";
                 GameClientStartTimeText.Text =
-                    $"Started: {client.StartTime:yyyy-MM-dd HH:mm:ss}\n" +
-                    "Client Version: Unverified\nSHA256: Mismatch";
-                AddLog($"Client fingerprint mismatch for {selectedProfile.Name}");
+                    $"Started: {result.Client.StartTime:yyyy-MM-dd HH:mm:ss}\n" +
+                    $"SHA256: {(result.State == GameClientSessionState.Verified ? "Verified" : "Unverified")}";
+            }
+
+            ConnectionLoginStatusText.Text = "Login: Not established / not implemented";
+            ConnectionLoginStatusText.Foreground = GetTextBrush();
+            AddLog($"Client session state: {result.State}. {result.Message}");
+
+            if (result.State == GameClientSessionState.ClientFingerprintMismatch)
+            {
                 MessageBox.Show(
-                    "The selected game process is running, but its SHA256 fingerprint " +
-                    "does not match the registered adapter. It will not be marked compatible.",
+                    "The selected client process is running, but its executable fingerprint does not match the registered adapter.",
                     "Client Verification Failed",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -318,9 +278,9 @@ public partial class MainWindow : Window
         {
             GameClientStatusText.Text = "Status: Detection Error";
             GameClientStatusText.Foreground = Brushes.OrangeRed;
-            AddLog($"Game client detection error: {ex.Message}");
+            AddLog($"Game client session evaluation failed: {ex.Message}");
             MessageBox.Show(
-                $"Could not detect or verify game client:\n\n{ex.Message}",
+                $"Could not evaluate game client session:\n\n{ex.Message}",
                 "Game Client Detection",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
