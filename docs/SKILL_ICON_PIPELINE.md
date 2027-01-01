@@ -33,10 +33,12 @@ These links document observed behavior only. xBot must not copy RSBot source cod
    - Resolve invalid or missing icon names to `icon/icon_default.ddj`.
 
 3. **Read-only Media.pk2 provider**
-   - Open only the configured client's Media.pk2 in read-only mode.
-   - Read the normalized icon path.
-   - Never modify the user's game archive.
-   - Report missing archive, missing entry, and malformed archive as distinct diagnostics.
+   - Open only the configured client's Media.pk2 with read-only file access.
+   - Read the normalized icon path through the independently implemented `Pk2ReadOnlyArchive`.
+   - Validate archive bounds, directory-chain offsets, path segments, and entry sizes before reading.
+   - Never expose archive write, rename, or delete operations.
+   - The initial reader supports unencrypted PK2 indexes; encrypted PK2 indexes are detected and rejected explicitly until a separately tested Blowfish implementation is added.
+   - Report missing archive, encrypted archive, missing entry, and malformed archive as distinct diagnostics.
 
 4. **DDJ/DDS decoder**
    - Validate the 20-byte JoyMax wrapper and DDS signature before decoding.
@@ -70,4 +72,9 @@ Prefer an independently implemented, read-only PK2 reader and a clearly licensed
 
 ## Current status
 
-The path normalizer and its unit tests exist. The Media.pk2 reader, DDJ decoder, reference-data adapter, cache, and WPF integration are not implemented yet. No real in-game icon rendering is claimed at this stage.
+- Safe icon-path normalization and unit tests are implemented.
+- DDJ wrapper extraction and structural validation are implemented and tested.
+- An independent read-only PK2 index reader is implemented for unencrypted archives, with path, offset, directory-chain, and file-size validation.
+- Encrypted PK2 indexes are detected but not yet decoded.
+- DDS pixel decoding, reference-data integration, icon caching, and WPF integration remain outstanding.
+- No real in-game icon rendering is claimed at this stage.
