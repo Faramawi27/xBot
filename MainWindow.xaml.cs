@@ -100,6 +100,7 @@ public partial class MainWindow : Window
             bool isConnectionPage = page == "Connection";
             bool isClientManagerPage = page == "Clients";
             bool isTrainingPage = page == "Training";
+            bool isProtectionPage = page == "Protection";
 
             CharactersPage.Visibility = isCharactersPage
                 ? Visibility.Visible
@@ -117,8 +118,12 @@ public partial class MainWindow : Window
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
+            ProtectionPage.Visibility = isProtectionPage
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
             PlaceholderPage.Visibility =
-                !isCharactersPage && !isConnectionPage && !isClientManagerPage && !isTrainingPage
+                !isCharactersPage && !isConnectionPage && !isClientManagerPage && !isTrainingPage && !isProtectionPage
                     ? Visibility.Visible
                     : Visibility.Collapsed;
 
@@ -139,6 +144,9 @@ public partial class MainWindow : Window
 
             if (isTrainingPage)
                 LoadTrainingSettings();
+
+            if (isProtectionPage)
+                LoadProtectionSettings();
         }
 
         AddLog($"Opened {page} page");
@@ -151,6 +159,7 @@ public partial class MainWindow : Window
             "Connection" => "Manage your game servers.",
             "Clients" => "Manage saved Silkroad client installations and running instances.",
             "Training" => "Configure training areas and automation.",
+            "Protection" => "Configure health alerts and safety conditions.",
             "Skills" => "Manage character skills and combat settings.",
             "Inventory" => "Manage inventory and item filters.",
             "Party" => "Manage party settings.",
@@ -282,6 +291,114 @@ public partial class MainWindow : Window
         public bool UseHpPotions { get; set; } = true;
         public bool UseMpPotions { get; set; } = true;
         public bool ReturnToTownOnDeath { get; set; }
+    }
+
+    // ==========================================
+    // PROTECTION SETTINGS
+    // ==========================================
+
+    private static string ProtectionSettingsPath =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SilkroadBot",
+            "protection-settings.json");
+
+    private void LoadProtectionSettings()
+    {
+        try
+        {
+            if (!File.Exists(ProtectionSettingsPath))
+            {
+                ProtectionSettingsStatusText.Text = "No saved protection settings. Defaults are shown.";
+                return;
+            }
+
+            var settings = JsonSerializer.Deserialize<ProtectionSettings>(File.ReadAllText(ProtectionSettingsPath));
+            if (settings is null)
+            {
+                ProtectionSettingsStatusText.Text = "Saved settings were empty. Defaults are shown.";
+                return;
+            }
+
+            ProtectionHpTextBox.Text = settings.CriticalHpThreshold.ToString();
+            ProtectionMpTextBox.Text = settings.LowMpThreshold.ToString();
+            ProtectionStopOnDeathCheckBox.IsChecked = settings.StopOnDeath;
+            ProtectionStopOnDisconnectCheckBox.IsChecked = settings.StopOnDisconnect;
+            ProtectionAlertLowHpCheckBox.IsChecked = settings.AlertLowHp;
+            ProtectionAlertLowMpCheckBox.IsChecked = settings.AlertLowMp;
+            ProtectionAlertInventoryFullCheckBox.IsChecked = settings.AlertInventoryFull;
+            ProtectionSettingsStatusText.Text = "Saved protection preferences loaded.";
+        }
+        catch (Exception ex)
+        {
+            ProtectionSettingsStatusText.Text = $"Could not load protection settings: {ex.Message}";
+        }
+    }
+
+    private void SaveProtectionSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!int.TryParse(ProtectionHpTextBox.Text, out int hp) || hp is < 1 or > 100)
+        {
+            ProtectionSettingsStatusText.Text = "Critical HP threshold must be between 1 and 100.";
+            ProtectionHpTextBox.Focus();
+            return;
+        }
+
+        if (!int.TryParse(ProtectionMpTextBox.Text, out int mp) || mp is < 1 or > 100)
+        {
+            ProtectionSettingsStatusText.Text = "Low MP threshold must be between 1 and 100.";
+            ProtectionMpTextBox.Focus();
+            return;
+        }
+
+        try
+        {
+            var settings = new ProtectionSettings
+            {
+                CriticalHpThreshold = hp,
+                LowMpThreshold = mp,
+                StopOnDeath = ProtectionStopOnDeathCheckBox.IsChecked == true,
+                StopOnDisconnect = ProtectionStopOnDisconnectCheckBox.IsChecked == true,
+                AlertLowHp = ProtectionAlertLowHpCheckBox.IsChecked == true,
+                AlertLowMp = ProtectionAlertLowMpCheckBox.IsChecked == true,
+                AlertInventoryFull = ProtectionAlertInventoryFullCheckBox.IsChecked == true
+            };
+
+            Directory.CreateDirectory(Path.GetDirectoryName(ProtectionSettingsPath)!);
+            string temporaryPath = ProtectionSettingsPath + ".tmp";
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(temporaryPath, ProtectionSettingsPath, true);
+            ProtectionSettingsStatusText.Text = "Protection preferences saved locally. Automatic reactions are not active yet.";
+            AddLog("Protection preferences saved");
+        }
+        catch (Exception ex)
+        {
+            ProtectionSettingsStatusText.Text = $"Could not save protection settings: {ex.Message}";
+            AddLog($"Protection settings save failed: {ex.Message}");
+        }
+    }
+
+    private void ResetProtectionSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        ProtectionHpTextBox.Text = "25";
+        ProtectionMpTextBox.Text = "15";
+        ProtectionStopOnDeathCheckBox.IsChecked = true;
+        ProtectionStopOnDisconnectCheckBox.IsChecked = true;
+        ProtectionAlertLowHpCheckBox.IsChecked = true;
+        ProtectionAlertLowMpCheckBox.IsChecked = true;
+        ProtectionAlertInventoryFullCheckBox.IsChecked = true;
+        ProtectionSettingsStatusText.Text = "Defaults restored in the form. Press Save Settings to keep them.";
+    }
+
+    private sealed class ProtectionSettings
+    {
+        public int CriticalHpThreshold { get; set; } = 25;
+        public int LowMpThreshold { get; set; } = 15;
+        public bool StopOnDeath { get; set; } = true;
+        public bool StopOnDisconnect { get; set; } = true;
+        public bool AlertLowHp { get; set; } = true;
+        public bool AlertLowMp { get; set; } = true;
+        public bool AlertInventoryFull { get; set; } = true;
     }
 
     // ==========================================
