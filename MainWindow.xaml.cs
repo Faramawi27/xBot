@@ -1,6 +1,8 @@
 ﻿
 using System;
 using System.Linq;
+using System.IO;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Windows;
@@ -97,6 +99,7 @@ public partial class MainWindow : Window
             bool isCharactersPage = page == "Characters";
             bool isConnectionPage = page == "Connection";
             bool isClientManagerPage = page == "Clients";
+            bool isTrainingPage = page == "Training";
 
             CharactersPage.Visibility = isCharactersPage
                 ? Visibility.Visible
@@ -110,8 +113,12 @@ public partial class MainWindow : Window
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
+            TrainingPage.Visibility = isTrainingPage
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
             PlaceholderPage.Visibility =
-                !isCharactersPage && !isConnectionPage && !isClientManagerPage
+                !isCharactersPage && !isConnectionPage && !isClientManagerPage && !isTrainingPage
                     ? Visibility.Visible
                     : Visibility.Collapsed;
 
@@ -129,6 +136,9 @@ public partial class MainWindow : Window
 
             if (isClientManagerPage)
                 RefreshClientInstances();
+
+            if (isTrainingPage)
+                LoadTrainingSettings();
         }
 
         AddLog($"Opened {page} page");
@@ -154,6 +164,124 @@ public partial class MainWindow : Window
             "Settings" => "Configure Silkroad Bot application settings.",
             _ => "This section is under development."
         };
+    }
+
+    // ==========================================
+    // TRAINING SETTINGS
+    // ==========================================
+
+    private static string TrainingSettingsPath =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SilkroadBot",
+            "training-settings.json");
+
+    private void LoadTrainingSettings()
+    {
+        try
+        {
+            if (!File.Exists(TrainingSettingsPath))
+            {
+                TrainingSettingsStatusText.Text = "No saved training settings. Defaults are shown.";
+                return;
+            }
+
+            var json = File.ReadAllText(TrainingSettingsPath);
+            var settings = JsonSerializer.Deserialize<TrainingSettings>(json);
+            if (settings is null)
+            {
+                TrainingSettingsStatusText.Text = "Saved settings were empty. Defaults are shown.";
+                return;
+            }
+
+            TrainingSpotTextBox.Text = settings.SpotName;
+            TrainingRadiusTextBox.Text = settings.SearchRadius.ToString();
+            TrainingHpThresholdTextBox.Text = settings.HpThreshold.ToString();
+            TrainingMpThresholdTextBox.Text = settings.MpThreshold.ToString();
+            TrainingUseHpPotionsCheckBox.IsChecked = settings.UseHpPotions;
+            TrainingUseMpPotionsCheckBox.IsChecked = settings.UseMpPotions;
+            TrainingReturnToTownCheckBox.IsChecked = settings.ReturnToTownOnDeath;
+            TrainingSettingsStatusText.Text = "Saved training settings loaded.";
+        }
+        catch (Exception ex)
+        {
+            TrainingSettingsStatusText.Text = $"Could not load training settings: {ex.Message}";
+        }
+    }
+
+    private void SaveTrainingSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!int.TryParse(TrainingRadiusTextBox.Text, out int radius) || radius is < 5 or > 500)
+        {
+            TrainingSettingsStatusText.Text = "Search radius must be a number between 5 and 500.";
+            TrainingRadiusTextBox.Focus();
+            return;
+        }
+
+        if (!int.TryParse(TrainingHpThresholdTextBox.Text, out int hp) || hp is < 1 or > 100)
+        {
+            TrainingSettingsStatusText.Text = "HP threshold must be between 1 and 100.";
+            TrainingHpThresholdTextBox.Focus();
+            return;
+        }
+
+        if (!int.TryParse(TrainingMpThresholdTextBox.Text, out int mp) || mp is < 1 or > 100)
+        {
+            TrainingSettingsStatusText.Text = "MP threshold must be between 1 and 100.";
+            TrainingMpThresholdTextBox.Focus();
+            return;
+        }
+
+        try
+        {
+            var settings = new TrainingSettings
+            {
+                SpotName = TrainingSpotTextBox.Text.Trim(),
+                SearchRadius = radius,
+                HpThreshold = hp,
+                MpThreshold = mp,
+                UseHpPotions = TrainingUseHpPotionsCheckBox.IsChecked == true,
+                UseMpPotions = TrainingUseMpPotionsCheckBox.IsChecked == true,
+                ReturnToTownOnDeath = TrainingReturnToTownCheckBox.IsChecked == true
+            };
+
+            string directory = Path.GetDirectoryName(TrainingSettingsPath)!;
+            Directory.CreateDirectory(directory);
+            string temporaryPath = TrainingSettingsPath + ".tmp";
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(temporaryPath, TrainingSettingsPath, true);
+
+            TrainingSettingsStatusText.Text = "Training settings saved locally. Automation is not started.";
+            AddLog("Training preferences saved");
+        }
+        catch (Exception ex)
+        {
+            TrainingSettingsStatusText.Text = $"Could not save training settings: {ex.Message}";
+            AddLog($"Training settings save failed: {ex.Message}");
+        }
+    }
+
+    private void ResetTrainingSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        TrainingSpotTextBox.Text = string.Empty;
+        TrainingRadiusTextBox.Text = "50";
+        TrainingHpThresholdTextBox.Text = "70";
+        TrainingMpThresholdTextBox.Text = "50";
+        TrainingUseHpPotionsCheckBox.IsChecked = true;
+        TrainingUseMpPotionsCheckBox.IsChecked = true;
+        TrainingReturnToTownCheckBox.IsChecked = false;
+        TrainingSettingsStatusText.Text = "Defaults restored in the form. Press Save Settings to keep them.";
+    }
+
+    private sealed class TrainingSettings
+    {
+        public string SpotName { get; set; } = string.Empty;
+        public int SearchRadius { get; set; } = 50;
+        public int HpThreshold { get; set; } = 70;
+        public int MpThreshold { get; set; } = 50;
+        public bool UseHpPotions { get; set; } = true;
+        public bool UseMpPotions { get; set; } = true;
+        public bool ReturnToTownOnDeath { get; set; }
     }
 
     // ==========================================
