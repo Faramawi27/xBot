@@ -64,6 +64,12 @@ public partial class SkillsPage : UserControl
                 return;
             }
 
+            if (bitmap is null)
+            {
+                ArchiveStatusText.Text = "The DDS decoder returned no bitmap.";
+                return;
+            }
+
             iconCache.TryAdd(dialog.FileName, defaultIconPath, bitmap);
             DefaultIconImage.Source = bitmap;
             ArchiveStatusText.Text = "Default icon loaded and cached from the selected read-only archive.";
