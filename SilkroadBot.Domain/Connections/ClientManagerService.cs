@@ -52,24 +52,10 @@ public sealed class ClientManagerService
     {
         lock (_sync)
         {
-            if (!File.Exists(_storagePath))
-                return Array.Empty<ClientInstance>();
-
-            try
-            {
-                var json = File.ReadAllText(_storagePath);
-                var instances = JsonSerializer.Deserialize<List<ClientInstance>>(json, JsonOptions);
-                return (instances ?? new List<ClientInstance>())
-                    .Where(IsValid)
-                    .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
-            }
-            catch (JsonException)
-            {
-                // Preserve a malformed file for manual recovery rather than overwriting it.
-                throw new InvalidDataException(
-                    $"The client profile file is invalid and was not changed: {_storagePath}");
-            }
+            return ReadInstances()
+                .Where(IsValid)
+                .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
         }
     }
 
@@ -97,10 +83,7 @@ public sealed class ClientManagerService
 
         lock (_sync)
         {
-            var instances = File.Exists(_storagePath)
-                ? JsonSerializer.Deserialize<List<ClientInstance>>(
-                    File.ReadAllText(_storagePath), JsonOptions) ?? new List<ClientInstance>()
-                : new List<ClientInstance>();
+            var instances = ReadInstances();
 
             var saved = new ClientInstance
             {
@@ -133,14 +116,31 @@ public sealed class ClientManagerService
             if (!File.Exists(_storagePath))
                 return false;
 
-            var instances = JsonSerializer.Deserialize<List<ClientInstance>>(
-                File.ReadAllText(_storagePath), JsonOptions) ?? new List<ClientInstance>();
+            var instances = ReadInstances();
 
             var removed = instances.RemoveAll(x => x.Id == id) > 0;
             if (removed)
                 WriteAtomically(instances);
 
             return removed;
+        }
+    }
+
+    private List<ClientInstance> ReadInstances()
+    {
+        if (!File.Exists(_storagePath))
+            return new List<ClientInstance>();
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<ClientInstance>>(
+                File.ReadAllText(_storagePath), JsonOptions) ?? new List<ClientInstance>();
+        }
+        catch (JsonException)
+        {
+            // Never replace a malformed profile file; keep it available for recovery.
+            throw new InvalidDataException(
+                $"The client profile file is invalid and was not changed: {_storagePath}");
         }
     }
 
