@@ -106,6 +106,7 @@ public partial class MainWindow : Window
             bool isClientManagerPage = page == "Clients";
             bool isTrainingPage = page == "Training";
             bool isProtectionPage = page == "Protection";
+            bool isSkillsPage = page == "Skills";
 
             CharactersPage.Visibility = isCharactersPage
                 ? Visibility.Visible
@@ -127,8 +128,12 @@ public partial class MainWindow : Window
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
+            SkillsPage.Visibility = isSkillsPage
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
             PlaceholderPage.Visibility =
-                !isCharactersPage && !isConnectionPage && !isClientManagerPage && !isTrainingPage && !isProtectionPage
+                !isCharactersPage && !isConnectionPage && !isClientManagerPage && !isTrainingPage && !isProtectionPage && !isSkillsPage
                     ? Visibility.Visible
                     : Visibility.Collapsed;
 
