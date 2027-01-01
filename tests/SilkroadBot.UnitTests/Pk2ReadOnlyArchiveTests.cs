@@ -146,4 +146,93 @@ public sealed class Pk2ReadOnlyArchiveTests
         BinaryPrimitives.WriteUInt64LittleEndian(archive.AsSpan(entryOffset + 106, 8), (ulong)position);
         BinaryPrimitives.WriteUInt32LittleEndian(archive.AsSpan(entryOffset + 114, 4), size);
     }
+
+    [Fact]
+    public void TryReadFile_FollowsChainedDirectoryBlocks()
+    {
+        const int root = 256;
+        const int chained = root + 2560;
+        const int child = chained + 2560;
+        const int fileOffset = child + 2560;
+        var payload = new byte[] { 4, 3, 2, 1 };
+        var bytes = new byte[fileOffset + payload.Length];
+        Encoding.UTF8.GetBytes("Joymax Pak File").CopyTo(bytes, 0);
+        WriteEntry(bytes, root, 0, 1, "icon", child, 0);
+        WriteEntry(bytes, root, 19, 0, "", chained, 0);
+        WriteEntry(bytes, chained, 0, 2, "icon_default.ddj", fileOffset, (uint)payload.Length);
+        payload.CopyTo(bytes, fileOffset);
+        var path = WriteTempArchive(bytes);
+
+        try
+        {
+            using var archive = new Pk2ReadOnlyArchive(path);
+            Assert.True(archive.TryReadFile("icon/icon_default.ddj", out var actual, out var error), error);
+            Assert.Equal(payload, actual);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void TryReadFile_RejectsDirectoryPointerOutsideArchive()
+    {
+        var path = CreateArchive([1]);
+        try
+        {
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.None))
+            {
+                stream.Position = 256 + 106;
+                stream.Write(BitConverter.GetBytes((ulong)ulong.MaxValue));
+            }
+
+            using var archive = new Pk2ReadOnlyArchive(path);
+            Assert.False(archive.TryReadFile("icon/icon_default.ddj", out var actual, out var error));
+            Assert.Empty(actual);
+            Assert.Contains("outside", error, StringComparison.OrdinalIgnoreCase);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void TryReadFile_RejectsFileDataOutsideArchive()
+    {
+        var path = CreateArchive([1]);
+        try
+        {
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.None))
+            {
+                stream.Position = 2560 + 106;
+                stream.Write(BitConverter.GetBytes((ulong)ulong.MaxValue));
+            }
+
+            using var archive = new Pk2ReadOnlyArchive(path);
+            Assert.False(archive.TryReadFile("icon/icon_default.ddj", out var actual, out var error));
+            Assert.Empty(actual);
+            Assert.Contains("outside", error, StringComparison.OrdinalIgnoreCase);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void TryReadFile_ReturnsClosedErrorAfterDispose()
+    {
+        var path = CreateArchive([1]);
+        try
+        {
+            var archive = new Pk2ReadOnlyArchive(path);
+            archive.Dispose();
+
+            Assert.False(archive.TryReadFile("icon/icon_default.ddj", out var actual, out var error));
+            Assert.Empty(actual);
+            Assert.Contains("closed", error, StringComparison.OrdinalIgnoreCase);
+        }
+        finally { File.Delete(path); }
+    }
+
+    private static string WriteTempArchive(byte[] bytes)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"xbot-pk2-{Guid.NewGuid():N}.pk2");
+        File.WriteAllBytes(path, bytes);
+        return path;
+    }
+
 }
