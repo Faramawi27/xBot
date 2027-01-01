@@ -1,0 +1,15 @@
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\bin\Debug\net10.0\SilkroadBot.Application.deps.json
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\bin\Debug\net10.0\SilkroadBot.Application.dll
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\bin\Debug\net10.0\SilkroadBot.Application.pdb
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\bin\Debug\net10.0\SilkroadBot.Domain.dll
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\bin\Debug\net10.0\SilkroadBot.Domain.pdb
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\obj\Debug\net10.0\SilkroadBot.Application.csproj.AssemblyReference.cache
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\obj\Debug\net10.0\SilkroadBot.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\obj\Debug\net10.0\SilkroadBot.Application.AssemblyInfoInputs.cache
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\obj\Debug\net10.0\SilkroadBot.Application.AssemblyInfo.cs
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\obj\Debug\net10.0\SilkroadBot.Application.csproj.CoreCompileInputs.cache
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\obj\Debug\net10.0\Silkroad.E7F77ADA.Up2Date
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\obj\Debug\net10.0\SilkroadBot.Application.dll
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\obj\Debug\net10.0\refint\SilkroadBot.Application.dll
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\obj\Debug\net10.0\SilkroadBot.Application.pdb
+C:\Users\GamingX\SilkroadBot\SilkroadBot.Application\obj\Debug\net10.0\ref\SilkroadBot.Application.dll
