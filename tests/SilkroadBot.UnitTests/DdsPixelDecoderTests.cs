@@ -72,6 +72,21 @@ public sealed class DdsPixelDecoderTests
     }
 
     [Fact]
+    public void TryDecode_Rgb24ExpandsChannelsAndAddsOpaqueAlpha()
+    {
+        var dds = CreateBase(1, 1, 3);
+        BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(80, 4), 0x40);
+        BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(88, 4), 24);
+        BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(92, 4), 0xFF0000);
+        BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(96, 4), 0x00FF00);
+        BinaryPrimitives.WriteUInt32LittleEndian(dds.AsSpan(100, 4), 0x0000FF);
+        dds[128] = 0x33; dds[129] = 0x22; dds[130] = 0x11;
+
+        Assert.True(DdsPixelDecoder.TryDecode(dds, out var image, out var error), error);
+        Assert.Equal(new byte[] { 0x33, 0x22, 0x11, 255 }, image.Bgra32);
+    }
+
+    [Fact]
     public void TryDecode_ClipsPartialEdgeBlocks()
     {
         var dds = CreateCompressed("DXT1", 5, 3, 16);
