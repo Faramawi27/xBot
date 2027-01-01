@@ -13,6 +13,7 @@ using System.Windows.Threading;
 using SilkroadBot.Application.Services;
 using SilkroadBot.Application.Connections;
 using SilkroadBot.Domain.Connections.Adapters;
+using SilkroadBot.Application.Training;
 
 namespace SilkroadBot;
 
@@ -24,6 +25,8 @@ public partial class MainWindow : Window
     private readonly GameClientService _gameClientService;
     private readonly ClientManagerService _clientManagerService;
     private readonly GameClientSessionService _gameClientSessionService;
+    private readonly TrainingAreaService _trainingAreaService;
+    private Guid? _editingTrainingAreaId;
     private readonly DispatcherTimer _sessionRefreshTimer;
 
     private bool _isBotRunning;
@@ -37,7 +40,8 @@ public partial class MainWindow : Window
         ConnectionService connectionService,
         GameClientService gameClientService,
         ClientManagerService clientManagerService,
-        GameClientSessionService gameClientSessionService)
+        GameClientSessionService gameClientSessionService,
+        TrainingAreaService trainingAreaService)
     {
         InitializeComponent();
 
@@ -47,6 +51,7 @@ public partial class MainWindow : Window
         _gameClientService = gameClientService;
         _clientManagerService = clientManagerService;
         _gameClientSessionService = gameClientSessionService;
+        _trainingAreaService = trainingAreaService;
 
         _sessionRefreshTimer = new DispatcherTimer
         {
@@ -180,112 +185,235 @@ public partial class MainWindow : Window
     // ==========================================
 
     private static string TrainingSettingsPath =>
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "SilkroadBot",
-            "training-settings.json");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SilkroadBot", "training-settings.json");
 
     private void LoadTrainingSettings()
     {
         try
         {
-            if (!File.Exists(TrainingSettingsPath))
-            {
-                TrainingSettingsStatusText.Text = "No saved training settings. Defaults are shown.";
-                return;
-            }
+            LoadTrainingAreas();
+            var o = _trainingAreaService.GetOptions();
+            TrainingDontWalkAroundCheckBox.IsChecked = o.DontWalkAround;
+            TrainingTreasureBoxesCheckBox.IsChecked = o.UseTreasureBoxes;
+            TrainingEventNpcsCheckBox.IsChecked = o.UseEventNpcs;
+            TrainingEquipBetterItemsCheckBox.IsChecked = o.EquipBetterItems;
+            TrainingSummonFlowersCheckBox.IsChecked = o.SummonFlowers;
+            TrainingRepairHammerCheckBox.IsChecked = o.UseRepairHammer;
+            TrainingBerserkPotionCheckBox.IsChecked = o.UseBerserkRegeneration;
+            TrainingEnergyLifeCheckBox.IsChecked = o.UseEnergyOfLife;
+            TrainingEnergyBerserkCheckBox.IsChecked = o.UseEnergyOfLifeForBerserk;
+            TrainingReverseDeathCheckBox.IsChecked = o.ReverseOnDeath;
+            TrainingReverseReturnCheckBox.IsChecked = o.ReverseAfterReturn;
+            TrainingSummonScrollsCheckBox.IsChecked = o.UseSummonScrolls;
+            TrainingWaitStrongCheckBox.IsChecked = o.WaitForStrongMonsters;
+            TrainingSpeedDrugsCheckBox.IsChecked = o.UseSpeedDrugs;
+            TrainingSpeedScriptOnlyCheckBox.IsChecked = o.SpeedDrugsOnlyInScript;
+            TrainingCollisionEnabledCheckBox.IsChecked = o.EnableCollisionDetection;
+            TrainingNavigateObstaclesCheckBox.IsChecked = o.NavigateAroundObstacles;
+            TrainingNavigateDropsCheckBox.IsChecked = o.NavigateToDrops;
+            TrainingDisableSamarkandCheckBox.IsChecked = o.DisableSamarkand;
+            TrainingDisableAlexandriaCheckBox.IsChecked = o.DisableAlexandria;
+            TrainingDisableGuideCheckBox.IsChecked = o.DisableGuideNpcs;
+            TrainingIgnoreTeleportLevelCheckBox.IsChecked = o.IgnoreTeleportLevel;
+            TrainingSkipTownScriptCheckBox.IsChecked = o.SkipTownScript;
+            TrainingContinueTownScriptCheckBox.IsChecked = o.ContinueTownScript;
+            TrainingReturnScriptFailCheckBox.IsChecked = o.ReturnWhenScriptCannotContinue;
+            TrainingAvoidStatueCheckBox.IsChecked = o.AvoidStatueOfJustice;
+            TrainingGoBackStuckCheckBox.IsChecked = o.GoBackCoordinateWhenStuck;
+            TrainingReturnStuckCheckBox.IsChecked = o.ReturnWhenStuck;
+            TrainingRidePetCheckBox.IsChecked = o.RideFellowPet;
+            TrainingRemountCavesCheckBox.IsChecked = o.RemountInCaves;
+            TrainingNpcRecallCheckBox.IsChecked = o.UseNpcTeleportForRecall;
+            TrainingNpcDeathCheckBox.IsChecked = o.UseNpcTeleportForDeath;
+            TrainingScriptDelayTextBox.Text = o.ScriptWalkDelayMs.ToString();
+            TrainingStuckBackTextBox.Text = o.GoBackWhenStuckSeconds.ToString();
+            TrainingStuckReturnTextBox.Text = o.ReturnWhenStuckSeconds.ToString();
 
-            var json = File.ReadAllText(TrainingSettingsPath);
-            var settings = JsonSerializer.Deserialize<TrainingSettings>(json);
-            if (settings is null)
+            if (File.Exists(TrainingSettingsPath))
             {
-                TrainingSettingsStatusText.Text = "Saved settings were empty. Defaults are shown.";
-                return;
+                var legacy = JsonSerializer.Deserialize<LegacyTrainingSettings>(File.ReadAllText(TrainingSettingsPath));
+                if (legacy is not null)
+                {
+                    TrainingHpThresholdTextBox.Text = legacy.HpThreshold.ToString();
+                    TrainingMpThresholdTextBox.Text = legacy.MpThreshold.ToString();
+                    TrainingUseHpPotionsCheckBox.IsChecked = legacy.UseHpPotions;
+                    TrainingUseMpPotionsCheckBox.IsChecked = legacy.UseMpPotions;
+                    TrainingReturnToTownCheckBox.IsChecked = legacy.ReturnToTownOnDeath;
+                }
             }
-
-            TrainingSpotTextBox.Text = settings.SpotName;
-            TrainingRadiusTextBox.Text = settings.SearchRadius.ToString();
-            TrainingHpThresholdTextBox.Text = settings.HpThreshold.ToString();
-            TrainingMpThresholdTextBox.Text = settings.MpThreshold.ToString();
-            TrainingUseHpPotionsCheckBox.IsChecked = settings.UseHpPotions;
-            TrainingUseMpPotionsCheckBox.IsChecked = settings.UseMpPotions;
-            TrainingReturnToTownCheckBox.IsChecked = settings.ReturnToTownOnDeath;
-            TrainingSettingsStatusText.Text = "Saved training settings loaded.";
+            TrainingSettingsStatusText.Text = "Training areas and preferences loaded. Game actions still require the game engine.";
         }
-        catch (Exception ex)
+        catch (Exception ex) { TrainingSettingsStatusText.Text = "Could not load training data: " + ex.Message; }
+    }
+
+    private void LoadTrainingAreas()
+    {
+        var areas = _trainingAreaService.GetAreas();
+        TrainingAreasDataGrid.ItemsSource = areas.Select(a => new TrainingAreaRow
         {
-            TrainingSettingsStatusText.Text = $"Could not load training settings: {ex.Message}";
+            Id = a.Id, Name = a.Name,
+            Coordinates = a.HasCoordinates ? $"{a.X}, {a.Y}, {a.Z}" : "Not set",
+            Radius = a.Radius, PickRadius = a.PickRadius, AreaType = a.AreaType,
+            LevelRange = a.MinimumLevel.HasValue || a.MaximumLevel.HasValue
+                ? $"{a.MinimumLevel?.ToString() ?? "1"} - {a.MaximumLevel?.ToString() ?? "140"}" : "Any",
+            Status = a.IsEnabled ? "Enabled" : "Disabled",
+            ScriptName = string.IsNullOrWhiteSpace(a.ScriptPath) ? "None" : Path.GetFileName(a.ScriptPath)
+        }).ToList();
+        TrainingAreasCountText.Text = $"{areas.Count} training area(s)";
+    }
+
+    private void SaveTrainingAreaButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!int.TryParse(TrainingAreaXTextBox.Text, out int x) ||
+            !int.TryParse(TrainingAreaYTextBox.Text, out int y) ||
+            !int.TryParse(TrainingAreaZTextBox.Text, out int z) ||
+            !int.TryParse(TrainingAreaRadiusTextBox.Text, out int radius) ||
+            !int.TryParse(TrainingAreaPickRadiusTextBox.Text, out int pickRadius))
+        { TrainingSettingsStatusText.Text = "Coordinates and radius values must be valid whole numbers."; return; }
+
+        int? min = ParseOptionalTrainingInt(TrainingAreaMinLevelTextBox.Text);
+        int? max = ParseOptionalTrainingInt(TrainingAreaMaxLevelTextBox.Text);
+        if ((!string.IsNullOrWhiteSpace(TrainingAreaMinLevelTextBox.Text) && min is null) ||
+            (!string.IsNullOrWhiteSpace(TrainingAreaMaxLevelTextBox.Text) && max is null))
+        { TrainingSettingsStatusText.Text = "Level conditions must be whole numbers."; return; }
+
+        try
+        {
+            var old = _editingTrainingAreaId.HasValue
+                ? _trainingAreaService.GetAreas().FirstOrDefault(a => a.Id == _editingTrainingAreaId.Value) : null;
+            var saved = _trainingAreaService.SaveArea(new TrainingArea
+            {
+                Id = _editingTrainingAreaId ?? Guid.NewGuid(), Name = TrainingAreaNameTextBox.Text,
+                X = x, Y = y, Z = z, HasCoordinates = true, Radius = radius, PickRadius = pickRadius,
+                AreaType = (TrainingAreaTypeComboBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Radius",
+                IsEnabled = TrainingAreaEnabledCheckBox.IsChecked == true, MinimumLevel = min, MaximumLevel = max,
+                ScriptPath = TrainingAreaScriptPathText.Text == "No walk script assigned" ? old?.ScriptPath : TrainingAreaScriptPathText.Text
+            });
+            _editingTrainingAreaId = saved.Id;
+            LoadTrainingAreas();
+            TrainingSettingsStatusText.Text = "Training area saved locally. Position capture and walking are not connected yet.";
+            AddLog("Saved training area: " + saved.Name);
         }
+        catch (Exception ex) { TrainingSettingsStatusText.Text = "Could not save training area: " + ex.Message; }
+    }
+
+    private static int? ParseOptionalTrainingInt(string value) =>
+        string.IsNullOrWhiteSpace(value) ? null : int.TryParse(value, out int parsed) ? parsed : null;
+
+    private void NewTrainingAreaButton_Click(object sender, RoutedEventArgs e)
+    {
+        _editingTrainingAreaId = null;
+        TrainingAreasDataGrid.SelectedItem = null;
+        TrainingAreaNameTextBox.Clear();
+        TrainingAreaXTextBox.Text = TrainingAreaYTextBox.Text = TrainingAreaZTextBox.Text = "0";
+        TrainingAreaRadiusTextBox.Text = TrainingAreaPickRadiusTextBox.Text = "50";
+        TrainingAreaTypeComboBox.SelectedIndex = 0;
+        TrainingAreaMinLevelTextBox.Clear(); TrainingAreaMaxLevelTextBox.Clear();
+        TrainingAreaEnabledCheckBox.IsChecked = true;
+        TrainingAreaScriptPathText.Text = "No walk script assigned";
+    }
+
+    private void TrainingAreasDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (TrainingAreasDataGrid.SelectedItem is not TrainingAreaRow row) return;
+        var a = _trainingAreaService.GetAreas().FirstOrDefault(x => x.Id == row.Id);
+        if (a is null) return;
+        _editingTrainingAreaId = a.Id;
+        TrainingAreaNameTextBox.Text = a.Name;
+        TrainingAreaXTextBox.Text = a.X.ToString(); TrainingAreaYTextBox.Text = a.Y.ToString(); TrainingAreaZTextBox.Text = a.Z.ToString();
+        TrainingAreaRadiusTextBox.Text = a.Radius.ToString(); TrainingAreaPickRadiusTextBox.Text = a.PickRadius.ToString();
+        TrainingAreaTypeComboBox.SelectedIndex = a.AreaType == "Polygon" ? 1 : 0;
+        TrainingAreaMinLevelTextBox.Text = a.MinimumLevel?.ToString() ?? "";
+        TrainingAreaMaxLevelTextBox.Text = a.MaximumLevel?.ToString() ?? "";
+        TrainingAreaEnabledCheckBox.IsChecked = a.IsEnabled;
+        TrainingAreaScriptPathText.Text = a.ScriptPath ?? "No walk script assigned";
+    }
+
+    private void DeleteTrainingAreaButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (TrainingAreasDataGrid.SelectedItem is not TrainingAreaRow row)
+        { TrainingSettingsStatusText.Text = "Select a training area first."; return; }
+        if (_trainingAreaService.DeleteArea(row.Id))
+        {
+            NewTrainingAreaButton_Click(sender, e); LoadTrainingAreas();
+            TrainingSettingsStatusText.Text = "Training area deleted.";
+            AddLog("Deleted training area: " + row.Name);
+        }
+    }
+
+    private void BrowseTrainingScriptButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = "Select walk script", Filter = "Script files (*.txt;*.ini;*.json)|*.txt;*.ini;*.json|All files (*.*)|*.*", CheckFileExists = true };
+        if (dialog.ShowDialog(this) == true) TrainingAreaScriptPathText.Text = dialog.FileName;
     }
 
     private void SaveTrainingSettingsButton_Click(object sender, RoutedEventArgs e)
     {
-        if (!int.TryParse(TrainingRadiusTextBox.Text, out int radius) || radius is < 5 or > 500)
-        {
-            TrainingSettingsStatusText.Text = "Search radius must be a number between 5 and 500.";
-            TrainingRadiusTextBox.Focus();
-            return;
-        }
-
-        if (!int.TryParse(TrainingHpThresholdTextBox.Text, out int hp) || hp is < 1 or > 100)
-        {
-            TrainingSettingsStatusText.Text = "HP threshold must be between 1 and 100.";
-            TrainingHpThresholdTextBox.Focus();
-            return;
-        }
-
-        if (!int.TryParse(TrainingMpThresholdTextBox.Text, out int mp) || mp is < 1 or > 100)
-        {
-            TrainingSettingsStatusText.Text = "MP threshold must be between 1 and 100.";
-            TrainingMpThresholdTextBox.Focus();
-            return;
-        }
+        if (!int.TryParse(TrainingHpThresholdTextBox.Text, out int hp) || hp is < 1 or > 100 ||
+            !int.TryParse(TrainingMpThresholdTextBox.Text, out int mp) || mp is < 1 or > 100)
+        { TrainingSettingsStatusText.Text = "HP and MP potion thresholds must be between 1 and 100."; return; }
+        if (!int.TryParse(TrainingScriptDelayTextBox.Text, out int delay) ||
+            !int.TryParse(TrainingStuckBackTextBox.Text, out int back) ||
+            !int.TryParse(TrainingStuckReturnTextBox.Text, out int ret))
+        { TrainingSettingsStatusText.Text = "Script timing values must be valid whole numbers."; return; }
 
         try
         {
-            var settings = new TrainingSettings
+            _trainingAreaService.SaveOptions(new TrainingAreaOptions
             {
-                SpotName = TrainingSpotTextBox.Text.Trim(),
-                SearchRadius = radius,
-                HpThreshold = hp,
-                MpThreshold = mp,
+                DontWalkAround = TrainingDontWalkAroundCheckBox.IsChecked == true,
+                UseTreasureBoxes = TrainingTreasureBoxesCheckBox.IsChecked == true,
+                UseEventNpcs = TrainingEventNpcsCheckBox.IsChecked == true,
+                EquipBetterItems = TrainingEquipBetterItemsCheckBox.IsChecked == true,
+                SummonFlowers = TrainingSummonFlowersCheckBox.IsChecked == true,
+                UseRepairHammer = TrainingRepairHammerCheckBox.IsChecked == true,
+                UseBerserkRegeneration = TrainingBerserkPotionCheckBox.IsChecked == true,
+                UseEnergyOfLife = TrainingEnergyLifeCheckBox.IsChecked == true,
+                UseEnergyOfLifeForBerserk = TrainingEnergyBerserkCheckBox.IsChecked == true,
+                ReverseOnDeath = TrainingReverseDeathCheckBox.IsChecked == true,
+                ReverseAfterReturn = TrainingReverseReturnCheckBox.IsChecked == true,
+                UseSummonScrolls = TrainingSummonScrollsCheckBox.IsChecked == true,
+                WaitForStrongMonsters = TrainingWaitStrongCheckBox.IsChecked == true,
+                UseSpeedDrugs = TrainingSpeedDrugsCheckBox.IsChecked == true,
+                SpeedDrugsOnlyInScript = TrainingSpeedScriptOnlyCheckBox.IsChecked == true,
+                EnableCollisionDetection = TrainingCollisionEnabledCheckBox.IsChecked == true,
+                NavigateAroundObstacles = TrainingNavigateObstaclesCheckBox.IsChecked == true,
+                NavigateToDrops = TrainingNavigateDropsCheckBox.IsChecked == true,
+                DisableSamarkand = TrainingDisableSamarkandCheckBox.IsChecked == true,
+                DisableAlexandria = TrainingDisableAlexandriaCheckBox.IsChecked == true,
+                DisableGuideNpcs = TrainingDisableGuideCheckBox.IsChecked == true,
+                IgnoreTeleportLevel = TrainingIgnoreTeleportLevelCheckBox.IsChecked == true,
+                SkipTownScript = TrainingSkipTownScriptCheckBox.IsChecked == true,
+                ContinueTownScript = TrainingContinueTownScriptCheckBox.IsChecked == true,
+                ReturnWhenScriptCannotContinue = TrainingReturnScriptFailCheckBox.IsChecked == true,
+                AvoidStatueOfJustice = TrainingAvoidStatueCheckBox.IsChecked == true,
+                GoBackCoordinateWhenStuck = TrainingGoBackStuckCheckBox.IsChecked == true,
+                GoBackWhenStuckSeconds = back, ReturnWhenStuck = TrainingReturnStuckCheckBox.IsChecked == true,
+                ReturnWhenStuckSeconds = ret, RideFellowPet = TrainingRidePetCheckBox.IsChecked == true,
+                RemountInCaves = TrainingRemountCavesCheckBox.IsChecked == true,
+                UseNpcTeleportForRecall = TrainingNpcRecallCheckBox.IsChecked == true,
+                UseNpcTeleportForDeath = TrainingNpcDeathCheckBox.IsChecked == true,
+                ScriptWalkDelayMs = delay
+            });
+            var legacy = new LegacyTrainingSettings
+            {
+                HpThreshold = hp, MpThreshold = mp,
                 UseHpPotions = TrainingUseHpPotionsCheckBox.IsChecked == true,
                 UseMpPotions = TrainingUseMpPotionsCheckBox.IsChecked == true,
                 ReturnToTownOnDeath = TrainingReturnToTownCheckBox.IsChecked == true
             };
-
-            string directory = Path.GetDirectoryName(TrainingSettingsPath)!;
-            Directory.CreateDirectory(directory);
-            string temporaryPath = TrainingSettingsPath + ".tmp";
-            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true }));
-            File.Move(temporaryPath, TrainingSettingsPath, true);
-
-            TrainingSettingsStatusText.Text = "Training settings saved locally. Automation is not started.";
-            AddLog("Training preferences saved");
+            Directory.CreateDirectory(Path.GetDirectoryName(TrainingSettingsPath)!);
+            var temp = TrainingSettingsPath + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(legacy, new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(temp, TrainingSettingsPath, true);
+            TrainingSettingsStatusText.Text = "Training preferences saved locally. Game automation is not active until engine integration.";
+            AddLog("Training options saved");
         }
-        catch (Exception ex)
-        {
-            TrainingSettingsStatusText.Text = $"Could not save training settings: {ex.Message}";
-            AddLog($"Training settings save failed: {ex.Message}");
-        }
+        catch (Exception ex) { TrainingSettingsStatusText.Text = "Could not save training settings: " + ex.Message; }
     }
 
-    private void ResetTrainingSettingsButton_Click(object sender, RoutedEventArgs e)
+    private sealed class LegacyTrainingSettings
     {
-        TrainingSpotTextBox.Text = string.Empty;
-        TrainingRadiusTextBox.Text = "50";
-        TrainingHpThresholdTextBox.Text = "70";
-        TrainingMpThresholdTextBox.Text = "50";
-        TrainingUseHpPotionsCheckBox.IsChecked = true;
-        TrainingUseMpPotionsCheckBox.IsChecked = true;
-        TrainingReturnToTownCheckBox.IsChecked = false;
-        TrainingSettingsStatusText.Text = "Defaults restored in the form. Press Save Settings to keep them.";
-    }
-
-    private sealed class TrainingSettings
-    {
-        public string SpotName { get; set; } = string.Empty;
-        public int SearchRadius { get; set; } = 50;
         public int HpThreshold { get; set; } = 70;
         public int MpThreshold { get; set; } = 50;
         public bool UseHpPotions { get; set; } = true;
@@ -293,9 +421,18 @@ public partial class MainWindow : Window
         public bool ReturnToTownOnDeath { get; set; }
     }
 
-    // ==========================================
-    // PROTECTION SETTINGS
-    // ==========================================
+    private sealed class TrainingAreaRow
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = "";
+        public string Coordinates { get; set; } = "";
+        public int Radius { get; set; }
+        public int PickRadius { get; set; }
+        public string AreaType { get; set; } = "";
+        public string LevelRange { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string ScriptName { get; set; } = "";
+    }
 
     private static string ProtectionSettingsPath =>
         Path.Combine(
