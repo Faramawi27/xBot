@@ -114,6 +114,61 @@ public sealed class TrainingAreaServiceTests : IDisposable
     }
 
     [Fact]
+    public void SelectBestArea_PrefersAreaContainingCurrentPosition()
+    {
+        var areas = new[]
+        {
+            new TrainingArea { Name = "Nearby but outside", HasCoordinates = true, X = 110, Y = 50, Radius = 5 },
+            new TrainingArea { Name = "Current area", HasCoordinates = true, X = 50, Y = 50, Radius = 20 }
+        };
+
+        var selected = TrainingAreaSelector.SelectBestArea(areas, 30, 50, 50);
+
+        Assert.NotNull(selected);
+        Assert.Equal("Current area", selected.Name);
+    }
+
+    [Fact]
+    public void SelectBestArea_WhenOutsideAllAreas_SelectsNearestEligibleArea()
+    {
+        var areas = new[]
+        {
+            new TrainingArea { Name = "Far", HasCoordinates = true, X = 500, Y = 500, Radius = 20 },
+            new TrainingArea { Name = "Near", HasCoordinates = true, X = 120, Y = 100, Radius = 20 }
+        };
+
+        var selected = TrainingAreaSelector.SelectBestArea(areas, 30, 100, 100);
+
+        Assert.NotNull(selected);
+        Assert.Equal("Near", selected.Name);
+    }
+
+    [Fact]
+    public void SelectBestArea_ExcludesDisabledAndLevelIneligibleAreas()
+    {
+        var areas = new[]
+        {
+            new TrainingArea { Name = "Disabled", HasCoordinates = true, X = 0, Y = 0, IsEnabled = false },
+            new TrainingArea { Name = "Wrong level", HasCoordinates = true, X = 0, Y = 0, MinimumLevel = 50 },
+            new TrainingArea { Name = "Valid", HasCoordinates = true, X = 300, Y = 300 }
+        };
+
+        var selected = TrainingAreaSelector.SelectBestArea(areas, 30, 0, 0);
+
+        Assert.NotNull(selected);
+        Assert.Equal("Valid", selected.Name);
+    }
+
+    [Fact]
+    public void SelectBestArea_ReturnsNullWhenNoAreaIsEligible()
+    {
+        var selected = TrainingAreaSelector.SelectBestArea(
+            new[] { new TrainingArea { Name = "No coordinates" } }, 30, 0, 0);
+
+        Assert.Null(selected);
+    }
+
+    [Fact]
     public void SaveArea_UpdatesExistingArea()
     {
         var service = new TrainingAreaService(StoragePath);
