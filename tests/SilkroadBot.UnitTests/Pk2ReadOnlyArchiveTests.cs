@@ -151,14 +151,14 @@ public sealed class Pk2ReadOnlyArchiveTests
     public void TryReadFile_FollowsChainedDirectoryBlocks()
     {
         const int root = 256;
-        const int chained = root + 2560;
-        const int child = chained + 2560;
-        const int fileOffset = child + 2560;
+        const int child = root + 2560;
+        const int chained = child + 2560;
+        const int fileOffset = chained + 2560;
         var payload = new byte[] { 4, 3, 2, 1 };
         var bytes = new byte[fileOffset + payload.Length];
         Encoding.UTF8.GetBytes("Joymax Pak File").CopyTo(bytes, 0);
         WriteEntry(bytes, root, 0, 1, "icon", child, 0);
-        BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(root + (19 * 128) + 118, 8), chained);
+        BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(child + (19 * 128) + 118, 8), chained);
         WriteEntry(bytes, chained, 0, 2, "icon_default.ddj", fileOffset, (uint)payload.Length);
         payload.CopyTo(bytes, fileOffset);
         var path = WriteTempArchive(bytes);
