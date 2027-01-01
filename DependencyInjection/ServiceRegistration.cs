@@ -1,4 +1,3 @@
-
 using System;
 using System.IO;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +44,7 @@ public static class ServiceRegistration
         // Connection Services
         services.AddScoped<ConnectionService>();
         services.AddScoped<GameClientService>();
+        services.AddSingleton<ClientManagerService>();
 
         // Server Adapters
         services.AddSingleton<IServerAdapter, DuckRoadAdapter>();
