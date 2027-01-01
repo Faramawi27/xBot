@@ -61,7 +61,10 @@
 
             <DockPanel Margin="15">
 
-                <StackPanel DockPanel.Dock="Top">
+                <ScrollViewer DockPanel.Dock="Top"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
                     <TextBlock Text="SILKROAD"
                                FontSize="24"
                                FontWeight="Bold"
@@ -128,7 +131,43 @@
                             Tag="Scripts"
                             Click="NavigationButton_Click"
                             Style="{StaticResource NavButton}"/>
+
+                    <TextBlock Text="CHARACTER TOOLS"
+                               Foreground="#6B7280"
+                               FontSize="10"
+                               Margin="10,18,0,8"/>
+
+                    <Button Content="⬡   Protection"
+                            Tag="Protection"
+                            Click="NavigationButton_Click"
+                            Style="{StaticResource NavButton}"/>
+
+                    <Button Content="▧   Item Filter"
+                            Tag="Item Filter"
+                            Click="NavigationButton_Click"
+                            Style="{StaticResource NavButton}"/>
+
+                    <TextBlock Text="EXTENSIONS"
+                               Foreground="#6B7280"
+                               FontSize="10"
+                               Margin="10,18,0,8"/>
+
+                    <Button Content="▣   Plugins"
+                            Tag="Plugins"
+                            Click="NavigationButton_Click"
+                            Style="{StaticResource NavButton}"/>
+
+                    <Button Content="☷   Logs"
+                            Tag="Logs"
+                            Click="NavigationButton_Click"
+                            Style="{StaticResource NavButton}"/>
+
+                    <Button Content="⚙   Advanced"
+                            Tag="Advanced"
+                            Click="NavigationButton_Click"
+                            Style="{StaticResource NavButton}"/>
                 </StackPanel>
+                </ScrollViewer>
 
                 <StackPanel DockPanel.Dock="Bottom">
                     <Border Height="1"
