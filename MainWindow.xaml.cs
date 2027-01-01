@@ -356,8 +356,6 @@ public partial class MainWindow : Window
         RefreshGameClientSessionDisplay();
     }
 
-    }
-
     private static bool TryResolveServerProfile(
         string? serverProfile,
         out string serverName,
