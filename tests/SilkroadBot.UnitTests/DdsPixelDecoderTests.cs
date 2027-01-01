@@ -12,6 +12,15 @@ public sealed class DdsPixelDecoderTests
     public void TryDecode_DecodesSolidRedBlock(string format, int blockSize)
     {
         var dds = CreateCompressed(format, 4, 4, blockSize);
+        // The compressed alpha planes default to zero; make this color-only fixture opaque.
+        if (format == "DXT3")
+            dds.AsSpan(128, 8).Fill(0xFF);
+        else if (format == "DXT5")
+        {
+            dds[128] = 255;
+            dds[129] = 255;
+        }
+
         var colorOffset = format == "DXT1" ? 128 : 136;
         BinaryPrimitives.WriteUInt16LittleEndian(dds.AsSpan(colorOffset, 2), 0xF800);
         BinaryPrimitives.WriteUInt16LittleEndian(dds.AsSpan(colorOffset + 2, 2), 0xF800);
