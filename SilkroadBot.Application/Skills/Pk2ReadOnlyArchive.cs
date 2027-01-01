@@ -247,8 +247,9 @@ public sealed class Pk2ReadOnlyArchive : IDisposable
         if (string.IsNullOrWhiteSpace(path))
             return false;
 
-        var normalized = path.Replace('\\', '/').Trim('/');
-        if (normalized.Length == 0 || normalized.Contains(':') || normalized.Any(char.IsControl))
+        var normalized = path.Replace('\\', '/');
+        if (normalized.StartsWith('/') || normalized.Length == 0 ||
+            normalized.Contains(':') || normalized.Any(char.IsControl))
             return false;
 
         var parts = normalized.Split('/');
