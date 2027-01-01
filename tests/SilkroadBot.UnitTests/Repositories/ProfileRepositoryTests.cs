@@ -189,7 +189,7 @@ public sealed class ProfileRepositoryTests : IDisposable
         Assert.True(
             profiles.Single(p => p.Id == secondProfile.Id).IsDefault);
 
-        Assert.Single(profiles.Where(p => p.IsDefault));
+        Assert.Single(profiles, p => p.IsDefault);
     }
 
     [Fact]
