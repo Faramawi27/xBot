@@ -65,12 +65,6 @@ public sealed class Pk2ReadOnlyArchive : IDisposable
         content = [];
         error = string.Empty;
 
-        if (_disposed)
-        {
-            error = "The PK2 archive is closed.";
-            return false;
-        }
-
         if (!TryNormalizeEntryPath(entryPath, out var segments))
         {
             error = "The PK2 entry path is invalid.";
@@ -79,6 +73,12 @@ public sealed class Pk2ReadOnlyArchive : IDisposable
 
         lock (_sync)
         {
+            if (_disposed)
+            {
+                error = "The PK2 archive is closed.";
+                return false;
+            }
+
             try
             {
                 var directoryBlock = 256L;
@@ -262,11 +262,14 @@ public sealed class Pk2ReadOnlyArchive : IDisposable
 
     public void Dispose()
     {
-        if (_disposed)
-            return;
+        lock (_sync)
+        {
+            if (_disposed)
+                return;
 
-        _disposed = true;
-        _stream.Dispose();
+            _disposed = true;
+            _stream.Dispose();
+        }
     }
 
     private readonly record struct Pk2Entry(byte Type, ulong Position, uint Size);
