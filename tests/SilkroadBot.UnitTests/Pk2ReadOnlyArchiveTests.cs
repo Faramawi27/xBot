@@ -112,6 +112,48 @@ public sealed class Pk2ReadOnlyArchiveTests
         }
     }
 
+    [Fact]
+    public void TryReadFile_RejectsDirectoryChainCycle()
+    {
+        const int root = 256;
+        const int child = root + 2560;
+        var bytes = new byte[child + 2560];
+        Encoding.UTF8.GetBytes("Joymax Pak File").CopyTo(bytes, 0);
+        WriteEntry(bytes, root, 0, 1, "icon", child, 0);
+        BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(child + (19 * 128) + 118, 8), child);
+        var path = WriteTempArchive(bytes);
+
+        try
+        {
+            using var archive = new Pk2ReadOnlyArchive(path);
+            Assert.False(archive.TryReadFile("icon/missing.ddj", out var actual, out var error));
+            Assert.Empty(actual);
+            Assert.Contains("cycle", error, StringComparison.OrdinalIgnoreCase);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void TryReadFile_RejectsFilesAboveMaximumSupportedSize()
+    {
+        const int root = 256;
+        const int child = root + 2560;
+        var bytes = new byte[child + 2560];
+        Encoding.UTF8.GetBytes("Joymax Pak File").CopyTo(bytes, 0);
+        WriteEntry(bytes, root, 0, 1, "icon", child, 0);
+        WriteEntry(bytes, child, 0, 2, "oversized.ddj", child + 2560, (uint)Pk2ReadOnlyArchive.MaximumFileSize + 1);
+        var path = WriteTempArchive(bytes);
+
+        try
+        {
+            using var archive = new Pk2ReadOnlyArchive(path);
+            Assert.False(archive.TryReadFile("icon/oversized.ddj", out var actual, out var error));
+            Assert.Empty(actual);
+            Assert.Contains("maximum", error, StringComparison.OrdinalIgnoreCase);
+        }
+        finally { File.Delete(path); }
+    }
+
     private static string CreateArchive(byte[] fileContent, bool encrypted = false)
     {
         const int rootBlockOffset = 256;
