@@ -101,6 +101,50 @@ public sealed class TrainingAreaServiceTests : IDisposable
         Assert.Equal("{ broken", File.ReadAllText(StoragePath));
     }
 
+    [Fact]
+    public void GetEligibleAreas_FiltersDisabledMissingCoordinatesAndLevelMismatch()
+    {
+        var service = new TrainingAreaService(StoragePath);
+        service.SaveArea(new TrainingArea
+        {
+            Name = "Eligible",
+            HasCoordinates = true,
+            MinimumLevel = 20,
+            MaximumLevel = 40
+        });
+        service.SaveArea(new TrainingArea
+        {
+            Name = "Too low",
+            HasCoordinates = true,
+            MinimumLevel = 41
+        });
+        service.SaveArea(new TrainingArea
+        {
+            Name = "Disabled",
+            HasCoordinates = true,
+            IsEnabled = false
+        });
+        service.SaveArea(new TrainingArea
+        {
+            Name = "No coordinates",
+            HasCoordinates = false
+        });
+
+        var eligible = Assert.Single(service.GetEligibleAreas(30));
+
+        Assert.Equal("Eligible", eligible.Name);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(141)]
+    public void GetEligibleAreas_RejectsInvalidCharacterLevel(int level)
+    {
+        var service = new TrainingAreaService(StoragePath);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => service.GetEligibleAreas(level));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_directory)) Directory.Delete(_directory, true);
