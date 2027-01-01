@@ -67,6 +67,7 @@ public sealed class TrainingAreaService
     };
 
     private readonly string _storagePath;
+    private readonly string _optionsPath;
     private readonly object _sync = new();
 
     public TrainingAreaService()
@@ -79,6 +80,7 @@ public sealed class TrainingAreaService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(storagePath);
         _storagePath = Path.GetFullPath(storagePath);
+        _optionsPath = Path.Combine(Path.GetDirectoryName(_storagePath)!, "training-area-options.json");
     }
 
     public IReadOnlyList<TrainingArea> GetAreas()
@@ -131,6 +133,40 @@ public sealed class TrainingAreaService
             var removed = areas.RemoveAll(x => x.Id == id) > 0;
             if (removed) Write(areas);
             return removed;
+        }
+    }
+
+    public TrainingAreaOptions GetOptions()
+    {
+        lock (_sync)
+        {
+            if (!File.Exists(_optionsPath)) return new TrainingAreaOptions();
+            try
+            {
+                return JsonSerializer.Deserialize<TrainingAreaOptions>(File.ReadAllText(_optionsPath), JsonOptions)
+                    ?? new TrainingAreaOptions();
+            }
+            catch (JsonException)
+            {
+                throw new InvalidDataException("Training options are invalid and were not overwritten: " + _optionsPath);
+            }
+        }
+    }
+
+    public void SaveOptions(TrainingAreaOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        if (options.ScriptWalkDelayMs is < 0 or > 60000 ||
+            options.GoBackWhenStuckSeconds is < 1 or > 3600 ||
+            options.ReturnWhenStuckSeconds is < 1 or > 3600)
+            throw new ArgumentOutOfRangeException(nameof(options), "Script timing values are outside the supported range.");
+
+        lock (_sync)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_optionsPath)!);
+            var temp = _optionsPath + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(options, JsonOptions));
+            File.Move(temp, _optionsPath, true);
         }
     }
 
