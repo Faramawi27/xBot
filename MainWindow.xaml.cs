@@ -352,6 +352,10 @@ public partial class MainWindow : Window
             ConnectionLoginStatusText.Text = "Login: Not implemented";
             ConnectionLoginStatusText.Foreground = GetTextBrush();
         }
+
+        RefreshGameClientSessionDisplay();
+    }
+
     }
 
     private static bool TryResolveServerProfile(
