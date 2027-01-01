@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using SilkroadBot.Application.Services;
 using SilkroadBot.Application.Connections;
+using SilkroadBot.Domain.Connections.Adapters;
 
 namespace SilkroadBot;
 
@@ -145,97 +146,60 @@ public partial class MainWindow : Window
         if (_isTestingConnection)
             return;
 
-        _isTestingConnection = true;
+        if (ConnectionClientComboBox.SelectedItem is not ClientInstance profile ||
+            !TryResolveServerProfile(profile.ServerProfile, out var serverName, out var clientVersion))
+        {
+            ConnectionTestStatusText.Text = "Status: Select a client with a valid server profile";
+            ConnectionTestStatusText.Foreground = Brushes.OrangeRed;
+            AddLog("TCP test skipped: no valid saved client/server profile selected");
+            return;
+        }
 
+        var adapter = _connectionService.FindAdapter(serverName, clientVersion);
+        if (adapter is null)
+        {
+            ConnectionTestStatusText.Text = $"Status: No adapter for {serverName} {clientVersion}";
+            ConnectionTestStatusText.Foreground = Brushes.OrangeRed;
+            AddLog($"No server adapter registered for {serverName} {clientVersion}");
+            return;
+        }
+
+        _isTestingConnection = true;
         TestConnectionButton.IsEnabled = false;
         TestConnectionButton.Content = "TESTING...";
-
-        ConnectionTestStatusText.Text = "Status: Testing TCP connection...";
+        ConnectionTestStatusText.Text = $"Status: Testing {adapter.ServerName} TCP endpoint...";
         ConnectionTestStatusText.Foreground = GetTextBrush();
-
-        AddLog("Testing DuckRoad TCP connection...");
+        AddLog($"Testing {adapter.ServerName} TCP endpoint {adapter.Host}:{adapter.Port}");
 
         try
         {
-            var adapter = _connectionService.FindAdapter(
-                "DuckRoad",
-                "1.611");
-
-            if (adapter is null)
-            {
-                ConnectionTestStatusText.Text =
-                    "Status: No compatible server adapter found";
-
-                ConnectionTestStatusText.Foreground = Brushes.OrangeRed;
-
-                AddLog("DuckRoad adapter was not found");
-                return;
-            }
-
-            bool connected =
-                await _connectionService.TestTcpConnectionAsync(
-                    "DuckRoad",
-                    "1.611",
-                    5000);
+            bool connected = await _connectionService.TestTcpConnectionAsync(
+                adapter.ServerName,
+                adapter.ClientVersion,
+                5000);
 
             if (connected)
             {
-                ConnectionTestStatusText.Text =
-                    $"Status: TCP Connected - {adapter.Host}:{adapter.Port}";
-
+                ConnectionTestStatusText.Text = $"Status: TCP Reachable - {adapter.Host}:{adapter.Port}";
                 ConnectionTestStatusText.Foreground = Brushes.Green;
-
-                AddLog("DuckRoad TCP connection successful");
-
-                MessageBox.Show(
-                    "TCP connection successful!\n\n" +
-                    $"Server: {adapter.ServerName}\n" +
-                    $"Client Version: {adapter.ClientVersion}\n" +
-                    $"Host: {adapter.Host}\n" +
-                    $"Port: {adapter.Port}\n\n" +
-                    "This confirms TCP reachability only. " +
-                    "Silkroad login and game protocol are not tested.",
-                    "Connection Test",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                AddLog($"{adapter.ServerName} TCP endpoint is reachable");
             }
             else
             {
-                ConnectionTestStatusText.Text =
-                    "Status: TCP Connection Failed";
-
+                ConnectionTestStatusText.Text = $"Status: TCP Unreachable - {adapter.Host}:{adapter.Port}";
                 ConnectionTestStatusText.Foreground = Brushes.OrangeRed;
-
-                AddLog("DuckRoad TCP connection failed");
-
-                MessageBox.Show(
-                    "Could not establish a TCP connection.\n\n" +
-                    "Check your internet connection and verify that " +
-                    "the server endpoint is still available.",
-                    "Connection Test",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                AddLog($"{adapter.ServerName} TCP endpoint did not respond within the timeout");
             }
         }
         catch (Exception ex)
         {
-            ConnectionTestStatusText.Text =
-                "Status: Connection test error";
-
+            ConnectionTestStatusText.Text = "Status: TCP test error";
             ConnectionTestStatusText.Foreground = Brushes.OrangeRed;
-
-            AddLog("Connection test error");
-
-            MessageBox.Show(
-                $"Connection test failed:\n\n{ex.Message}",
-                "Connection Test",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            AddLog($"TCP test error: {ex.Message}");
         }
         finally
         {
             _isTestingConnection = false;
-
             TestConnectionButton.IsEnabled = true;
             TestConnectionButton.Content = "TEST CONNECTION";
         }
@@ -407,6 +371,25 @@ public partial class MainWindow : Window
             GameClientProcessIdText.Text = "Process ID: -";
             GameClientPathText.Text = $"Executable: {profile.ExecutablePath}";
             GameClientStartTimeText.Text = $"Server Profile: {profile.ServerProfile}";
+
+            if (TryResolveServerProfile(profile.ServerProfile, out var serverName, out var clientVersion) &&
+                _connectionService.FindAdapter(serverName, clientVersion) is IServerAdapter adapter)
+            {
+                ConnectionServerText.Text = $"Server: {adapter.ServerName} | Client: {adapter.ClientVersion}";
+                ConnectionEndpointText.Text = $"Endpoint: {adapter.Host}:{adapter.Port}";
+                ConnectionTestStatusText.Text = "Status: Not tested";
+                ConnectionTestStatusText.Foreground = GetTextBrush();
+            }
+            else
+            {
+                ConnectionServerText.Text = $"Server Profile: {profile.ServerProfile}";
+                ConnectionEndpointText.Text = "Endpoint: No compatible adapter registered";
+                ConnectionTestStatusText.Text = "Status: Unsupported server profile";
+                ConnectionTestStatusText.Foreground = Brushes.OrangeRed;
+            }
+
+            ConnectionLoginStatusText.Text = "Login: Not implemented";
+            ConnectionLoginStatusText.Foreground = GetTextBrush();
         }
     }
 
