@@ -48,8 +48,10 @@ These links document observed behavior only. xBot must not copy RSBot source cod
    - Keep the decoder independent of WPF; the desktop layer can create a BitmapSource from the returned buffer.
 
 5. **Cache and UI**
-   - Cache decoded images by client/archive identity plus normalized icon path.
-   - Reuse one cached image across Skills, Attack, and Buff lists.
+   - Cache frozen WPF bitmaps by canonical archive path, archive length, last-write timestamp, and normalized entry path.
+   - Use a bounded, thread-safe LRU cache (256 entries by default) so repeated icon requests reuse decoded images without unbounded memory growth.
+   - Archive replacement or modification changes the cache identity and prevents stale bitmap reuse.
+   - Reuse one cached image across Skills, Attack, and Buff lists through the shared cache service.
    - Use the default icon when a specific skill icon is missing; do not fail the whole list.
    - Keep archive reads and decoding off the UI thread.
 
@@ -80,6 +82,8 @@ Prefer an independently implemented, read-only PK2 reader and a clearly licensed
 - WPF `BitmapSource` creation is implemented in `DdsBitmapSourceFactory`; the result is frozen for safe UI reuse.
 - A dedicated Skills page is integrated into main navigation. It can select a local Media.pk2, read `icon/icon_default.ddj` through the read-only archive reader, extract the DDS payload, decode it, and preview the default icon.
 - The page performs archive reading and DDJ extraction on a background task; WPF bitmap creation and display happen after returning to the UI thread.
+- A thread-safe bounded LRU cache stores frozen WPF bitmaps (256 entries by default), keyed by canonical archive path, archive length, last-write timestamp, and normalized entry path. The Skills page now reuses the cached default icon when the same unchanged archive is selected again.
+- The cache is currently owned by the Skills page; sharing it with Attack and Buff views will follow when those views consume skill reference metadata.
 - The page does not yet parse skill reference metadata or list individual character skills. Encrypted PK2 indexes remain unsupported.
 - An independent read-only PK2 index reader is implemented for unencrypted archives, with path, offset, directory-chain, and file-size validation. Its entry-name field uses the full 89-byte on-disk field, and its header signature check matches `JoyMax File Manager!`.
 - Encrypted PK2 indexes are detected but not yet decoded.
