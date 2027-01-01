@@ -42,9 +42,10 @@ These links document observed behavior only. xBot must not copy RSBot source cod
 
 4. **DDJ/DDS decoder**
    - Validate the 20-byte JoyMax wrapper and DDS signature before decoding.
-   - Validate DXT1, DXT3, DXT5 and 24/32-bit RGB pixel layouts, including channel masks, row pitch, and payload length.
+   - Validate DXT1, DXT3, DXT5 and 24/32-bit RGB pixel layouts, including contiguous channel masks, row pitch, and payload length.
    - Enforce sane width, height, and pixel-data limits to avoid malformed-file memory exhaustion.
-   - Decode validated pixels into a WPF-compatible image representation without leaking file or stream handles.
+   - Decode DXT1 transparency, DXT3 explicit alpha, DXT5 interpolated alpha, and masked RGB channels into a tightly packed BGRA32 buffer.
+   - Keep the decoder independent of WPF; the desktop layer can create a BitmapSource from the returned buffer.
 
 5. **Cache and UI**
    - Cache decoded images by client/archive identity plus normalized icon path.
@@ -75,8 +76,9 @@ Prefer an independently implemented, read-only PK2 reader and a clearly licensed
 - Safe icon-path normalization and unit tests are implemented.
 - DDJ wrapper extraction and structural validation are implemented and tested.
 - DDS header/layout validation is implemented and tested for DXT1, DXT3, DXT5, and 24/32-bit RGB formats. DDJ extraction now rejects unsupported or truncated DDS payloads before returning them.
-- Actual pixel decompression and WPF image creation are not implemented yet.
+- Pixel decompression is implemented in `DdsPixelDecoder` and returns tightly packed BGRA32 data for DXT1, DXT3, DXT5, RGB24, and RGBA32 layouts. Unit tests cover solid color blocks, DXT1 transparency, DXT3 alpha, padded RGB rows, and partial edge blocks.
+- WPF `BitmapSource` creation and UI integration are not implemented yet.
 - An independent read-only PK2 index reader is implemented for unencrypted archives, with path, offset, directory-chain, and file-size validation. Its entry-name field uses the full 89-byte on-disk field, and its header signature check matches `JoyMax File Manager!`.
 - Encrypted PK2 indexes are detected but not yet decoded.
-- DDS pixel decoding, reference-data integration, icon caching, and WPF integration remain outstanding.
+- Reference-data integration, icon caching, and WPF integration remain outstanding.
 - No real in-game icon rendering is claimed at this stage.
