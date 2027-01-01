@@ -78,6 +78,42 @@ public sealed class TrainingAreaServiceTests : IDisposable
     }
 
     [Fact]
+    public void ContainsPosition_RadiusIncludesBoundaryAndExcludesOutside()
+    {
+        var area = new TrainingArea { HasCoordinates = true, X = 100, Y = 100, Radius = 50 };
+
+        Assert.True(TrainingAreaGeometry.ContainsPosition(area, 100, 100));
+        Assert.True(TrainingAreaGeometry.ContainsPosition(area, 150, 100));
+        Assert.False(TrainingAreaGeometry.ContainsPosition(area, 151, 100));
+    }
+
+    [Fact]
+    public void ContainsPosition_PolygonIncludesInteriorAndBoundary()
+    {
+        var area = new TrainingArea
+        {
+            HasCoordinates = true,
+            AreaType = "Polygon",
+            PolygonPoints = new List<TrainingAreaPoint>
+            {
+                new(10, 10), new(100, 10), new(100, 100), new(10, 100)
+            }
+        };
+
+        Assert.True(TrainingAreaGeometry.ContainsPosition(area, 50, 50));
+        Assert.True(TrainingAreaGeometry.ContainsPosition(area, 10, 50));
+        Assert.False(TrainingAreaGeometry.ContainsPosition(area, 150, 50));
+    }
+
+    [Fact]
+    public void ContainsPosition_ReturnsFalseWhenCoordinatesAreUnavailable()
+    {
+        var area = new TrainingArea { HasCoordinates = false, Radius = 100 };
+
+        Assert.False(TrainingAreaGeometry.ContainsPosition(area, 0, 0));
+    }
+
+    [Fact]
     public void SaveArea_UpdatesExistingArea()
     {
         var service = new TrainingAreaService(StoragePath);
