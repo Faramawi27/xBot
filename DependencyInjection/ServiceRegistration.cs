@@ -44,6 +44,7 @@ public static class ServiceRegistration
         // Connection Services
         services.AddScoped<ConnectionService>();
         services.AddScoped<GameClientService>();
+        services.AddSingleton<GameClientSessionService>();
         services.AddSingleton<ClientManagerService>();
 
         // Server Adapters
