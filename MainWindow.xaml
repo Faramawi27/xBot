@@ -720,17 +720,19 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="DUCKROAD CONNECTION TEST"
+                                    <TextBlock Text="SERVER CONNECTION TEST"
                                                FontSize="11"
                                                FontWeight="Bold"
                                                Foreground="#6B7280"/>
 
-                                    <TextBlock Text="Server: DuckRoad  |  Client: 1.611"
+                                    <TextBlock x:Name="ConnectionServerText"
+                                               Text="Server: Select a saved client"
                                                FontSize="14"
                                                FontWeight="SemiBold"
                                                Margin="0,7,0,0"/>
 
-                                    <TextBlock Text="Endpoint: 51.254.3.210 : 18053"
+                                    <TextBlock x:Name="ConnectionEndpointText"
+                                               Text="Endpoint: Not resolved"
                                                FontSize="12"
                                                Foreground="#6B7280"
                                                Margin="0,5,0,0"/>
@@ -740,6 +742,12 @@
                                                FontSize="12"
                                                FontWeight="SemiBold"
                                                Margin="0,7,0,0"/>
+
+                                    <TextBlock x:Name="ConnectionLoginStatusText"
+                                               Text="Login: Not implemented"
+                                               FontSize="12"
+                                               Foreground="#6B7280"
+                                               Margin="0,5,0,0"/>
                                 </StackPanel>
 
                                 <Button x:Name="TestConnectionButton"
