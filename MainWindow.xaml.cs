@@ -146,6 +146,11 @@ public partial class MainWindow : Window
             "Party" => "Manage party settings.",
             "Pets" => "Manage your pets.",
             "Scripts" => "Create and manage automation scripts.",
+            "Protection" => "Configure safety rules, emergency actions and character protection. Feature controls are being implemented.",
+            "Item Filter" => "Define which dropped items should be shown, collected or ignored. Filter engine is not implemented yet.",
+            "Plugins" => "Manage extensions and plugin compatibility. Plugin loading is not implemented yet.",
+            "Logs" => "Review application events, diagnostics and troubleshooting information.",
+            "Advanced" => "Access advanced automation, scheduling and runtime options. Controls are being implemented.",
             "Settings" => "Configure Silkroad Bot application settings.",
             _ => "This section is under development."
         };
