@@ -1,4 +1,7 @@
 using SilkroadBot.Application.Connections;
+using SilkroadBot.Application.Inventory;
+using SilkroadBot.Application.Party;
+using SilkroadBot.Application.Pets;
 using SilkroadBot.Application.Plugins;
 using SilkroadBot.Application.Plugins.Events;
 using SilkroadBot.Application.Plugins.Runtime;
@@ -94,6 +97,33 @@ public sealed class PluginWorkerEventBridgeTests
 
         Assert.Single(worker.Events);
         Assert.IsType<CharacterSkillsChangedEvent>(worker.Events[0]);
+    }
+
+    [Fact]
+    public async Task Attach_DeliversInventoryPartyAndPetEventsOnlyWithTheirOwnGrants()
+    {
+        var grants = new PluginPermissionGrantStore();
+        grants.Grant("sample.plugin", PluginPermission.InventoryRead);
+        grants.Grant("sample.plugin", PluginPermission.PartyRead);
+        grants.Grant("sample.plugin", PluginPermission.PetsRead);
+        var dispatcher = new PluginEventDispatcher(grants);
+        var bridge = new PluginWorkerEventBridge(dispatcher);
+        var worker = new FakeWorkerSession("sample.plugin");
+        using var subscriptions = bridge.Attach(worker);
+        var sessionId = Guid.NewGuid();
+        var capturedAt = DateTimeOffset.UtcNow;
+
+        await dispatcher.PublishAsync(new InventoryChangedEvent(
+            sessionId, new InventorySnapshot("Hero", 10, [], capturedAt)));
+        await dispatcher.PublishAsync(new PartyChangedEvent(
+            sessionId, new PartySnapshot("Hero", [], capturedAt)));
+        await dispatcher.PublishAsync(new PetsChangedEvent(
+            sessionId, new PetSnapshot("Hero", [], capturedAt)));
+
+        Assert.Collection(worker.Events,
+            item => Assert.IsType<InventoryChangedEvent>(item),
+            item => Assert.IsType<PartyChangedEvent>(item),
+            item => Assert.IsType<PetsChangedEvent>(item));
     }
 
     private static SilkroadBot.Application.Skills.CharacterSkillSnapshot CreateSkillSnapshot() =>
