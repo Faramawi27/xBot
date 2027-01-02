@@ -20,3 +20,8 @@ This task only plans. It does not read the character's live position, parse clie
 `SessionNavigationRoutePlanningService` uses the latest `CharacterTrainingTelemetryStateStore` snapshot for the requested verified process session. It resolves the observed X/Y coordinates to the nearest graph node under an explicit maximum snap distance, then plans to the requested destination. Missing telemetry, an out-of-range position, invalid destination, and unreachable route are distinct statuses.
 
 This uses the existing optional character training telemetry contract; it does not add a second position reader. The adapter must provide trustworthy X/Y values, and the imported graph must use the same coordinate system and units. The current 1.611 adapter does not provide this live telemetry, so the service correctly returns `WaitingForPosition` until a compatible provider exists. It does not send movement commands.
+
+
+## Cancellable live-position route task
+
+`PlanSessionNavigationRouteTask` wraps session-aware planning in the existing `BotTaskCoordinator`. It resolves the current position, checks cancellation before publishing, and writes a route snapshot only for the task's verified process session. Missing position telemetry is published as an explicit invalid/waiting message instead of fabricating a start node. Completion means the plan was evaluated and published, not that the character moved.
