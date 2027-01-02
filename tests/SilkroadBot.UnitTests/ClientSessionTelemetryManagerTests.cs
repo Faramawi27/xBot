@@ -97,7 +97,10 @@ public sealed class ClientSessionTelemetryManagerTests
 
         Assert.Empty(manager.ActiveSessionIds);
         Assert.Equal(ClientTelemetryState.Failed, manager.GetStatus(session.SessionId)?.State);
-        Assert.Contains("test factory failure", manager.GetStatus(session.SessionId)?.Message);
+        var status = manager.GetStatus(session.SessionId);
+        Assert.Equal("INVALID_STATE", status?.ErrorCode);
+        Assert.DoesNotContain("private-server-secret", status?.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("test factory failure", status?.Message, StringComparison.Ordinal);
         Assert.Equal(ClientLoginState.Unknown, characterStore.GetCurrent(session.SessionId).LoginState);
     }
 
@@ -129,7 +132,7 @@ public sealed class ClientSessionTelemetryManagerTests
 
         public IClientSessionTelemetrySession CreateSession(ClientSessionTelemetryContext context)
         {
-            if (FailOnCreate) throw new InvalidOperationException("test factory failure");
+            if (FailOnCreate) throw new InvalidOperationException("test factory failure: private-server-secret");
             var scope = new FakeScope(context);
             Created.Add(scope);
             return scope;
