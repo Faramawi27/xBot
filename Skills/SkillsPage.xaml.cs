@@ -3,7 +3,6 @@ using SilkroadBot.Application.Skills;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media.Imaging;
 
 namespace SilkroadBot.Skills;
 
@@ -40,7 +39,7 @@ public partial class SkillsPage : UserControl
             if (iconCache.TryGet(dialog.FileName, defaultIconPath, out var cachedBitmap))
             {
                 DefaultIconImage.Source = cachedBitmap;
-                ArchiveStatusText.Text = "Default icon loaded from cache.";
+                ArchiveStatusText.Text = "Media.pk2 opened; default icon loaded from cache.";
                 return;
             }
 
@@ -72,7 +71,7 @@ public partial class SkillsPage : UserControl
 
             iconCache.TryAdd(dialog.FileName, defaultIconPath, bitmap);
             DefaultIconImage.Source = bitmap;
-            ArchiveStatusText.Text = "Default icon loaded and cached from the selected read-only archive.";
+            ArchiveStatusText.Text = "Media.pk2 loaded read-only; default icon preview is ready.";
         }
         catch (Exception ex) when (
             ex is IOException ||
@@ -81,6 +80,63 @@ public partial class SkillsPage : UserControl
             ex is NotSupportedException)
         {
             ArchiveStatusText.Text = $"Could not read this archive: {ex.Message}";
+        }
+        finally
+        {
+            IsEnabled = true;
+        }
+    }
+
+    private async void SelectReferenceButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Select a tab-separated skill reference export",
+            Filter = "Tab-separated text (*.tsv;*.txt)|*.tsv;*.txt|All files (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog() != true)
+            return;
+
+        ReferencePathText.Text = dialog.FileName;
+        ArchiveStatusText.Text = "Importing skill reference rows...";
+        SkillsGrid.ItemsSource = null;
+        IsEnabled = false;
+
+        try
+        {
+            var content = await Task.Run(() => File.ReadAllText(dialog.FileName));
+            var hasHeader = HasHeaderCheckBox.IsChecked == true;
+            var result = await Task.Run(() =>
+            {
+                using var reader = new StringReader(content);
+                var layout = new SkillReferenceTextLayout(
+                    SkillIdColumn: 0,
+                    NameColumn: 1,
+                    UiIconFileColumn: 2,
+                    Delimiter: '\t',
+                    HasHeader: hasHeader);
+
+                return SkillReferenceTextReader.TryRead(
+                    reader, layout, out var catalog, out var error)
+                    ? (Catalog: catalog, Error: (string?)null)
+                    : (Catalog: (SkillReferenceCatalog?)null, Error: error);
+            });
+
+            if (result.Catalog is null)
+            {
+                ArchiveStatusText.Text = result.Error ?? "The skill reference file could not be imported.";
+                return;
+            }
+
+            SkillsGrid.ItemsSource = result.Catalog.Skills;
+            ArchiveStatusText.Text = $"Imported {result.Catalog.Count:N0} skills. Icon archive paths are normalized; icon previews for each skill are the next integration step.";
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+        {
+            ArchiveStatusText.Text = $"Could not read the reference file: {ex.Message}";
         }
         finally
         {
