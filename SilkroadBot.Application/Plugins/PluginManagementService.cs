@@ -1,0 +1,97 @@
+using SilkroadBot.Application.Plugins.Runtime;
+
+namespace SilkroadBot.Application.Plugins;
+
+/// <summary>Coordinates safe plugin discovery, explicit permission grants, and worker lifecycle.</summary>
+public sealed class PluginManagementService
+{
+    private readonly PluginManifestDiscovery _discovery;
+    private readonly PluginPermissionGrantStore _grants;
+    private readonly PluginWorkerSupervisor _workers;
+    private readonly string _pluginsRoot;
+    private readonly object _sync = new();
+    private IReadOnlyList<PluginDescriptor> _plugins = Array.Empty<PluginDescriptor>();
+    private IReadOnlyList<PluginDiscoveryIssue> _issues = Array.Empty<PluginDiscoveryIssue>();
+
+    public PluginManagementService(
+        PluginManifestDiscovery discovery,
+        PluginPermissionGrantStore grants,
+        PluginWorkerSupervisor workers)
+    {
+        _discovery = discovery ?? throw new ArgumentNullException(nameof(discovery));
+        _grants = grants ?? throw new ArgumentNullException(nameof(grants));
+        _workers = workers ?? throw new ArgumentNullException(nameof(workers));
+        _pluginsRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SilkroadBot", "Plugins");
+    }
+
+    public string PluginsRoot => _pluginsRoot;
+
+    public PluginDiscoveryResult Refresh()
+    {
+        Directory.CreateDirectory(_pluginsRoot);
+        var result = _discovery.Discover(_pluginsRoot);
+        lock (_sync)
+        {
+            _plugins = result.Plugins;
+            _issues = result.Issues;
+        }
+        return result;
+    }
+
+    public IReadOnlyList<PluginDescriptor> GetPlugins()
+    {
+        lock (_sync)
+            return _plugins.ToArray();
+    }
+
+    public IReadOnlyList<PluginDiscoveryIssue> GetIssues()
+    {
+        lock (_sync)
+            return _issues.ToArray();
+    }
+
+    public IReadOnlyList<PluginPermission> GetGrantedPermissions(string pluginId) =>
+        _grants.GetGrantedPermissions(pluginId);
+
+    public bool SetPermission(string pluginId, PluginPermission permission, bool granted)
+    {
+        PluginDescriptor plugin;
+        lock (_sync)
+            plugin = _plugins.FirstOrDefault(item => item.Manifest.Id == pluginId)
+                ?? throw new KeyNotFoundException("The selected plugin is no longer available.");
+
+        if (!plugin.RequestedPermissions.Contains(permission))
+            throw new InvalidOperationException("A plugin can only receive permissions declared in its manifest.");
+
+        if (granted)
+            return _grants.Grant(pluginId, permission);
+        return _grants.Revoke(pluginId, permission);
+    }
+
+    public PluginWorkerStatus? GetWorkerStatus(string pluginId) => _workers.GetStatus(pluginId);
+
+    public IReadOnlyList<PluginWorkerStatus> GetWorkerStatuses() => _workers.GetStatuses();
+
+    public async Task<PluginWorkerStatus> StartAsync(string pluginId, CancellationToken cancellationToken = default)
+    {
+        PluginDescriptor plugin;
+        lock (_sync)
+            plugin = _plugins.FirstOrDefault(item => item.Manifest.Id == pluginId)
+                ?? throw new KeyNotFoundException("The selected plugin is no longer available.");
+
+        var missing = plugin.RequestedPermissions
+            .Where(permission => !_grants.IsGranted(pluginId, permission))
+            .ToArray();
+        if (missing.Length > 0)
+            throw new InvalidOperationException(
+                "Approve every requested permission before starting this plugin: " +
+                string.Join(", ", missing));
+
+        return await _workers.StartAsync(plugin, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task StopAsync(string pluginId, CancellationToken cancellationToken = default) =>
+        _workers.StopAsync(pluginId, cancellationToken);
+}
