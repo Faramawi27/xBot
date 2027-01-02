@@ -104,7 +104,6 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
             finally
             {
                 process.Dispose();
-            _writeLock.Dispose();
             }
             throw;
         }
@@ -263,6 +262,7 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
             if (!HasExited)
                 Kill();
             process.Dispose();
+            _writeLock.Dispose();
         }
     }
 }
