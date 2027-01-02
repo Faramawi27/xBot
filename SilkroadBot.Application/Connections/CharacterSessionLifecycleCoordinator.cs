@@ -11,6 +11,9 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
     private readonly CharacterSessionStateStore characterStore;
     private readonly SilkroadBot.Application.Skills.CharacterSkillStateStore skillStore;
     private readonly SilkroadBot.Application.Skills.CharacterSkillSessionManager skillSessionManager;
+    private readonly SilkroadBot.Application.Inventory.InventoryStateStore? inventoryStore;
+    private readonly SilkroadBot.Application.Party.PartyStateStore? partyStore;
+    private readonly SilkroadBot.Application.Pets.PetStateStore? petStore;
     private HashSet<Guid> activeSessionIds = [];
     private bool disposed;
 
@@ -18,12 +21,18 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
         VerifiedClientProcessSessionRegistry processRegistry,
         CharacterSessionStateStore characterStore,
         SilkroadBot.Application.Skills.CharacterSkillStateStore skillStore,
-        SilkroadBot.Application.Skills.CharacterSkillSessionManager skillSessionManager)
+        SilkroadBot.Application.Skills.CharacterSkillSessionManager skillSessionManager,
+        SilkroadBot.Application.Inventory.InventoryStateStore? inventoryStore = null,
+        SilkroadBot.Application.Party.PartyStateStore? partyStore = null,
+        SilkroadBot.Application.Pets.PetStateStore? petStore = null)
     {
         this.processRegistry = processRegistry ?? throw new ArgumentNullException(nameof(processRegistry));
         this.characterStore = characterStore ?? throw new ArgumentNullException(nameof(characterStore));
         this.skillStore = skillStore ?? throw new ArgumentNullException(nameof(skillStore));
         this.skillSessionManager = skillSessionManager ?? throw new ArgumentNullException(nameof(skillSessionManager));
+        this.inventoryStore = inventoryStore;
+        this.partyStore = partyStore;
+        this.petStore = petStore;
 
         processRegistry.SessionsChanged += OnSessionsChanged;
         Reconcile(processRegistry.GetCurrent());
@@ -60,6 +69,9 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
             characterStore.Clear(sessionId);
             skillSessionManager.Stop(sessionId);
             skillStore.Clear(sessionId);
+            inventoryStore?.Clear(sessionId);
+            partyStore?.Clear(sessionId);
+            petStore?.Clear(sessionId);
         }
     }
 
