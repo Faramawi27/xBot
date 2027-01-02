@@ -8,14 +8,20 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
     private readonly object _sync = new();
     private readonly IPluginWorkerLauncher _launcher;
     private readonly PluginWorkerLaunchOptions _options;
+    private readonly PluginWorkerEventBridge? _eventBridge;
+    private readonly Dictionary<string, IDisposable> _eventSubscriptions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IPluginWorkerSession> _sessions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, PluginWorkerStatus> _statuses = new(StringComparer.Ordinal);
     private bool _disposed;
 
-    public PluginWorkerSupervisor(IPluginWorkerLauncher launcher, PluginWorkerLaunchOptions? options = null)
+    public PluginWorkerSupervisor(
+        IPluginWorkerLauncher launcher,
+        PluginWorkerLaunchOptions? options = null,
+        PluginWorkerEventBridge? eventBridge = null)
     {
         _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
         _options = options ?? new PluginWorkerLaunchOptions();
+        _eventBridge = eventBridge;
         if (_options.GracefulShutdownTimeout <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(options), "Shutdown timeout must be positive.");
     }
@@ -70,6 +76,8 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
                 }
 
                 _sessions.Add(pluginId, session);
+                if (_eventBridge is not null)
+                    _eventSubscriptions[pluginId] = _eventBridge.Attach(session);
                 var status = new PluginWorkerStatus(pluginId, PluginWorkerState.Ready, DateTimeOffset.UtcNow);
                 SetStatusLocked(status);
                 _ = ObserveExitAsync(session);
@@ -123,6 +131,8 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
                 if (_sessions.TryGetValue(pluginId, out var current) && ReferenceEquals(current, session))
                 {
                     _sessions.Remove(pluginId);
+                    if (_eventSubscriptions.Remove(pluginId, out var eventSubscription))
+                        eventSubscription.Dispose();
                     SetStatusLocked(new PluginWorkerStatus(pluginId, PluginWorkerState.Stopped, DateTimeOffset.UtcNow));
                     ownsDisposal = true;
                 }
@@ -145,6 +155,8 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
                     (!_statuses.TryGetValue(session.PluginId, out var status) || status.State != PluginWorkerState.Stopping))
                 {
                     _sessions.Remove(session.PluginId);
+                    if (_eventSubscriptions.Remove(session.PluginId, out var eventSubscription))
+                        eventSubscription.Dispose();
                     SetStatusLocked(new PluginWorkerStatus(session.PluginId, PluginWorkerState.Stopped, DateTimeOffset.UtcNow));
                     ownsDisposal = true;
                 }
@@ -160,6 +172,8 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
                 if (_sessions.TryGetValue(session.PluginId, out var current) && ReferenceEquals(current, session))
                 {
                     _sessions.Remove(session.PluginId);
+                    if (_eventSubscriptions.Remove(session.PluginId, out var eventSubscription))
+                        eventSubscription.Dispose();
                     SetStatusLocked(new PluginWorkerStatus(session.PluginId, PluginWorkerState.Failed, DateTimeOffset.UtcNow, "WORKER_MONITOR_FAILED"));
                     ownsDisposal = true;
                 }
