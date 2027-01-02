@@ -33,7 +33,7 @@ public sealed class PluginIpcFrameTransportTests
         await using var stream = new MemoryStream([0, 0]);
 
         await Assert.ThrowsAsync<EndOfStreamException>(
-            async () => await PluginIpcFrameTransport.ReadFrameAsync(stream));
+            async () => { await PluginIpcFrameTransport.ReadFrameAsync(stream); });
     }
 
     [Fact]
@@ -69,11 +69,11 @@ public sealed class PluginIpcFrameTransportTests
         await using var stream = new MemoryStream();
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
-            async () => await PluginIpcFrameTransport.WriteFrameAsync(stream, ReadOnlyMemory<byte>.Empty));
+            async () => { await PluginIpcFrameTransport.WriteFrameAsync(stream, ReadOnlyMemory<byte>.Empty); });
 
         var oversized = new byte[PluginIpcEnvelopeCodec.MaximumMessageBytes + 1];
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
-            async () => await PluginIpcFrameTransport.WriteFrameAsync(stream, oversized));
+            async () => { await PluginIpcFrameTransport.WriteFrameAsync(stream, oversized); });
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class PluginIpcFrameTransportTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            async () => await PluginIpcFrameTransport.ReadFrameAsync(stream, cancellation.Token));
+            async () => { await PluginIpcFrameTransport.ReadFrameAsync(stream, cancellation.Token); });
     }
 
     private sealed class BlockingReadStream : MemoryStream
