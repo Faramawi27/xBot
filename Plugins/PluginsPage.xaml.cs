@@ -21,17 +21,9 @@ public partial class PluginsPage : UserControl
     {
         _manager = manager ?? throw new ArgumentNullException(nameof(manager));
         _manager.WorkerStatusChanged += Manager_WorkerStatusChanged;
-        Unloaded += PluginsPage_Unloaded;
         PluginsFolderText.Text = manager.PluginsRoot;
         RefreshPlugins();
         IsEnabled = true;
-    }
-
-    private void PluginsPage_Unloaded(object sender, RoutedEventArgs e)
-    {
-        if (_manager is not null)
-            _manager.WorkerStatusChanged -= Manager_WorkerStatusChanged;
-        Unloaded -= PluginsPage_Unloaded;
     }
 
     private void Manager_WorkerStatusChanged(PluginWorkerStatus status)
