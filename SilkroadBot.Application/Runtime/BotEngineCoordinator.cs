@@ -56,7 +56,7 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
                         await module.InitializeAsync(options, cancellationToken).ConfigureAwait(false);
                         runtime.Initialized.Add(module);
                     }
-                    catch when (!module.IsRequired)
+                    catch (Exception exception) when (!module.IsRequired && exception is not OperationCanceledException)
                     {
                         runtime.OptionalModuleFailures.Add(module.Id);
                     }
@@ -110,13 +110,13 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
             }
             catch (OperationCanceledException)
             {
-                await StopStartedAsync(runtime).ConfigureAwait(false);
+                await RollbackAsync(runtime).ConfigureAwait(false);
                 Publish(runtime, BotEngineState.Stopped, "Start was cancelled.");
                 throw;
             }
             catch
             {
-                await StopStartedAsync(runtime).ConfigureAwait(false);
+                await RollbackAsync(runtime).ConfigureAwait(false);
                 Publish(runtime, BotEngineState.Faulted, "A runtime module failed to start.", "MODULE_START_FAILED");
                 return Failure("MODULE_START_FAILED", "A runtime module failed to start.", runtime.Snapshot);
             }
@@ -206,6 +206,7 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        if (disposed) return;
         await gate.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -223,7 +224,6 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
         finally
         {
             gate.Release();
-            gate.Dispose();
         }
     }
 
