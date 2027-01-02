@@ -117,6 +117,15 @@ public sealed class PluginEventDispatcher
             case PluginEventContract.CharacterSkillsChanged:
                 permission = PluginPermission.SkillsRead;
                 return true;
+            case PluginEventContract.InventoryChanged:
+                permission = PluginPermission.InventoryRead;
+                return true;
+            case PluginEventContract.PartyChanged:
+                permission = PluginPermission.PartyRead;
+                return true;
+            case PluginEventContract.PetsChanged:
+                permission = PluginPermission.PetsRead;
+                return true;
             default:
                 permission = default;
                 return false;
