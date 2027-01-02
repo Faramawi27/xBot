@@ -39,6 +39,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Connect session-scoped training telemetry snapshots to the deterministic training-area decision service.
 - [x] Define session-scoped monster telemetry snapshots, provider contract, bridge, stale-update protection, and process-lifecycle cleanup.
 - [x] Connect verified character and monster snapshots to session-scoped attack target selection.
+- [x] Add a session-safe combat cycle that resolves configured attack skills against the character's observed learned-skill snapshot, applies an explicit local pacing interval only after an adapter-confirmed action, and never sends game commands.
 - [ ] Implement and verify client-specific telemetry readers; version registration alone is not telemetry support.
 - [ ] Connect a verified client telemetry provider. The current Silkroad 1.611 adapter does not implement login or selected-character telemetry; the new provider contract is not a live integration.
 - [x] Add a session registry for verified client processes and feed it from periodic connection-page refreshes.
@@ -104,7 +105,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 ## Phase 6 — Verified gameplay integration
 - [ ] Connect observed character and monster telemetry through a supported adapter.
 - [ ] Implement authorized command abstractions for movement, combat, and skills.
-- [ ] Integrate Attack and Training decision engines with live telemetry.
+- [ ] Integrate Attack and Training decision engines with live telemetry through a concrete verified client adapter; current 1.611 adapter does not provide live character, monster, or learned-skill telemetry.
 - [ ] Add inventory, party, and pet observation workflows.
 - [ ] Validate all behavior against each client/server profile independently.
 
