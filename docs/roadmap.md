@@ -64,7 +64,8 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 
 ## Phase 4 — Event and plugin foundation
 - [ ] Implement stable versioned event contracts.
-- [ ] Implement plugin manifest validation and discovery.
+- [x] Define a versioned Python plugin manifest, validate IDs/versions/API compatibility, reject unsafe entry-point paths, and map only known requested capabilities.
+- [ ] Implement plugin manifest discovery and bounded JSON loading.
 - [ ] Implement plugin lifecycle, cancellation, and fault isolation.
 - [ ] Add explicit capability permissions and user approval.
 - [ ] Implement the planned Python runtime/API and custom plugin UI bridge.
