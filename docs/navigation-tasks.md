@@ -1,0 +1,15 @@
+# Navigation Tasks
+
+`PlanNavigationRouteTask` implements the shared `IBotTask` contract. It receives a validated navigation graph and start/destination node IDs, calculates a least-cost route, and publishes a `NavigationPlanSnapshot` into `NavigationPlanStateStore` under the task's verified process session ID.
+
+## Session behavior
+
+- Each process session has an independent latest route plan.
+- The task reports route-planning progress through the task coordinator's `IProgress<BotTaskProgress>` channel.
+- A valid route, unreachable destination, or invalid request is recorded as an explicit navigation status. A missing route does not throw an opaque task failure.
+- Cancellation is checked before and after route calculation.
+- Navigation plan state is cleared when the corresponding verified client process session exits or the lifecycle coordinator is disposed.
+
+## Important boundary
+
+This task only plans. It does not read the character's live position, parse client map assets, move the character, or send client commands. Start and destination node IDs must come from a trusted caller and a graph populated from a verified map source. A successful plan is not proof that the in-game route is traversable.
