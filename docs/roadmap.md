@@ -34,7 +34,8 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [ ] Obtain and validate a representative, legally usable Media.pk2 from the target client.
 - [ ] Implement encrypted PK2 support only after the format/key handling is independently verified and covered by tests.
 - [ ] Implement native client reference-file parsing after its actual format is established.
-- [ ] Connect the catalog and shared icon cache to Skills, Attack, and Buff configuration.
+- [x] Connect the catalog and shared icon cache to the Skills configuration page; the shared cache is ready for Attack and Buff consumers.
+- [ ] Connect the catalog and shared icon cache to Attack and Buff configuration.
 - [ ] Verify real icons against the target DuckRoad client.
 
 ## Phase 4 — Event and plugin foundation
