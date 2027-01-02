@@ -28,7 +28,8 @@ public sealed class VerifiedClientProcessSessionRegistry
 
         var verified = evaluations
             .Where(x => x.State == GameClientSessionState.Verified && x.Client is not null)
-            .Select(x => x.Client!)
+            .Select(x => new VerifiedClientProcessSessionInput(
+                x.Client!, x.ServerName, x.ClientVersion))
             .GroupBy(ClientProcessIdentity.From)
             .Select(group => group.First())
             .ToArray();
@@ -39,11 +40,14 @@ public sealed class VerifiedClientProcessSessionRegistry
         lock (gate)
         {
             var incoming = verified.ToDictionary(
-                ClientProcessIdentity.From,
-                client => client);
+                item => ClientProcessIdentity.From(item.Process),
+                item => item);
 
             changed = sessions.Count != incoming.Count ||
-                sessions.Any(existing => !incoming.ContainsKey(existing.Key));
+                sessions.Any(existing => !incoming.ContainsKey(existing.Key)) ||
+                sessions.Any(existing => incoming.TryGetValue(existing.Key, out var item) &&
+                    (!string.Equals(existing.Value.ServerName, item.ServerName, StringComparison.OrdinalIgnoreCase) ||
+                     !string.Equals(existing.Value.ClientVersion, item.ClientVersion, StringComparison.OrdinalIgnoreCase)));
 
             foreach (var removed in sessions.Keys.Where(key => !incoming.ContainsKey(key)).ToArray())
                 sessions.Remove(removed);
@@ -51,9 +55,15 @@ public sealed class VerifiedClientProcessSessionRegistry
             foreach (var item in incoming)
             {
                 if (sessions.TryGetValue(item.Key, out var existing))
-                    sessions[item.Key] = existing with { Process = item.Value };
+                    sessions[item.Key] = existing with
+                    {
+                        Process = item.Value.Process,
+                        ServerName = item.Value.ServerName,
+                        ClientVersion = item.Value.ClientVersion
+                    };
                 else
-                    sessions[item.Key] = new VerifiedClientProcessSession(Guid.NewGuid(), item.Value);
+                    sessions[item.Key] = new VerifiedClientProcessSession(
+                        Guid.NewGuid(), item.Value.Process, item.Value.ServerName, item.Value.ClientVersion);
             }
 
             current = sessions.Values.OrderBy(x => x.Process.StartTime).ToArray();
@@ -64,6 +74,11 @@ public sealed class VerifiedClientProcessSessionRegistry
 
         return current;
     }
+
+    private sealed record VerifiedClientProcessSessionInput(
+        GameClientInfo Process,
+        string? ServerName,
+        string? ClientVersion);
 
     private readonly record struct ClientProcessIdentity(
         int ProcessId,
@@ -77,4 +92,6 @@ public sealed class VerifiedClientProcessSessionRegistry
 
 public sealed record VerifiedClientProcessSession(
     Guid SessionId,
-    GameClientInfo Process);
+    GameClientInfo Process,
+    string? ServerName = null,
+    string? ClientVersion = null);
