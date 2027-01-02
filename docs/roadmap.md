@@ -98,7 +98,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 
 ## Phase 5 — Navigation and task framework
 - [ ] Establish verified navigation data formats and parsers.
-- [ ] Implement cancellable task orchestration and progress reporting.
+- [x] Implement per-session cancellable task orchestration, progress snapshots, one-active-task-per-session enforcement, safe failure codes, and cancellation tests.
 - [ ] Add safe task scheduling and recovery.
 - [ ] Add deterministic tests for task lifecycle and multi-instance isolation.
 
