@@ -14,6 +14,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Detect running `sro_client` processes and report PID, path, start time, version metadata, and SHA-256 when accessible.
 - [x] Keep process detection distinct from executable fingerprint, TCP, login, and engine state.
 - [ ] Complete the WPF client profile editing and multi-instance validation workflow.
+- [x] Display per-process telemetry lifecycle state in Client Manager, distinguishing unverified processes from unsupported adapters and active/failed telemetry.
 - [ ] Validate process matching when multiple client instances are running.
 - [ ] Validate the DuckRoad 1.611 executable fingerprint against the user's actual client.
 
