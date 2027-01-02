@@ -91,6 +91,7 @@ public static class ServiceRegistration
         services.AddSingleton<ClientAdapterRegistry>();
         services.AddSingleton<ClientInstallationInspector>();
         services.AddSingleton<BotEngineCoordinator>();
+        services.AddSingleton<SessionTrainingRuntimeService>();
 
         return services;
     }
