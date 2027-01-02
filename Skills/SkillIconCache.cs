@@ -12,6 +12,9 @@ public sealed class SkillIconCache
 {
     public const int DefaultCapacity = 256;
 
+    /// <summary>Application-wide cache shared by skill-related views.</summary>
+    public static SkillIconCache Shared { get; } = new();
+
     private readonly object sync = new();
     private readonly int capacity;
     private readonly Dictionary<CacheKey, LinkedListNode<CacheEntry>> entries = new();
@@ -95,9 +98,7 @@ public sealed class SkillIconCache
             if (!info.Exists)
                 return false;
 
-            var normalizedEntry = entryPath.Replace('\\', '/').TrimStart('/');
-            if (normalizedEntry.Length == 0 ||
-                normalizedEntry.Split('/').Any(part => part.Length == 0 || part is "." or ".."))
+            if (!SkillIconPathResolver.TryNormalize(entryPath, out var normalizedEntry))
                 return false;
 
             key = new CacheKey(
