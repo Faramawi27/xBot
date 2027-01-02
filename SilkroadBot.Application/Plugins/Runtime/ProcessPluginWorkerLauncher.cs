@@ -112,9 +112,10 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
     {
         try
         {
-            while (await reader.ReadLineAsync().ConfigureAwait(false) is not null)
+            var buffer = new char[4096];
+            while (await reader.ReadAsync(buffer.AsMemory()).ConfigureAwait(false) > 0)
             {
-                // Deliberately drain only. A future diagnostics service can add bounded redacted logging.
+                // Deliberately drain in fixed-size chunks. A future diagnostics service can add bounded redacted logging.
             }
         }
         catch (IOException)
