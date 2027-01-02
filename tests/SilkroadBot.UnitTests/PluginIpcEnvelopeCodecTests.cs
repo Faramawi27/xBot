@@ -30,7 +30,7 @@ public sealed class PluginIpcEnvelopeCodecTests
     [Fact]
     public void TryDecode_RejectsUnsupportedProtocolVersion()
     {
-        var json = $$"""{"ProtocolVersion":2,"MessageType":"hello","MessageId":"{{Guid.NewGuid()}}","PluginId":"sample.plugin","Payload":{}}""";
+        var json = "{\"ProtocolVersion\":2,\"MessageType\":\"hello\",\"MessageId\":\"" + Guid.NewGuid() + "\",\"PluginId\":\"sample.plugin\",\"Payload\":{}}";
 
         Assert.False(PluginIpcEnvelopeCodec.TryDecode(System.Text.Encoding.UTF8.GetBytes(json), out _, out var error));
         Assert.Contains("version", error, StringComparison.OrdinalIgnoreCase);
@@ -39,7 +39,7 @@ public sealed class PluginIpcEnvelopeCodecTests
     [Fact]
     public void TryDecode_RejectsUnknownMessageType()
     {
-        var json = $$"""{"ProtocolVersion":1,"MessageType":"execute-arbitrary","MessageId":"{{Guid.NewGuid()}}","PluginId":"sample.plugin","Payload":{}}""";
+        var json = "{\"ProtocolVersion\":1,\"MessageType\":\"execute-arbitrary\",\"MessageId\":\"" + Guid.NewGuid() + "\",\"PluginId\":\"sample.plugin\",\"Payload\":{}}";
 
         Assert.False(PluginIpcEnvelopeCodec.TryDecode(System.Text.Encoding.UTF8.GetBytes(json), out _, out var error));
         Assert.Contains("type", error, StringComparison.OrdinalIgnoreCase);
@@ -48,7 +48,7 @@ public sealed class PluginIpcEnvelopeCodecTests
     [Fact]
     public void TryDecode_RejectsUnknownFields()
     {
-        var json = $$"""{"ProtocolVersion":1,"MessageType":"hello","MessageId":"{{Guid.NewGuid()}}","PluginId":"sample.plugin","Payload":{},"Unexpected":"value"}""";
+        var json = "{\"ProtocolVersion\":1,\"MessageType\":\"hello\",\"MessageId\":\"" + Guid.NewGuid() + "\",\"PluginId\":\"sample.plugin\",\"Payload\":{},\"Unexpected\":\"value\"}";
 
         Assert.False(PluginIpcEnvelopeCodec.TryDecode(System.Text.Encoding.UTF8.GetBytes(json), out _, out var error));
         Assert.Contains("JSON", error, StringComparison.OrdinalIgnoreCase);
@@ -74,7 +74,7 @@ public sealed class PluginIpcEnvelopeCodecTests
     [Fact]
     public void TryEncode_RejectsOversizedPayload()
     {
-        using var document = JsonDocument.Parse($$"""{"data":"{{new string('x', PluginIpcEnvelopeCodec.MaximumMessageBytes)}}"}""");
+        using var document = JsonDocument.Parse("{\"data\":\"" + new string('x', PluginIpcEnvelopeCodec.MaximumMessageBytes) + "\"}");
         var envelope = new PluginIpcEnvelope(
             1,
             PluginIpcMessageType.Request,
