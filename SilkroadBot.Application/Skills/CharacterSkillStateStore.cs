@@ -6,10 +6,17 @@ namespace SilkroadBot.Application.Skills;
 /// </summary>
 public sealed class CharacterSkillStateStore
 {
+    public static CharacterSkillStateStore Shared { get; } = new();
     private readonly object gate = new();
     private readonly Dictionary<Guid, CharacterSkillSnapshot> snapshots = [];
 
     public event Action<Guid, CharacterSkillSnapshot?>? SnapshotChanged;
+
+    public IReadOnlyList<Guid> GetSessionIds()
+    {
+        lock (gate)
+            return snapshots.Keys.ToArray();
+    }
 
     public CharacterSkillSnapshot? GetCurrent(Guid sessionId)
     {
