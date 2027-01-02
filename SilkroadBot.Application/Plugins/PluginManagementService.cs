@@ -9,6 +9,7 @@ public sealed class PluginManagementService
     private readonly PluginPermissionGrantStore _grants;
     private readonly PluginWorkerSupervisor _workers;
     private readonly string _pluginsRoot;
+    private readonly PluginUiPanelStore? _uiPanels;
     private readonly object _sync = new();
     private IReadOnlyList<PluginDescriptor> _plugins = Array.Empty<PluginDescriptor>();
     private IReadOnlyList<PluginDiscoveryIssue> _issues = Array.Empty<PluginDiscoveryIssue>();
@@ -17,17 +18,27 @@ public sealed class PluginManagementService
         PluginManifestDiscovery discovery,
         PluginPermissionGrantStore grants,
         PluginWorkerSupervisor workers,
-        string? pluginsRoot = null)
+        string? pluginsRoot = null,
+        PluginUiPanelStore? uiPanels = null)
     {
         _discovery = discovery ?? throw new ArgumentNullException(nameof(discovery));
         _grants = grants ?? throw new ArgumentNullException(nameof(grants));
         _workers = workers ?? throw new ArgumentNullException(nameof(workers));
+        _uiPanels = uiPanels;
         _pluginsRoot = pluginsRoot ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "SilkroadBot", "Plugins");
     }
 
     public string PluginsRoot => _pluginsRoot;
+
+    public PluginUiPanelSnapshot? GetUiPanel(string pluginId) => _uiPanels?.Get(pluginId);
+
+    public event Action<PluginUiPanelSnapshot?>? UiPanelChanged
+    {
+        add { if (_uiPanels is not null) _uiPanels.PanelChanged += value; }
+        remove { if (_uiPanels is not null) _uiPanels.PanelChanged -= value; }
+    }
 
     public event Action<PluginWorkerStatus>? WorkerStatusChanged
     {
