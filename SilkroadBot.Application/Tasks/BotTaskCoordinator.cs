@@ -107,8 +107,11 @@ public sealed class BotTaskCoordinator
         return new BotTaskStartResult(true, "TASK_STARTED", "Task accepted.", snapshot);
     }
 
-    public async Task<bool> StopAsync(Guid sessionId)
+    public bool RequestCancellation(Guid sessionId)
     {
+        if (sessionId == Guid.Empty)
+            return false;
+
         Runtime? runtime;
         lock (gate)
             active.TryGetValue(sessionId, out runtime);
@@ -118,12 +121,23 @@ public sealed class BotTaskCoordinator
         try
         {
             runtime.Cancellation.Cancel();
+            return true;
         }
         catch (ObjectDisposedException)
         {
             return false;
         }
+    }
 
+    public async Task<bool> StopAsync(Guid sessionId)
+    {
+        Runtime? runtime;
+        lock (gate)
+            active.TryGetValue(sessionId, out runtime);
+        if (runtime is null)
+            return false;
+
+        RequestCancellation(sessionId);
         await runtime.Completion.Task.ConfigureAwait(false);
         return true;
     }
