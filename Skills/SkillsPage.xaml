@@ -67,18 +67,33 @@
 
         <Border Grid.Row="2" BorderBrush="#E5E7EB" BorderThickness="1"
                 CornerRadius="8" Padding="8">
-            <DataGrid x:Name="SkillsGrid" AutoGenerateColumns="False"
-                      IsReadOnly="True" CanUserAddRows="False"
-                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                      SelectionMode="Single" RowHeaderWidth="0"
-                      SelectionChanged="SkillsGrid_SelectionChanged">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Skill ID" Binding="{Binding SkillId}" Width="100"/>
-                    <DataGridTextColumn Header="Skill name" Binding="{Binding Name}" Width="2*"/>
-                    <DataGridTextColumn Header="UI icon file" Binding="{Binding UiIconFile}" Width="2*"/>
-                    <DataGridTextColumn Header="Archive path" Binding="{Binding IconArchivePath}" Width="2*"/>
-                </DataGrid.Columns>
-            </DataGrid>
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="SkillSearchTextBox" Height="34" Padding="9,5"
+                             VerticalContentAlignment="Center"
+                             ToolTip="Search by skill ID, name, or icon file"
+                             TextChanged="SkillSearchTextBox_TextChanged"/>
+                    <TextBlock x:Name="SkillCountText" Grid.Column="1"
+                               Text="0 skills" Foreground="#6B7280"
+                               VerticalAlignment="Center" Margin="12,0,4,0"/>
+                </Grid>
+                <DataGrid x:Name="SkillsGrid" AutoGenerateColumns="False"
+                          IsReadOnly="True" CanUserAddRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                          SelectionMode="Single" RowHeaderWidth="0"
+                          SelectionChanged="SkillsGrid_SelectionChanged">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Skill ID" Binding="{Binding SkillId}" Width="100"/>
+                        <DataGridTextColumn Header="Skill name" Binding="{Binding Name}" Width="2*"/>
+                        <DataGridTextColumn Header="UI icon file" Binding="{Binding UiIconFile}" Width="2*"/>
+                        <DataGridTextColumn Header="Archive path" Binding="{Binding IconArchivePath}" Width="2*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
         </Border>
 
         <Grid Grid.Row="3" Margin="0,12,0,0">
