@@ -41,7 +41,7 @@ Each plugin is placed in its own directory under the configured plugins root and
 - `ui.panel`
 - `plugin.storage`
 
-These names describe requested capabilities, not granted access. The WPF Plugins page requires explicit approval before exposing any capability to a plugin. The `ui.panel` capability supports bounded declarative panels with text items and up to 10 action buttons. Button clicks are sent back to the owning worker as `plugin.ui.action` events. It does not expose arbitrary XAML, HTML, script execution, or unrestricted host controls. No network, filesystem-wide, process-memory, or game-command capability is defined by this initial contract.
+These names describe requested capabilities, not granted access. The WPF Plugins page requires explicit approval before exposing any capability to a plugin. The `ui.panel` capability supports bounded declarative panels with text items, up to 10 action buttons, and validated text/toggle/select controls. Button clicks and control changes are sent back to the owning worker as `plugin.ui.action` and `plugin.ui.control.changed` events. It does not expose arbitrary XAML, HTML, script execution, or unrestricted host controls. No network, filesystem-wide, process-memory, or game-command capability is defined by this initial contract.
 
 ## Permission grant foundation
 
