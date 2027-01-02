@@ -68,6 +68,8 @@
                             <StackPanel x:Name="PermissionsPanel"/>
                             <TextBlock Text="Plugin panel" FontWeight="SemiBold" Margin="0,18,0,8"/>
                             <StackPanel x:Name="PluginUiPanelHost"/>
+                            <TextBlock Text="Plugin controls" FontWeight="SemiBold" Margin="0,14,0,8"/>
+                            <StackPanel x:Name="PluginUiControlsHost"/>
                         </StackPanel>
                     </ScrollViewer>
                     <StackPanel Grid.Row="3" Margin="0,12,0,0">
