@@ -9,7 +9,6 @@ public partial class PluginsPage : UserControl
 {
     private PluginManagementService? _manager;
     private PluginDescriptor? _selectedPlugin;
-    private bool _updatingPermissions;
 
     public PluginsPage()
     {
@@ -53,7 +52,7 @@ public partial class PluginsPage : UserControl
 
         DiscoveryIssuesText.Text = result.Issues.Count == 0
             ? $"{result.Plugins.Count} plugin(s) discovered. No plugin code was executed."
-            : string.Join(Environment.NewLine, result.Issues.Select(issue => $"{issue.Location}: {issue.Message}"));
+            : string.Join(Environment.NewLine, result.Issues.Select(issue => $"{issue.DirectoryName}: {issue.Message}"));
 
         if (_selectedPlugin is not null)
             _selectedPlugin = result.Plugins.FirstOrDefault(item => item.Manifest.Id == _selectedPlugin.Manifest.Id);
@@ -126,7 +125,7 @@ public partial class PluginsPage : UserControl
 
     private void PermissionCheckBox_Changed(object sender, RoutedEventArgs e)
     {
-        if (_updatingPermissions || _manager is null || _selectedPlugin is null ||
+        if (_manager is null || _selectedPlugin is null ||
             sender is not CheckBox checkBox || checkBox.Tag is not PluginPermission permission)
             return;
 
