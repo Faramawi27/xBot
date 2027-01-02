@@ -14,6 +14,7 @@ using SilkroadBot.Application.Services;
 using SilkroadBot.Application.Connections;
 using SilkroadBot.Domain.Connections.Adapters;
 using SilkroadBot.Application.Training;
+using SilkroadBot.Application.Clients;
 
 namespace SilkroadBot;
 
@@ -44,6 +45,7 @@ public partial class MainWindow : Window
         GameClientSessionService gameClientSessionService,
         VerifiedClientProcessSessionRegistry verifiedClientSessions,
         CharacterSessionLifecycleCoordinator characterSessionLifecycleCoordinator,
+        ClientSessionTelemetryManager clientSessionTelemetryManager,
         TrainingAreaService trainingAreaService)
     {
         InitializeComponent();
@@ -55,7 +57,8 @@ public partial class MainWindow : Window
         _clientManagerService = clientManagerService;
         _gameClientSessionService = gameClientSessionService;
         _verifiedClientSessions = verifiedClientSessions;
-        _ = characterSessionLifecycleCoordinator; // Keep the process-session lifecycle coordinator active for the window lifetime.
+        _ = characterSessionLifecycleCoordinator; // Keep process-session cleanup active for the window lifetime.
+        _ = clientSessionTelemetryManager; // Keep per-process telemetry startup/shutdown active for the window lifetime.
         _trainingAreaService = trainingAreaService;
 
         _sessionRefreshTimer = new DispatcherTimer
