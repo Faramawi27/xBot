@@ -15,6 +15,7 @@ using SilkroadBot.Application.Connections;
 using SilkroadBot.Domain.Connections.Adapters;
 using SilkroadBot.Application.Training;
 using SilkroadBot.Application.Clients;
+using SilkroadBot.Application.Plugins;
 
 namespace SilkroadBot;
 
@@ -29,6 +30,7 @@ public partial class MainWindow : Window
     private readonly VerifiedClientProcessSessionRegistry _verifiedClientSessions;
     private readonly ClientSessionTelemetryManager _clientSessionTelemetryManager;
     private readonly TrainingAreaService _trainingAreaService;
+    private readonly PluginManagementService _pluginManagementService;
     private Guid? _editingTrainingAreaId;
     private readonly DispatcherTimer _sessionRefreshTimer;
 
@@ -47,7 +49,8 @@ public partial class MainWindow : Window
         VerifiedClientProcessSessionRegistry verifiedClientSessions,
         CharacterSessionLifecycleCoordinator characterSessionLifecycleCoordinator,
         ClientSessionTelemetryManager clientSessionTelemetryManager,
-        TrainingAreaService trainingAreaService)
+        TrainingAreaService trainingAreaService,
+        PluginManagementService pluginManagementService)
     {
         InitializeComponent();
 
@@ -64,6 +67,8 @@ public partial class MainWindow : Window
         _ = characterSessionLifecycleCoordinator; // Keep process-session cleanup active for the window lifetime.
         _ = clientSessionTelemetryManager; // Keep per-process telemetry startup/shutdown active for the window lifetime.
         _trainingAreaService = trainingAreaService;
+        _pluginManagementService = pluginManagementService;
+        PluginsPage.Initialize(_pluginManagementService);
 
         _sessionRefreshTimer = new DispatcherTimer
         {
@@ -119,6 +124,7 @@ public partial class MainWindow : Window
             bool isTrainingPage = page == "Training";
             bool isProtectionPage = page == "Protection";
             bool isSkillsPage = page == "Skills";
+            bool isPluginsPage = page == "Plugins";
 
             CharactersPage.Visibility = isCharactersPage
                 ? Visibility.Visible
@@ -144,8 +150,12 @@ public partial class MainWindow : Window
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
+            PluginsPage.Visibility = isPluginsPage
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
             PlaceholderPage.Visibility =
-                !isCharactersPage && !isConnectionPage && !isClientManagerPage && !isTrainingPage && !isProtectionPage && !isSkillsPage
+                !isCharactersPage && !isConnectionPage && !isClientManagerPage && !isTrainingPage && !isProtectionPage && !isSkillsPage && !isPluginsPage
                     ? Visibility.Visible
                     : Visibility.Collapsed;
 
@@ -188,7 +198,7 @@ public partial class MainWindow : Window
             "Scripts" => "Create and manage automation scripts.",
             "Protection" => "Configure safety rules, emergency actions and character protection. Feature controls are being implemented.",
             "Item Filter" => "Define which dropped items should be shown, collected or ignored. Filter engine is not implemented yet.",
-            "Plugins" => "Manage extensions and plugin compatibility. Plugin loading is not implemented yet.",
+            "Plugins" => "Discover Python plugins, review their requested permissions, and manage worker processes.",
             "Logs" => "Review application events, diagnostics and troubleshooting information.",
             "Advanced" => "Access advanced automation, scheduling and runtime options. Controls are being implemented.",
             "Settings" => "Configure Silkroad Bot application settings.",
