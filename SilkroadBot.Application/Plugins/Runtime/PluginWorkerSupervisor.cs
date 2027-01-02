@@ -16,6 +16,8 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
     {
         _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
         _options = options ?? new PluginWorkerLaunchOptions();
+        if (_options.GracefulShutdownTimeout <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(options), "Shutdown timeout must be positive.");
     }
 
     public event Action<PluginWorkerStatus>? StatusChanged;
