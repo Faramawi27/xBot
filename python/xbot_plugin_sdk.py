@@ -103,10 +103,11 @@ def publish_panel(
     description: str | None = None,
     items: list[dict[str, str]] | None = None,
     actions: list[dict[str, str]] | None = None,
+    controls: list[dict[str, Any]] | None = None,
     timeout: float = 10.0,
 ) -> Any:
     """Publish a bounded declarative panel in xBot (requires the ui.panel permission)."""
-    panel: dict[str, Any] = {"title": title, "items": items or [], "actions": actions or []}
+    panel: dict[str, Any] = {"title": title, "items": items or [], "actions": actions or [], "controls": controls or []}
     if description is not None:
         panel["description"] = description
     return request("ui.publish", timeout=timeout, arguments={"panel": panel})
