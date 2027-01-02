@@ -14,6 +14,7 @@ public static partial class PluginManifestValidator
             ["skills.read"] = PluginPermission.SkillsRead,
             ["inventory.read"] = PluginPermission.InventoryRead,
             ["party.read"] = PluginPermission.PartyRead,
+            ["pets.read"] = PluginPermission.PetsRead,
             ["ui.panel"] = PluginPermission.UiPanel,
             ["plugin.storage"] = PluginPermission.PluginStorage
         };
