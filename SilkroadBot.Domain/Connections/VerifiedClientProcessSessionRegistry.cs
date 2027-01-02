@@ -43,9 +43,7 @@ public sealed class VerifiedClientProcessSessionRegistry
                 client => client);
 
             changed = sessions.Count != incoming.Count ||
-                sessions.Any(existing =>
-                    !incoming.ContainsKey(existing.Key) ||
-                    !Equals(existing.Value.Process, incoming[existing.Key]));
+                sessions.Any(existing => !incoming.ContainsKey(existing.Key));
 
             foreach (var removed in sessions.Keys.Where(key => !incoming.ContainsKey(key)).ToArray())
                 sessions.Remove(removed);
