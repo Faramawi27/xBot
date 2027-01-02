@@ -16,6 +16,7 @@ using SilkroadBot.Application.Party;
 using SilkroadBot.Application.Pets;
 using SilkroadBot.Application.Training;
 using SilkroadBot.Application.Combat;
+using SilkroadBot.Application.Tasks;
 using SilkroadBot.Domain.Connections.Adapters;
 using SilkroadBot.Infrastructure.Connections;
 using SilkroadBot.Infrastructure.Connections.Adapters;
@@ -96,6 +97,7 @@ public static class ServiceRegistration
         services.AddSingleton<SessionTrainingRuntimeService>();
         services.AddSingleton<SessionAttackRuntimeService>();
         services.AddSingleton<CombatCycleRuntimeService>();
+        services.AddSingleton<BotTaskCoordinator>();
 
         return services;
     }
