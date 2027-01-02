@@ -137,6 +137,7 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
 
             Publish(runtime, BotEngineState.Stopping, "Stopping runtime modules.");
             var failed = await StopStartedAsync(runtime).ConfigureAwait(false);
+            failed |= await StopInitializedAsync(runtime).ConfigureAwait(false);
             if (failed)
             {
                 Publish(runtime, BotEngineState.Faulted, "One or more modules failed to stop.", "MODULE_STOP_FAILED");
@@ -154,12 +155,12 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
     private async Task RollbackAsync(RuntimeSession runtime)
     {
         await StopStartedAsync(runtime).ConfigureAwait(false);
-        foreach (var module in runtime.Initialized.AsEnumerable().Reverse())
+        foreach (var module in runtime.Initialized.AsEnumerable().Reverse().ToArray())
         {
             try { await module.StopAsync(runtime.Options, CancellationToken.None).ConfigureAwait(false); }
             catch { }
+            runtime.Initialized.Remove(module);
         }
-        runtime.Initialized.Clear();
     }
 
     private static async Task<bool> StopStartedAsync(RuntimeSession runtime)
@@ -170,6 +171,19 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
             try { await module.StopAsync(runtime.Options, CancellationToken.None).ConfigureAwait(false); }
             catch { failed = true; }
             runtime.Started.Remove(module);
+            runtime.Initialized.Remove(module);
+        }
+        return failed;
+    }
+
+    private static async Task<bool> StopInitializedAsync(RuntimeSession runtime)
+    {
+        var failed = false;
+        foreach (var module in runtime.Initialized.AsEnumerable().Reverse().ToArray())
+        {
+            try { await module.StopAsync(runtime.Options, CancellationToken.None).ConfigureAwait(false); }
+            catch { failed = true; }
+            runtime.Initialized.Remove(module);
         }
         return failed;
     }
@@ -200,6 +214,7 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
             foreach (var runtime in sessions.Values)
             {
                 await StopStartedAsync(runtime).ConfigureAwait(false);
+                await StopInitializedAsync(runtime).ConfigureAwait(false);
                 if (runtime.Snapshot.State != BotEngineState.Stopped)
                     Publish(runtime, BotEngineState.Stopped, "Engine disposed.");
             }
