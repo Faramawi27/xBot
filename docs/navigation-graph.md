@@ -28,6 +28,12 @@ Example:
 - Maximum document size is 10 MiB, 100,000 nodes, 500,000 edges, and JSON depth 32.
 - The reader never loads external files, follows paths, scans client folders, or executes imported content.
 
+## Position-to-node resolution
+
+`NavigationPositionResolver` can map a supplied coordinate to its nearest graph node. The caller must explicitly provide a maximum snap distance in the same coordinate units as the graph; no unit conversion or default tolerance is assumed. Ties are resolved deterministically by ordinal node ID. A coordinate outside the allowed distance returns `NoNodeWithinRange` rather than silently snapping to a distant node.
+
+This resolver does not read live game coordinates itself. A verified client adapter must supply the position, and the caller must establish that its coordinate system matches the imported graph.
+
 ## Limits and non-goals
 
 - Graph import does not establish coordinate units, world origin, map regions, collision, terrain, or teleport semantics.
