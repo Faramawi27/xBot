@@ -21,7 +21,7 @@ public sealed class NavigationGraphFileReaderTests : IDisposable
         var graph = reader.Read(path);
 
         Assert.Single(graph.Nodes);
-        Assert.Equal("A", graph.Nodes[0].Id);
+        Assert.Equal("A", Assert.Single(graph.Nodes).Id);
     }
 
     [Fact]
