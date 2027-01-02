@@ -26,7 +26,8 @@ public static class NavigationPositionResolver
         NavigationGraph? graph,
         double x,
         double y,
-        double maximumDistance)
+        double maximumDistance,
+        string? regionId = null)
     {
         if (graph is null || !double.IsFinite(x) || !double.IsFinite(y) ||
             !double.IsFinite(maximumDistance) || maximumDistance < 0)
@@ -38,6 +39,9 @@ public static class NavigationPositionResolver
         var nearestSquared = double.PositiveInfinity;
         foreach (var node in graph.Nodes)
         {
+            if (!string.IsNullOrWhiteSpace(regionId) &&
+                !string.Equals(node.Region, regionId, StringComparison.OrdinalIgnoreCase))
+                continue;
             var dx = (double)node.X - x;
             var dy = (double)node.Y - y;
             var squared = (dx * dx) + (dy * dy);
