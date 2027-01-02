@@ -8,7 +8,7 @@ namespace SilkroadBot.Skills;
 
 public partial class SkillsPage : UserControl
 {
-    private readonly SkillIconCache iconCache = new();
+    private readonly SkillIconCache iconCache = SkillIconCache.Shared;
     private string? selectedArchivePath;
     private int previewRequestVersion;
 
@@ -105,6 +105,7 @@ public partial class SkillsPage : UserControl
             return;
 
         ReferencePathText.Text = dialog.FileName;
+        previewRequestVersion++;
         ArchiveStatusText.Text = "Importing skill reference rows...";
         SkillsGrid.ItemsSource = null;
         IsEnabled = false;
