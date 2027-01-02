@@ -22,7 +22,7 @@ The current desktop application uses C#/.NET 10, WPF, SQLite, and Entity Framewo
 - Encrypted PK2 indexes are detected but unsupported.
 - Skill reference import currently requires a verified tab-separated export and explicit column mapping. Native proprietary reference-file parsing is not implemented.
 - Actual Media.pk2 rendering against the user's DuckRoad installation has not been verified in this repository environment.
-- Python plugin runtime, plugin discovery/hosting, user-approved permission grants, and phBot-style compatibility API are not implemented yet. The application now has a versioned plugin manifest model and validator only; validation does not execute Python code or grant permissions.
+- Python plugin runtime, plugin discovery/hosting, user-approved permission grants, and phBot-style compatibility API are not implemented yet. The application now has a versioned plugin manifest model, strict bounded JSON reader, and per-folder discovery/validation. Discovery checks the Python entry point exists but does not execute code or grant requested permissions.
 - DuckRoad compatibility is not verified until the configured client's executable hash and permitted live-client observations are validated.
 
 ## Build and test
