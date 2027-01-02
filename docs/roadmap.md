@@ -67,7 +67,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Define a versioned Python plugin manifest, validate IDs/versions/API compatibility, reject unsafe entry-point paths, and map only known requested capabilities.
 - [x] Implement per-folder plugin manifest discovery, strict bounded JSON parsing, entry-point existence checks, and per-plugin failure isolation; discovery never executes code or grants requested permissions.
 - [ ] Implement plugin lifecycle, cancellation, and fault isolation.
-- [ ] Add explicit capability permissions and user approval.
+- [x] Add a thread-safe, in-memory permission grant store with no implicit grants and explicit grant/revoke/clear operations; approval UI and runtime enforcement remain pending.
 - [ ] Implement the planned Python runtime/API and custom plugin UI bridge.
 - [ ] Add sample plugins and SDK tests.
 - [ ] Define any phBot compatibility layer independently; do not copy code without verified licensing.
