@@ -83,6 +83,11 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Connect UI Start/Stop actions to the supervised Python worker lifecycle and display safe worker state/error codes.
 - [x] Persist explicitly approved plugin permission grants across application sessions with an additive SQLite migration; revocations and plugin grant clearing are persisted as well.
 - [x] Define an independently implemented, conservative phBot-style compatibility API for Python plugins, with permission-checked character/skill reads and explicit fail-closed behavior for unsupported game-control APIs. Full phBot API coverage remains pending.
+- [x] Add immutable per-session Inventory, Party, and Pets snapshot contracts and thread-safe state stores; reject stale snapshots and clear state when verified client sessions end.
+- [x] Expose permission-checked read-only `inventory.get_current`, `party.get_current`, and `pets.get_current` host capabilities, with independent `inventory.read`, `party.read`, and `pets.read` grants.
+- [x] Add phBot-style Python `get_inventory()`, `get_party()`, and `get_pets()` reads; return unavailable when the client adapter has not supplied real telemetry.
+- [ ] Implement and verify client-adapter providers and change events for Inventory, Party, and Pets. Current Silkroad 1.611 adapter does not publish these snapshots.
+- [ ] Add inventory mutation, party commands, and pet commands only after safe client-adapter command contracts and per-action permissions are designed.
 
 ## Phase 5 — Navigation and task framework
 - [ ] Establish verified navigation data formats and parsers.
