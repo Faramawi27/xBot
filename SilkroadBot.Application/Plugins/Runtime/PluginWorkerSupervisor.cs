@@ -105,6 +105,25 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
         }
     }
 
+
+    public ValueTask SendUiActionAsync(
+        string pluginId,
+        string actionId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actionId);
+        IPluginWorkerSession session;
+        lock (_sync)
+        {
+            if (!_sessions.TryGetValue(pluginId, out session!))
+                throw new InvalidOperationException("The plugin worker is not running.");
+            if (!_statuses.TryGetValue(pluginId, out var status) || status.State != PluginWorkerState.Ready)
+                throw new InvalidOperationException("The plugin worker is not ready.");
+        }
+        return session.SendUiActionAsync(actionId, cancellationToken);
+    }
+
     public async Task StopAsync(string pluginId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
