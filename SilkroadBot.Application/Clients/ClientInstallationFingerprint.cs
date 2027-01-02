@@ -11,7 +11,14 @@ public sealed record ClientInstallationFingerprint(
     DateTimeOffset ExecutableLastWriteUtc,
     string? FileVersion,
     string? ProductVersion,
-    ClientAssetFingerprint? MediaArchive);
+    ClientAssetFingerprint? MediaArchive)
+{
+    /// <summary>Schema version for saved JSON reports.</summary>
+    public int SchemaVersion { get; init; } = 1;
+
+    /// <summary>UTC time at which inspection began.</summary>
+    public DateTimeOffset InspectedAtUtc { get; init; }
+}
 
 public sealed record ClientAssetFingerprint(
     string FileName,
