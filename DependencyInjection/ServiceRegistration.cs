@@ -65,6 +65,7 @@ public static class ServiceRegistration
         services.AddSingleton<ClientSessionTelemetryManager>();
         services.AddSingleton<IPluginPermissionGrantPersistence, SqlitePluginPermissionGrantPersistence>();
         services.AddSingleton<PluginPermissionGrantStore>();
+        services.AddSingleton<PluginUiPanelStore>();
         services.AddSingleton<PluginManifestDiscovery>();
         services.AddSingleton<PluginManagementService>();
         services.AddSingleton<PluginEventDispatcher>();
