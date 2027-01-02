@@ -55,7 +55,7 @@ These links document observed behavior only. xBot must not copy RSBot source cod
    - Use a bounded, thread-safe LRU cache (256 entries by default) so repeated icon requests reuse decoded images without unbounded memory growth.
    - Archive replacement or modification changes the cache identity and prevents stale bitmap reuse.
    - Reuse one cached image across Skills, Attack, and Buff lists through the shared cache service.
-   - Use the default icon when a specific skill icon is missing; do not fail the whole list.
+   - Use `icon/icon_default.ddj` when a specific skill entry is missing; report the fallback in the Skills page instead of failing the whole list.
    - Keep archive reads and decoding off the UI thread.
 
 ## Licensing and dependency decision
@@ -89,7 +89,7 @@ Prefer an independently implemented, read-only PK2 reader and a clearly licensed
 - The cache is currently owned by the Skills page; sharing it with Attack and Buff views will follow when those views consume skill reference metadata.
 - A normalized `SkillReferenceMetadata` contract and validated `SkillReferenceCatalog` are implemented and unit-tested.
 - An explicit-layout tabular text reader is implemented and tested for headers, BOM, malformed rows, empty icons, and duplicate IDs. This is an import adapter for documented/exported tables, not a native proprietary reference-file parser.
-- Client-specific reference-file parsing and actual character-skill listing remain outstanding. Encrypted PK2 indexes remain unsupported.
+- Client-specific reference-file parsing and actual character-skill listing remain outstanding. Encrypted PK2 indexes remain unsupported. The Skills page now falls back to the default icon when an individual icon entry is absent.
 - An independent read-only PK2 index reader is implemented for unencrypted archives, with path, offset, directory-chain, and file-size validation. Its entry-name field uses the full 89-byte on-disk field, and its header signature check matches `JoyMax File Manager!`.
 - Encrypted PK2 indexes are detected but not yet decoded.
 - The metadata contract and catalog are implemented; client-specific reference-data parsing remains outstanding. Bounded icon caching is implemented.
