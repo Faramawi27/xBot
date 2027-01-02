@@ -12,7 +12,7 @@ public sealed class PluginManagementServiceTests
         var grants = new PluginPermissionGrantStore();
         var session = new FakeSession("sample.test");
         var supervisor = new PluginWorkerSupervisor(new FakeLauncher(session));
-        var manager = new PluginManagementService(new PluginManifestDiscovery(), grants, supervisor);
+        var manager = new PluginManagementService(new PluginManifestDiscovery(), grants, supervisor, fixture.Root);
 
         var result = manager.Refresh();
         Assert.Single(result.Plugins);
@@ -35,7 +35,7 @@ public sealed class PluginManagementServiceTests
         var manager = new PluginManagementService(
             new PluginManifestDiscovery(),
             new PluginPermissionGrantStore(),
-            new PluginWorkerSupervisor(new FakeLauncher(new FakeSession("sample.test"))));
+            new PluginWorkerSupervisor(new FakeLauncher(new FakeSession("sample.test"))), fixture.Root);
 
         manager.Refresh();
 
@@ -63,8 +63,6 @@ public sealed class PluginManagementServiceTests
                   "permissions": ["CharacterRead"]
                 }
                 """);
-            // Discovery uses the per-user default root; point the test process at this isolated folder.
-            Environment.SetEnvironmentVariable("LOCALAPPDATA", Root);
         }
 
         public void Dispose()
