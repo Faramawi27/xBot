@@ -29,11 +29,16 @@ def on_event(event):
             {"label": "State", "value": "Ready"},
         ],
         actions=[{"id": "refresh", "label": "Refresh"}],
+        controls=[
+            {"id": "nickname", "label": "Nickname", "type": "text", "value": "Player"},
+            {"id": "enabled", "label": "Enabled", "type": "toggle", "value": "true"},
+            {"id": "mode", "label": "Mode", "type": "select", "value": "Safe", "options": ["Safe", "Fast"]},
+        ],
     )
 
 run(on_event=on_event)
 ```
 
-The manifest must request `ui.panel`, and the user must explicitly approve that permission in the xBot Plugins page. Panels contain a title, optional description, and up to 20 label/value items; the host limits serialized panel definitions to 16 KiB. Panels can include up to 10 action buttons. When clicked, xBot sends a `plugin.ui.action` event containing the action ID to the owning worker; handle it in `on_event`. Arbitrary HTML, XAML, scripts, and unrestricted host commands are not accepted. xBot removes a plugin's panel when its worker stops or exits.
+The manifest must request `ui.panel`, and the user must explicitly approve that permission in the xBot Plugins page. Panels contain a title, optional description, and up to 20 label/value items; the host limits serialized panel definitions to 16 KiB. Panels can include up to 10 action buttons and up to 20 controls. Controls support `text`, `toggle` (`true`/`false`), and `select` (value must be one of the declared options). Text changes are sent when the field loses focus; toggle and select changes are sent immediately. xBot validates every changed value against the published control definition and sends a `plugin.ui.control.changed` event containing `controlId` and `value` to the owning worker. Action buttons send `plugin.ui.action` with the action ID. Handle both event types in `on_event`. Arbitrary HTML, XAML, scripts, and unrestricted host commands are not accepted. xBot removes a plugin's panel when its worker stops or exits.
 
 The `ui.publish` capability does not require a game session ID. Character and skill reads still require a valid session ID and their independent permissions.
