@@ -35,7 +35,12 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [ ] Implement encrypted PK2 support only after the format/key handling is independently verified and covered by tests.
 - [ ] Implement native client reference-file parsing after its actual format is established.
 - [x] Publish imported metadata through a thread-safe shared catalog store and use a shared icon cache in the Skills configuration page.
-- [x] Keep optional search/filter for reference metadata; it is not the primary Skills workflow.\n- [x] Define immutable learned-skill snapshots and a client-adapter provider contract for automatic character skill loading.\n- [ ] Implement and verify a supported client adapter that publishes learned skills and change notifications.\n- [ ] Render live character skill snapshots in the Skills page and share the same source with Attack and Buff.
+- [x] Keep optional search/filter for reference metadata; it is not the primary Skills workflow.
+- [x] Define immutable learned-skill snapshots and a client-adapter provider contract for automatic character skill loading.
+- [x] Bridge adapter snapshots and change notifications into the shared per-session skill store.
+- [x] Prevent stale initial snapshots from replacing newer skill updates.
+- [ ] Implement and verify a supported client adapter that publishes learned skills and change notifications.
+- [ ] Render live character skill snapshots in the Skills page and share the same source with Attack and Buff.
 - [ ] Connect shared catalog and icon cache consumers to Attack and Buff configuration.
 - [ ] Verify real icons against the target DuckRoad client.
 
