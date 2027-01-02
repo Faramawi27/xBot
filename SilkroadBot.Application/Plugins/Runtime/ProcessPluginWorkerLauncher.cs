@@ -27,8 +27,15 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
         ArgumentNullException.ThrowIfNull(plugin);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var entryPoint = Path.GetFullPath(Path.Combine(plugin.DirectoryPath, plugin.Manifest.EntryPoint));
         var pluginDirectory = Path.GetFullPath(plugin.DirectoryPath);
+        var entryPoint = Path.GetFullPath(Path.Combine(pluginDirectory, plugin.Manifest.EntryPoint));
+        var relativeEntryPoint = Path.GetRelativePath(pluginDirectory, entryPoint);
+        if (Path.IsPathRooted(relativeEntryPoint) ||
+            relativeEntryPoint == ".." ||
+            relativeEntryPoint.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+            relativeEntryPoint.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal))
+            throw new InvalidOperationException("Plugin entry point must remain inside its plugin directory.");
+
         if (!File.Exists(entryPoint))
             throw new FileNotFoundException("The plugin entry point was not found.", entryPoint);
 
@@ -149,14 +156,17 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
                 catch (OperationCanceledException)
                 {
                     Kill();
+                    await WaitForExitAsync().ConfigureAwait(false);
                 }
                 catch (InvalidOperationException)
                 {
                     Kill();
+                    await WaitForExitAsync().ConfigureAwait(false);
                 }
                 catch (IOException)
                 {
                     Kill();
+                    await WaitForExitAsync().ConfigureAwait(false);
                 }
             }
 
