@@ -1,47 +1,47 @@
 namespace SilkroadBot.Application.Skills;
 
 /// <summary>
-/// Holds the latest immutable learned-skill snapshot for the active character.
-/// Adapters publish observed state; consumers such as Skills, Attack, and Buff
-/// read the same snapshot instead of maintaining separate skill lists.
+/// Holds immutable learned-skill snapshots independently for each runtime session.
+/// Consumers such as Skills, Attack, and Buff read the same session-scoped state.
 /// </summary>
 public sealed class CharacterSkillStateStore
 {
     private readonly object gate = new();
-    private CharacterSkillSnapshot? current;
+    private readonly Dictionary<Guid, CharacterSkillSnapshot> snapshots = [];
 
-    public event Action<CharacterSkillSnapshot?>? SnapshotChanged;
+    public event Action<Guid, CharacterSkillSnapshot?>? SnapshotChanged;
 
-    public CharacterSkillSnapshot? Current
+    public CharacterSkillSnapshot? GetCurrent(Guid sessionId)
     {
-        get
-        {
-            lock (gate)
-                return current;
-        }
+        if (sessionId == Guid.Empty)
+            throw new ArgumentException("A session ID is required.", nameof(sessionId));
+
+        lock (gate)
+            return snapshots.GetValueOrDefault(sessionId);
     }
 
-    public void Publish(CharacterSkillSnapshot snapshot)
+    public void Publish(Guid sessionId, CharacterSkillSnapshot snapshot)
     {
+        if (sessionId == Guid.Empty)
+            throw new ArgumentException("A session ID is required.", nameof(sessionId));
         ArgumentNullException.ThrowIfNull(snapshot);
 
         lock (gate)
-            current = snapshot;
+            snapshots[sessionId] = snapshot;
 
-        SnapshotChanged?.Invoke(snapshot);
+        SnapshotChanged?.Invoke(sessionId, snapshot);
     }
 
-    public void Clear()
+    public void Clear(Guid sessionId)
     {
-        var hadSnapshot = false;
+        if (sessionId == Guid.Empty)
+            throw new ArgumentException("A session ID is required.", nameof(sessionId));
 
+        bool removed;
         lock (gate)
-        {
-            hadSnapshot = current is not null;
-            current = null;
-        }
+            removed = snapshots.Remove(sessionId);
 
-        if (hadSnapshot)
-            SnapshotChanged?.Invoke(null);
+        if (removed)
+            SnapshotChanged?.Invoke(sessionId, null);
     }
 }
