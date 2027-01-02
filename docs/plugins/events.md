@@ -21,16 +21,16 @@ The contract version is separate from the plugin manifest `apiVersion`. Future i
 | Event name | Payload | Source |
 |---|---|---|
 | `character.session.changed` | `CharacterSessionSnapshot` | Explicit `ICharacterSessionProvider` adapter capability |
-| `character.skills.changed` | `CharacterSkillSnapshot` | Explicit `ICharacterSkillProvider` adapter capability |
+| `character.skills.changed` | `CharacterSkillSnapshot` | Explicit `ICharacterSkillProvider` adapter capability |\n| `character.inventory.changed` | `InventorySnapshot` | Explicit `ICharacterInventoryProvider` adapter capability |\n| `character.party.changed` | `PartySnapshot` | Explicit `ICharacterPartyProvider` adapter capability |\n| `character.pets.changed` | `PetSnapshot` | Explicit `ICharacterPetProvider` adapter capability |
 
 Snapshots remain immutable and session-scoped. Skill events carry only observed learned skills; catalog-only reference entries are never added to a character snapshot.
 
 ## Important boundaries
 
-- Event contracts and a host-side in-process dispatcher are implemented; Python IPC transport and plugin subscription runtime are still pending.
+- The host-side dispatcher and Python worker IPC transport support all five version 1 event types. Subscriptions require the matching explicit permission, and grants are rechecked at dispatch time.
 - No event is emitted merely because a client process exists or its executable fingerprint was verified.
 - The current Silkroad 1.611 adapter does not provide live login or learned-skill telemetry, so these events are not currently populated from DuckRoad.
-- Inventory, party, health/mana, monster, and gameplay-command events must be added only after a supported adapter can provide trustworthy observations.
+- The current Silkroad 1.611 adapter still does not publish these live snapshots. The new event paths remain idle until a supported adapter provides trustworthy observations.
 - Plugins must receive data only through the future permission-enforcing broker; event definitions do not bypass capability grants.
 - The event contract does not define anti-cheat bypass, stealth, packet injection, or arbitrary process-memory access.
 
@@ -45,4 +45,4 @@ The application now includes a permission-aware asynchronous `PluginEventDispatc
 - A subscription returns an `IDisposable`; disposing it stops future delivery.
 - Caller cancellation is propagated rather than hidden as a plugin failure.
 
-The dispatcher currently invokes in-process .NET handlers. It is a tested host-side foundation, not a Python worker bridge or security sandbox. Python plugins must later receive events over a constrained IPC channel, with the permission broker enforcing the same capability rules at the process boundary.
+The dispatcher invokes in-process .NET handlers and the worker bridge forwards approved events over the framed Python IPC channel. This is not an operating-system sandbox: Python plugins still run with the Windows user's permissions. The capability broker independently enforces read permissions for requests.
