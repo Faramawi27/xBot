@@ -93,16 +93,18 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Expose permission-checked read-only `inventory.get_current`, `party.get_current`, and `pets.get_current` host capabilities, with independent `inventory.read`, `party.read`, and `pets.read` grants.
 - [x] Add phBot-style Python `get_inventory()`, `get_party()`, and `get_pets()` reads; return unavailable when the client adapter has not supplied real telemetry.
 - [x] Add the first-party `xbot.inventory`, `xbot.party`, and `xbot.pets` Python API with session-scoped convenience queries and automated tests.
-- [x] Integrate optional Inventory, Party, and Pets provider bridges into the per-process telemetry lifecycle; partial startup failures clean up all started bridges.\n- [ ] Implement and verify concrete client-adapter providers and change events for Inventory, Party, and Pets. Current Silkroad 1.611 adapter does not publish these snapshots.
+- [x] Integrate optional Inventory, Party, and Pets provider bridges into the per-process telemetry lifecycle; partial startup failures clean up all started bridges.
+- [ ] Implement and verify concrete client-adapter providers and change events for Inventory, Party, and Pets. Current Silkroad 1.611 adapter does not publish these snapshots.
 - [ ] Add inventory mutation, party commands, and pet commands only after safe client-adapter command contracts and per-action permissions are designed.
 
 ## Phase 5 — Navigation and task framework
 - [x] Add a bounded, validated in-memory navigation graph and least-cost route planner with directed-edge and disconnected-route tests.
+- [x] Integrate route planning into the cancellable task framework with per-session plan snapshots, progress reporting, cancellation checks, and process-exit cleanup.
 - [ ] Establish verified client navigation data formats and parsers from representative client assets; the in-memory graph is not a client-format parser.
 - [x] Implement per-session cancellable task orchestration, progress snapshots, one-active-task-per-session enforcement, safe failure codes, cancellation tests, and process-exit cancellation.
 - [x] Add sequential task plans with aggregate progress and fail-fast cancellation; automatic retries remain intentionally disabled until individual task idempotency is established.
 - [ ] Add safe task scheduling and recovery.
-- [ ] Add deterministic tests for task lifecycle and multi-instance isolation.
+- [x] Add deterministic tests for task lifecycle, navigation plan results, cancellation, and multi-instance session isolation.
 
 ## Phase 6 — Verified gameplay integration
 - [ ] Connect observed character and monster telemetry through a supported adapter.
