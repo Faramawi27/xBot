@@ -1,0 +1,86 @@
+using SilkroadBot.Application.Connections;
+using SilkroadBot.Application.Skills;
+
+namespace SilkroadBot.UnitTests;
+
+public sealed class CharacterSessionLifecycleCoordinatorTests
+{
+    [Fact]
+    public void ProcessExit_ClearsCharacterAndSkillStateForOnlyThatSession()
+    {
+        var registry = new VerifiedClientProcessSessionRegistry();
+        var characterStore = new CharacterSessionStateStore();
+        var skillStore = new CharacterSkillStateStore();
+        using var skillManager = new CharacterSkillSessionManager(skillStore);
+        using var coordinator = new CharacterSessionLifecycleCoordinator(
+            registry, characterStore, skillStore, skillManager);
+        var first = Assert.Single(registry.Refresh([VerifiedClient(101)]));
+        var second = Assert.Single(registry.Refresh([VerifiedClient(101), VerifiedClient(202)])
+            .Where(x => x.Process.ProcessId == 202));
+
+        characterStore.Publish(first.SessionId, LoggedIn("First"));
+        characterStore.Publish(second.SessionId, LoggedIn("Second"));
+        skillStore.Publish(first.SessionId, Skills("First"));
+        skillStore.Publish(second.SessionId, Skills("Second"));
+
+        registry.Refresh([VerifiedClient(202)]);
+
+        Assert.False(characterStore.TryGetCurrent(first.SessionId, out _));
+        Assert.False(skillStore.GetSessionIds().Contains(first.SessionId));
+        Assert.Equal("Second", characterStore.GetCurrent(second.SessionId).CharacterName);
+        Assert.Equal("Second", skillStore.GetCurrent(second.SessionId)?.CharacterName);
+        Assert.DoesNotContain(first.SessionId, coordinator.ActiveSessionIds);
+        Assert.Contains(second.SessionId, coordinator.ActiveSessionIds);
+    }
+
+    [Fact]
+    public void Coordinator_TracksSessionsThatAlreadyExistWhenConstructed()
+    {
+        var registry = new VerifiedClientProcessSessionRegistry();
+        var existing = Assert.Single(registry.Refresh([VerifiedClient(101)]));
+        var characterStore = new CharacterSessionStateStore();
+        var skillStore = new CharacterSkillStateStore();
+        using var skillManager = new CharacterSkillSessionManager(skillStore);
+
+        using var coordinator = new CharacterSessionLifecycleCoordinator(
+            registry, characterStore, skillStore, skillManager);
+
+        Assert.Contains(existing.SessionId, coordinator.ActiveSessionIds);
+    }
+
+    [Fact]
+    public void Dispose_ClearsAllTrackedSessionState()
+    {
+        var registry = new VerifiedClientProcessSessionRegistry();
+        var characterStore = new CharacterSessionStateStore();
+        var skillStore = new CharacterSkillStateStore();
+        using var skillManager = new CharacterSkillSessionManager(skillStore);
+        var coordinator = new CharacterSessionLifecycleCoordinator(
+            registry, characterStore, skillStore, skillManager);
+        var session = Assert.Single(registry.Refresh([VerifiedClient(101)]));
+        characterStore.Publish(session.SessionId, LoggedIn("Active"));
+        skillStore.Publish(session.SessionId, Skills("Active"));
+
+        coordinator.Dispose();
+
+        Assert.False(characterStore.TryGetCurrent(session.SessionId, out _));
+        Assert.False(skillStore.GetSessionIds().Contains(session.SessionId));
+        Assert.Empty(coordinator.ActiveSessionIds);
+    }
+
+    private static GameClientSessionResult VerifiedClient(int processId) =>
+        new(GameClientSessionState.Verified, new GameClientInfo
+        {
+            ProcessId = processId,
+            ProcessName = "sro_client",
+            ExecutablePath = Path.Combine(Path.GetTempPath(), $"sro_client_{processId}.exe"),
+            StartTime = new DateTime(2027, 1, 2, 10, 0, 0, DateTimeKind.Utc),
+            Sha256 = $"HASH{processId}"
+        }, "Verified", "DuckRoad", "1.611");
+
+    private static CharacterSessionSnapshot LoggedIn(string name) =>
+        new(ClientLoginState.LoggedIn, name, "DuckRoad", DateTimeOffset.UtcNow);
+
+    private static CharacterSkillSnapshot Skills(string name) =>
+        new(name, [new CharacterSkill(1, 1)], DateTimeOffset.UtcNow);
+}
