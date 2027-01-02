@@ -1,5 +1,8 @@
 using SilkroadBot.Application.Connections;
 using SilkroadBot.Application.Skills;
+using SilkroadBot.Application.Inventory;
+using SilkroadBot.Application.Party;
+using SilkroadBot.Application.Pets;
 
 namespace SilkroadBot.Application.Clients;
 
@@ -13,6 +16,9 @@ public sealed class ClientSessionTelemetryManager : IDisposable
     private readonly ClientAdapterRegistry adapterRegistry;
     private readonly CharacterSessionStateStore characterStore;
     private readonly CharacterSkillSessionManager skillManager;
+    private readonly InventoryStateStore inventoryStore;
+    private readonly PartyStateStore partyStore;
+    private readonly PetStateStore petStore;
     private readonly SemaphoreSlim reconcileGate = new(1, 1);
     private readonly object gate = new();
     private readonly Dictionary<Guid, ActiveTelemetry> active = [];
@@ -23,12 +29,18 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         VerifiedClientProcessSessionRegistry processRegistry,
         ClientAdapterRegistry adapterRegistry,
         CharacterSessionStateStore characterStore,
-        CharacterSkillSessionManager skillManager)
+        CharacterSkillSessionManager skillManager,
+        InventoryStateStore? inventoryStore = null,
+        PartyStateStore? partyStore = null,
+        PetStateStore? petStore = null)
     {
         this.processRegistry = processRegistry ?? throw new ArgumentNullException(nameof(processRegistry));
         this.adapterRegistry = adapterRegistry ?? throw new ArgumentNullException(nameof(adapterRegistry));
         this.characterStore = characterStore ?? throw new ArgumentNullException(nameof(characterStore));
         this.skillManager = skillManager ?? throw new ArgumentNullException(nameof(skillManager));
+        this.inventoryStore = inventoryStore ?? new InventoryStateStore();
+        this.partyStore = partyStore ?? new PartyStateStore();
+        this.petStore = petStore ?? new PetStateStore();
         processRegistry.SessionsChanged += OnSessionsChanged;
         _ = ReconcileSafelyAsync();
     }
@@ -111,6 +123,9 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                 IClientSessionTelemetrySession? scope = null;
                 CharacterSessionBridge? characterBridge = null;
                 bool skillStarted = false;
+                var inventoryBridges = new List<InventorySessionBridge>();
+                var partyBridges = new List<PartySessionBridge>();
+                var petBridges = new List<PetSessionBridge>();
                 try
                 {
                     var context = new ClientSessionTelemetryContext(session);
@@ -131,14 +146,37 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                         skillStarted = true;
                     }
 
+                    if (scope.InventoryProvider is { } inventoryProvider)
+                    {
+                        var bridge = new InventorySessionBridge(session.SessionId, inventoryProvider, inventoryStore);
+                        await bridge.StartAsync(cancellationToken).ConfigureAwait(false);
+                        inventoryBridges.Add(bridge);
+                    }
+                    if (scope.PartyProvider is { } partyProvider)
+                    {
+                        var bridge = new PartySessionBridge(session.SessionId, partyProvider, partyStore);
+                        await bridge.StartAsync(cancellationToken).ConfigureAwait(false);
+                        partyBridges.Add(bridge);
+                    }
+                    if (scope.PetProvider is { } petProvider)
+                    {
+                        var bridge = new PetSessionBridge(session.SessionId, petProvider, petStore);
+                        await bridge.StartAsync(cancellationToken).ConfigureAwait(false);
+                        petBridges.Add(bridge);
+                    }
+
                     lock (gate)
                     {
                         ObjectDisposedException.ThrowIf(disposed, this);
-                        active.Add(session.SessionId, new ActiveTelemetry(context, scope, characterBridge));
+                        active.Add(session.SessionId, new ActiveTelemetry(context, scope, characterBridge,
+                            inventoryBridges, partyBridges, petBridges));
                     }
                     SetStatus(session.SessionId, ClientTelemetryState.Active, "Client telemetry is active.");
                     scope = null;
                     characterBridge = null;
+                    inventoryBridges = [];
+                    partyBridges = [];
+                    petBridges = [];
                 }
                 catch (Exception exception)
                 {
@@ -146,6 +184,9 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                     SetStatus(session.SessionId, ClientTelemetryState.Failed,
                         diagnostic.Message, diagnostic.Code);
                     if (skillStarted) skillManager.Stop(session.SessionId);
+                    foreach (var bridge in inventoryBridges) bridge.Dispose();
+                    foreach (var bridge in partyBridges) bridge.Dispose();
+                    foreach (var bridge in petBridges) bridge.Dispose();
                     characterBridge?.Dispose();
                     scope?.Dispose();
                     // Adapter failures are isolated to this process; cancellation still propagates.
@@ -186,6 +227,9 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         SetStatus(sessionId, ClientTelemetryState.Stopped, "Client telemetry session stopped.");
         characterStore.Clear(sessionId);
         skillManager.Stop(sessionId);
+        foreach (var bridge in item.InventoryBridges) bridge.Dispose();
+        foreach (var bridge in item.PartyBridges) bridge.Dispose();
+        foreach (var bridge in item.PetBridges) bridge.Dispose();
         item.CharacterBridge?.Dispose();
         item.Scope.Dispose();
     }
@@ -216,5 +260,8 @@ public sealed class ClientSessionTelemetryManager : IDisposable
     private sealed record ActiveTelemetry(
         ClientSessionTelemetryContext Context,
         IClientSessionTelemetrySession Scope,
-        CharacterSessionBridge? CharacterBridge);
+        CharacterSessionBridge? CharacterBridge,
+        IReadOnlyList<InventorySessionBridge> InventoryBridges,
+        IReadOnlyList<PartySessionBridge> PartyBridges,
+        IReadOnlyList<PetSessionBridge> PetBridges);
 }
