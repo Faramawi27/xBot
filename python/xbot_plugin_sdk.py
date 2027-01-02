@@ -67,7 +67,6 @@ def _read_frame() -> dict[str, Any] | None:
 
 def run(
     on_event: Callable[[dict[str, Any]], None] | None = None,
-    on_request: Callable[[dict[str, Any]], Any] | None = None,
 ) -> None:
     """Send the ready handshake, then process host events and shutdown messages."""
     plugin_id = os.environ.get("XBOT_PLUGIN_ID")
@@ -93,6 +92,7 @@ def run(
         if message_type == "event" and on_event is not None:
             if isinstance(payload, dict):
                 on_event(payload)
-        elif message_type == "request" and on_request is not None:
-            if isinstance(payload, dict):
-                on_request(payload)
+        elif message_type == "request":
+            # Host capability requests are intentionally unavailable until the
+            # permission-checked request/response broker is implemented.
+            log("Received unsupported host request; ignoring it.")
