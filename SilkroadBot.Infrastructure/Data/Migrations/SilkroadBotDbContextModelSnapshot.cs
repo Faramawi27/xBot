@@ -86,6 +86,7 @@ namespace SilkroadBot.Infrastructure.Data.Migrations
                 {
                     b.Property<string>("PluginId")
                         .HasMaxLength(64)
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Permission")
