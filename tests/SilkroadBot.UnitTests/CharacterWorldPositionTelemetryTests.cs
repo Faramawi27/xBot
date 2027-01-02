@@ -16,6 +16,8 @@ public sealed class CharacterWorldPositionTelemetryTests
         Assert.Equal(1.5, store.GetCurrent(session)?.X);
         provider.Publish(new CharacterWorldPositionSnapshot(8.25, 9.5, null, "B", DateTimeOffset.UtcNow.AddSeconds(1)));
         Assert.Equal(8.25, store.GetCurrent(session)?.X);
+        provider.Publish(new CharacterWorldPositionSnapshot(double.NaN, 5, null, null, DateTimeOffset.UtcNow.AddSeconds(2)));
+        Assert.Equal(8.25, store.GetCurrent(session)?.X);
 
         bridge.Dispose();
         Assert.Null(store.GetCurrent(session));
