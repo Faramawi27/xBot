@@ -33,3 +33,16 @@ Snapshots remain immutable and session-scoped. Skill events carry only observed 
 - Inventory, party, health/mana, monster, and gameplay-command events must be added only after a supported adapter can provide trustworthy observations.
 - Plugins must receive data only through the future permission-enforcing broker; event definitions do not bypass capability grants.
 - The event contract does not define anti-cheat bypass, stealth, packet injection, or arbitrary process-memory access.
+
+## In-process dispatcher foundation
+
+The application now includes a permission-aware asynchronous `PluginEventDispatcher`:
+
+- Plugins subscribe to supported event names only when the corresponding capability has been explicitly granted.
+- Character-session events require `character.read`; learned-skill events require `skills.read`.
+- Permission is checked again at publish time, so revoking a grant stops subsequent delivery even if a subscription remains registered.
+- Each handler is awaited independently. A handler exception is converted to a safe error code and does not prevent delivery to later subscribers.
+- A subscription returns an `IDisposable`; disposing it stops future delivery.
+- Caller cancellation is propagated rather than hidden as a plugin failure.
+
+The dispatcher currently invokes in-process .NET handlers. It is a tested host-side foundation, not a Python worker bridge or security sandbox. Python plugins must later receive events over a constrained IPC channel, with the permission broker enforcing the same capability rules at the process boundary.
