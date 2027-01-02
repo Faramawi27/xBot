@@ -82,6 +82,20 @@ namespace SilkroadBot.Infrastructure.Data.Migrations
                     b.ToTable("Characters", (string)null);
                 });
 
+            modelBuilder.Entity("SilkroadBot.Infrastructure.Data.PluginPermissionGrantEntity", b =>
+                {
+                    b.Property<string>("PluginId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Permission")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("PluginId", "Permission");
+
+                    b.ToTable("PluginPermissionGrants", (string)null);
+                });
+
             modelBuilder.Entity("SilkroadBot.Domain.Entities.GameServer", b =>
                 {
                     b.Property<Guid>("Id")
