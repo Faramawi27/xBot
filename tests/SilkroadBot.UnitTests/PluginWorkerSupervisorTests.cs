@@ -1,6 +1,7 @@
 using SilkroadBot.Application.Plugins;
 using SilkroadBot.Application.Plugins.Runtime;
 using SilkroadBot.Application.Plugins.Events;
+using SilkroadBot.Application.Connections;
 
 namespace SilkroadBot.UnitTests;
 
@@ -17,6 +18,38 @@ public sealed class PluginWorkerSupervisorTests
         Assert.Equal(PluginWorkerState.Ready, status.State);
         Assert.Equal(PluginWorkerState.Ready, supervisor.GetStatus("sample.plugin")?.State);
         Assert.Single(supervisor.GetStatuses());
+    }
+
+    [Fact]
+    public async Task StartAsync_AttachesGrantedEventsAndStopDetachesThem()
+    {
+        var grants = new PluginPermissionGrantStore();
+        grants.Grant("sample.plugin", PluginPermission.CharacterRead);
+        var dispatcher = new PluginEventDispatcher(grants);
+        var bridge = new PluginWorkerEventBridge(dispatcher);
+        var session = new FakeSession("sample.plugin", exitOnShutdown: true);
+        var supervisor = new PluginWorkerSupervisor(new FakeLauncher(session), eventBridge: bridge);
+        await supervisor.StartAsync(CreatePlugin());
+
+        await dispatcher.PublishAsync(new CharacterSessionChangedEvent(
+            Guid.NewGuid(),
+            new CharacterSessionSnapshot(
+                ClientLoginState.NotLoggedIn,
+                null,
+                "TestServer",
+                DateTimeOffset.UtcNow)));
+        Assert.Single(session.Events);
+
+        await supervisor.StopAsync("sample.plugin");
+        await dispatcher.PublishAsync(new CharacterSessionChangedEvent(
+            Guid.NewGuid(),
+            new CharacterSessionSnapshot(
+                ClientLoginState.NotLoggedIn,
+                null,
+                "TestServer",
+                DateTimeOffset.UtcNow)));
+
+        Assert.Single(session.Events);
     }
 
     [Fact]
@@ -146,12 +179,17 @@ public sealed class PluginWorkerSupervisorTests
         public bool ShutdownSent { get; private set; }
         public bool Killed { get; private set; }
         public int DisposeCount => Volatile.Read(ref _disposeCount);
+        public List<PluginEvent> Events { get; } = [];
 
         public Task WaitForExitAsync(CancellationToken cancellationToken = default) =>
             _exit.Task.WaitAsync(cancellationToken);
 
-        public ValueTask SendEventAsync(PluginEvent pluginEvent, CancellationToken cancellationToken = default) =>
-            ValueTask.CompletedTask;
+        public ValueTask SendEventAsync(PluginEvent pluginEvent, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Events.Add(pluginEvent);
+            return ValueTask.CompletedTask;
+        }
 
         public ValueTask SendShutdownAsync(CancellationToken cancellationToken = default)
         {
