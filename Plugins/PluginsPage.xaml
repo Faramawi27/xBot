@@ -1,0 +1,86 @@
+<UserControl x:Class="SilkroadBot.Plugins.PluginsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="Python Plugins" FontSize="23" FontWeight="Bold"/>
+                <TextBlock Text="Discover, approve, and manage isolated plugin worker processes."
+                           Foreground="#888888" Margin="0,5,0,0"/>
+            </StackPanel>
+            <Button DockPanel.Dock="Right" Content="REFRESH" Width="100" Height="34"
+                    HorizontalAlignment="Right" Click="RefreshButton_Click"/>
+        </DockPanel>
+
+        <Border Grid.Row="1" Background="#F5F6F8" BorderBrush="#E5E7EB"
+                BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Plugin folder" FontWeight="SemiBold"/>
+                <TextBlock x:Name="PluginsFolderText" Text="Loading..." TextWrapping="Wrap"
+                           Foreground="#555555" Margin="0,4,0,0"/>
+                <TextBlock Text="Only plugin.json manifests are inspected during discovery. Plugin code runs only after you approve every requested permission and press Start. Workers are not OS-sandboxed and run with your Windows user permissions."
+                           TextWrapping="Wrap" Foreground="#8A4B08" Margin="0,8,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.35*"/>
+                <ColumnDefinition Width="1*"/>
+            </Grid.ColumnDefinitions>
+
+            <DataGrid x:Name="PluginsGrid" Grid.Column="0" Margin="0,0,12,0"
+                      AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                      SelectionMode="Single" SelectionChanged="PluginsGrid_SelectionChanged">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Plugin" Binding="{Binding Name}" Width="1.5*"/>
+                    <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/>
+                    <DataGridTextColumn Header="Worker" Binding="{Binding State}" Width="*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <Border Grid.Column="1" BorderBrush="#E5E7EB" BorderThickness="1"
+                    CornerRadius="6" Padding="14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock x:Name="SelectedPluginNameText" Text="Select a plugin"
+                                   FontSize="18" FontWeight="Bold"/>
+                        <TextBlock x:Name="SelectedPluginIdText" Foreground="#888888"
+                                   TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="Requested permissions"
+                               FontWeight="SemiBold" Margin="0,18,0,8"/>
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="PermissionsPanel"/>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="3" Margin="0,12,0,0">
+                        <TextBlock x:Name="PluginStatusText" Text="Choose a plugin to view its permissions."
+                                   TextWrapping="Wrap" Foreground="#666666" Margin="0,0,0,10"/>
+                        <WrapPanel>
+                            <Button x:Name="StartPluginButton" Content="START" Width="90" Height="36"
+                                    Margin="0,0,8,0" Click="StartPluginButton_Click"/>
+                            <Button x:Name="StopPluginButton" Content="STOP" Width="90" Height="36"
+                                    Click="StopPluginButton_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <TextBlock Grid.Row="3" x:Name="DiscoveryIssuesText" Foreground="#A15C00"
+                   TextWrapping="Wrap" Margin="0,12,0,0"/>
+    </Grid>
+</UserControl>
