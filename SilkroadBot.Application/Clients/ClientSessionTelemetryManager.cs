@@ -37,7 +37,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         get { lock (gate) return active.Keys.ToArray(); }
     }
 
-    private void OnSessionsChanged(IReadOnlyList<VerifiedClientProcessSession> _) =>
+    private void OnSessionsChanged(IReadOnlyList<VerifiedClientProcessSession> sessions) =>
         _ = ReconcileSafelyAsync();
 
     private async Task ReconcileSafelyAsync()
