@@ -35,7 +35,9 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Automatically create isolated telemetry scopes for verified sessions when an adapter explicitly provides a factory; start optional character/skill bridges and dispose scopes on process exit or compatibility changes, with partial-startup cleanup.
 - [x] Expose per-process telemetry lifecycle states (unsupported, starting, active, failed, stopped), isolate diagnostics subscriber failures, and provide safe structured error codes without exposing raw exception messages.
 - [x] Define optional inventory, party, and pet telemetry provider contracts and per-session snapshot bridges with initial reads, change notifications, stale-update protection, and disposal cleanup.
-- [x] Define session-scoped character level/position telemetry snapshots, state store, provider contract, bridge, stale-update protection, and process-lifecycle cleanup.
+- [x] Define session-scoped character level telemetry independently from world-position telemetry.
+- [x] Define a dedicated world-position snapshot, optional adapter provider, session-scoped state store and bridge, finite-coordinate validation, stale-update protection, and process-lifecycle cleanup.
+- [x] Route planning consumes only the dedicated world-position capability; the current 1.611 adapter does not provide it.
 - [x] Connect session-scoped training telemetry snapshots to the deterministic training-area decision service.
 - [x] Define session-scoped monster telemetry snapshots, provider contract, bridge, stale-update protection, and process-lifecycle cleanup.
 - [x] Connect verified character and monster snapshots to session-scoped attack target selection.
