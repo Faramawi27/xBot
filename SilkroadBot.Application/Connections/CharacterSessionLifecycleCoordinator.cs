@@ -15,6 +15,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
     private readonly SilkroadBot.Application.Party.PartyStateStore? partyStore;
     private readonly SilkroadBot.Application.Pets.PetStateStore? petStore;
     private readonly SilkroadBot.Application.Training.CharacterTrainingTelemetryStateStore? trainingTelemetryStore;
+    private readonly SilkroadBot.Application.Combat.MonsterTelemetryStateStore? monsterTelemetryStore;
     private HashSet<Guid> activeSessionIds = [];
     private bool disposed;
 
@@ -26,7 +27,8 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
         SilkroadBot.Application.Inventory.InventoryStateStore? inventoryStore = null,
         SilkroadBot.Application.Party.PartyStateStore? partyStore = null,
         SilkroadBot.Application.Pets.PetStateStore? petStore = null,
-        SilkroadBot.Application.Training.CharacterTrainingTelemetryStateStore? trainingTelemetryStore = null)
+        SilkroadBot.Application.Training.CharacterTrainingTelemetryStateStore? trainingTelemetryStore = null,
+        SilkroadBot.Application.Combat.MonsterTelemetryStateStore? monsterTelemetryStore = null)
     {
         this.processRegistry = processRegistry ?? throw new ArgumentNullException(nameof(processRegistry));
         this.characterStore = characterStore ?? throw new ArgumentNullException(nameof(characterStore));
@@ -36,6 +38,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
         this.partyStore = partyStore;
         this.petStore = petStore;
         this.trainingTelemetryStore = trainingTelemetryStore;
+        this.monsterTelemetryStore = monsterTelemetryStore;
 
         processRegistry.SessionsChanged += OnSessionsChanged;
         Reconcile(processRegistry.GetCurrent());
@@ -76,6 +79,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
             partyStore?.Clear(sessionId);
             petStore?.Clear(sessionId);
             trainingTelemetryStore?.Clear(sessionId);
+            monsterTelemetryStore?.Clear(sessionId);
         }
     }
 
