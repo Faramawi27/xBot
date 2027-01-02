@@ -36,7 +36,7 @@ public partial class PluginsPage : UserControl
 
     private void Manager_WorkerStatusChanged(PluginWorkerStatus status)
     {
-        _ = Dispatcher.BeginInvoke(() =>
+        _ = Dispatcher.InvokeAsync(() =>
         {
             if (_selectedPlugin?.Manifest.Id == status.PluginId)
                 ShowSelectedPlugin();
