@@ -14,4 +14,5 @@ public sealed record ClientSessionTelemetryStatus(
     Guid SessionId,
     ClientTelemetryState State,
     string Message,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? ErrorCode = null);
