@@ -22,6 +22,21 @@ public sealed class InventoryPartyPetSessionBridgeTests
     }
 
     [Fact]
+    public async Task InventoryBridge_UnsubscribesWhenInitialReadFails()
+    {
+        var provider = new InventoryProvider { FailRead = true };
+        var store = new InventoryStateStore();
+        var id = Guid.NewGuid();
+        using var bridge = new InventorySessionBridge(id, provider, store);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => bridge.StartAsync());
+        provider.Raise(new InventorySnapshot("Hero", 10, [], DateTimeOffset.UtcNow));
+
+        Assert.Null(store.GetCurrent(id));
+        Assert.Equal(0, provider.SubscriberCount);
+    }
+
+    [Fact]
     public async Task PartyBridge_PublishesInitialAndChangedSnapshots()
     {
         var provider = new PartyProvider();
@@ -55,10 +70,13 @@ public sealed class InventoryPartyPetSessionBridgeTests
 
     private sealed class InventoryProvider : ICharacterInventoryProvider
     {
-        public event Action<InventorySnapshot>? SnapshotChanged;
+        private Action<InventorySnapshot>? _snapshotChanged;
+        public event Action<InventorySnapshot>? SnapshotChanged { add => _snapshotChanged += value; remove => _snapshotChanged -= value; }
+        public int SubscriberCount => _snapshotChanged?.GetInvocationList().Length ?? 0;
+        public bool FailRead { get; set; }
         public InventorySnapshot? Current { get; set; }
-        public Task<InventorySnapshot?> GetCurrentSnapshotAsync(CancellationToken cancellationToken = default) => Task.FromResult(Current);
-        public void Raise(InventorySnapshot value) => SnapshotChanged?.Invoke(value);
+        public Task<InventorySnapshot?> GetCurrentSnapshotAsync(CancellationToken cancellationToken = default) => FailRead ? Task.FromException<InventorySnapshot?>(new InvalidOperationException("read failed")) : Task.FromResult(Current);
+        public void Raise(InventorySnapshot value) => _snapshotChanged?.Invoke(value);
     }
     private sealed class PartyProvider : ICharacterPartyProvider
     {
