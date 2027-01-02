@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "nodes": [
+    { "id": "town_gate", "x": 0, "y": 0, "region": "synthetic_town" },
+    { "id": "town_square", "x": 100, "y": 0, "region": "synthetic_town" },
+    { "id": "town_market", "x": 100, "y": 100, "region": "synthetic_town" },
+    { "id": "town_exit", "x": 200, "y": 100, "region": "synthetic_town" },
+    { "id": "dungeon_entry", "x": 0, "y": 0, "region": "synthetic_dungeon" },
+    { "id": "dungeon_hall", "x": 0, "y": 100, "region": "synthetic_dungeon" }
+  ],
+  "edges": [
+    { "from": "town_gate", "to": "town_square", "cost": 100 },
+    { "from": "town_square", "to": "town_market", "cost": 100 },
+    { "from": "town_market", "to": "town_exit", "cost": 100 },
+    { "from": "dungeon_entry", "to": "dungeon_hall", "cost": 100 }
+  ]
+}
