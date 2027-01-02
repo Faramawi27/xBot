@@ -22,11 +22,11 @@ public sealed class ClientInstallationInspectorTests
             var result = await new ClientInstallationInspector().InspectAsync(executablePath);
 
             Assert.Equal(Convert.ToHexString(SHA256.HashData(executableBytes)), result.ExecutableSha256);
-            Assert.Equal(executableBytes.Length, result.ExecutableLength);
+            Assert.Equal((long)executableBytes.Length, result.ExecutableLength);
             Assert.NotNull(result.MediaArchive);
-            Assert.Equal("Media.pk2", result.MediaArchive.FileName);
-            Assert.Equal(Convert.ToHexString(SHA256.HashData(mediaBytes)), result.MediaArchive.Sha256);
-            Assert.Equal(mediaBytes.Length, result.MediaArchive.Length);
+            Assert.Equal("Media.pk2", result.MediaArchive!.FileName);
+            Assert.Equal(Convert.ToHexString(SHA256.HashData(mediaBytes)), result.MediaArchive!.Sha256);
+            Assert.Equal((long)mediaBytes.Length, result.MediaArchive!.Length);
         }
         finally
         {
