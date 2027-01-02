@@ -42,7 +42,7 @@ def _write_frame(message: dict[str, Any]) -> None:
         sys.stdout.buffer.flush()
 
 
-def request(capability: str, session_id: str, *, timeout: float = 10.0) -> Any:
+def request(capability: str, session_id: str | None = None, *, timeout: float = 10.0, arguments: dict[str, Any] | None = None) -> Any:
     """Request a permission-checked read capability from xBot.
 
     Safe to call from an event callback. The SDK dispatches callbacks on a
@@ -52,12 +52,16 @@ def request(capability: str, session_id: str, *, timeout: float = 10.0) -> Any:
         raise RuntimeError("The xBot worker message loop is not running.")
     if not isinstance(capability, str) or not capability.strip():
         raise ValueError("A capability name is required.")
-    try:
-        parsed_session = uuid.UUID(str(session_id))
-    except (ValueError, TypeError, AttributeError) as exc:
-        raise ValueError("A valid session ID is required.") from exc
-    if parsed_session.int == 0:
-        raise ValueError("A valid session ID is required.")
+    parsed_session = None
+    if session_id is not None:
+        try:
+            parsed_session = uuid.UUID(str(session_id))
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("A valid session ID is required.") from exc
+        if parsed_session.int == 0:
+            raise ValueError("A valid session ID is required.")
+    if arguments is not None and (not isinstance(arguments, dict) or {"capability", "sessionId"} & arguments.keys()):
+        raise ValueError("Request arguments must be a dictionary without reserved fields.")
     if timeout <= 0:
         raise ValueError("Request timeout must be positive.")
 
@@ -70,12 +74,17 @@ def request(capability: str, session_id: str, *, timeout: float = 10.0) -> Any:
         _pending[message_id] = (completed, result)
 
     try:
+        payload: dict[str, Any] = {"capability": capability}
+        if parsed_session is not None:
+            payload["sessionId"] = str(parsed_session)
+        if arguments:
+            payload.update(arguments)
         _write_frame({
             "ProtocolVersion": PROTOCOL_VERSION,
             "MessageType": "request",
             "MessageId": message_id,
             "PluginId": os.environ.get("XBOT_PLUGIN_ID"),
-            "Payload": {"capability": capability, "sessionId": str(parsed_session)},
+            "Payload": payload,
         })
         if not completed.wait(timeout):
             raise TimeoutError("The xBot capability request timed out.")
@@ -86,6 +95,20 @@ def request(capability: str, session_id: str, *, timeout: float = 10.0) -> Any:
     finally:
         with _pending_lock:
             _pending.pop(message_id, None)
+
+
+def publish_panel(
+    title: str,
+    *,
+    description: str | None = None,
+    items: list[dict[str, str]] | None = None,
+    timeout: float = 10.0,
+) -> Any:
+    """Publish a bounded, read-only panel in xBot (requires the ui.panel permission)."""
+    panel: dict[str, Any] = {"title": title, "items": items or []}
+    if description is not None:
+        panel["description"] = description
+    return request("ui.publish", timeout=timeout, arguments={"panel": panel})
 
 
 def _read_exact(size: int) -> bytes | None:
