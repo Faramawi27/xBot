@@ -17,6 +17,7 @@ public sealed class ClientInstallationInspector
         if (string.IsNullOrWhiteSpace(executablePath))
             throw new ArgumentException("An executable path is required.", nameof(executablePath));
 
+        var inspectedAtUtc = DateTimeOffset.UtcNow;
         var fullPath = Path.GetFullPath(executablePath);
         var executable = new FileInfo(fullPath);
         if (!executable.Exists)
@@ -46,7 +47,10 @@ public sealed class ClientInstallationInspector
             new DateTimeOffset(executable.LastWriteTimeUtc, TimeSpan.Zero),
             NullIfWhiteSpace(version.FileVersion),
             NullIfWhiteSpace(version.ProductVersion),
-            media);
+            media)
+        {
+            InspectedAtUtc = inspectedAtUtc
+        };
     }
 
     private static async Task<string> HashFileAsync(string path, CancellationToken cancellationToken)
