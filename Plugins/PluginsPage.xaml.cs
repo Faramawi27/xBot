@@ -277,7 +277,7 @@ public partial class PluginsPage : UserControl
         PluginPermission.SkillsRead => "Read learned skills",
         PluginPermission.InventoryRead => "Read inventory (not yet available)",
         PluginPermission.PartyRead => "Read party (not yet available)",
-        PluginPermission.UiPanel => "Publish a read-only plugin UI panel",
+        PluginPermission.UiPanel => "Publish plugin panels and action buttons",
         PluginPermission.PluginStorage => "Use plugin storage (not yet available)",
         _ => permission.ToString()
     };
