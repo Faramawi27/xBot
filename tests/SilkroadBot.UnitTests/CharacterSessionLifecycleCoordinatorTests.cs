@@ -70,16 +70,21 @@ public sealed class CharacterSessionLifecycleCoordinatorTests
         var characterStore = new CharacterSessionStateStore();
         var skillStore = new CharacterSkillStateStore();
         using var skillManager = new CharacterSkillSessionManager(skillStore);
+        var navigationStore = new NavigationPlanStateStore();
         var coordinator = new CharacterSessionLifecycleCoordinator(
-            registry, characterStore, skillStore, skillManager);
+            registry, characterStore, skillStore, skillManager, navigationPlanStore: navigationStore);
         var session = Assert.Single(registry.Refresh([VerifiedClient(101)]));
         characterStore.Publish(session.SessionId, LoggedIn("Active"));
         skillStore.Publish(session.SessionId, Skills("Active"));
+        navigationStore.Publish(new NavigationPlanSnapshot(
+            session.SessionId, "route", NavigationRouteStatus.Found, ["A", "B"], 1,
+            "Planned", DateTimeOffset.UtcNow));
 
         coordinator.Dispose();
 
         Assert.False(characterStore.TryGetCurrent(session.SessionId, out _));
         Assert.False(skillStore.GetSessionIds().Contains(session.SessionId));
+        Assert.Null(navigationStore.Get(session.SessionId));
         Assert.Empty(coordinator.ActiveSessionIds);
     }
 
