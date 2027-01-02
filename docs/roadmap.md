@@ -72,7 +72,8 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Ship a minimal Python worker SDK and validate a versioned ready handshake before reporting a plugin worker as Ready.
 - [x] Bridge character-session and learned-skill events to Python workers over framed stdin IPC, gated by explicit CharacterRead/SkillsRead grants and detached on worker shutdown; live adapter telemetry and worker-to-host request/response routing remain pending.
 - [x] Add a thread-safe permission grant store with no implicit grants and explicit grant/revoke/clear operations; persist grants in the existing SQLite database.
-- [ ] Implement the planned Python runtime/API and custom plugin UI bridge.
+- [x] Add a permission-gated `ui.publish` capability and Python SDK `publish_panel()` helper for bounded, read-only plugin panels rendered inside the WPF Plugins page.
+- [ ] Extend declarative plugin panels with safe interactive controls and action callbacks after the read-only contract is validated.
 - [x] Add a sample Python plugin demonstrating the worker bootstrap and event callback contract.
 - [x] Add automated Python SDK protocol tests and run them in GitHub Actions alongside the .NET suite.
 - [x] Implement correlated worker-to-host request/response IPC and the first read-only capability broker: current character/session data requires CharacterRead; learned skills require SkillsRead.
