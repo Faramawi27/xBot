@@ -47,6 +47,7 @@ public partial class PluginsPage : UserControl
     private void RenderSelectedPluginPanel()
     {
         PluginUiPanelHost.Children.Clear();
+        PluginUiControlsHost.Children.Clear();
         if (_manager is null || _selectedPlugin is null)
             return;
         var panel = _manager.GetUiPanel(_selectedPlugin.Manifest.Id);
@@ -90,6 +91,53 @@ public partial class PluginsPage : UserControl
                 TextWrapping = TextWrapping.Wrap
             });
         }
+        foreach (var control in panel.Controls)
+        {
+            PluginUiControlsHost.Children.Add(new TextBlock
+            {
+                Text = control.Label,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 8, 0, 3)
+            });
+
+            if (control.Type == "text")
+            {
+                var input = new TextBox
+                {
+                    Text = control.Value,
+                    Tag = new PluginUiControlTag(panel.PluginId, control.Id),
+                    MinWidth = 120
+                };
+                input.LostFocus += PluginUiText_LostFocus;
+                PluginUiControlsHost.Children.Add(input);
+            }
+            else if (control.Type == "toggle")
+            {
+                var toggle = new CheckBox
+                {
+                    IsChecked = control.Value == "true",
+                    Tag = new PluginUiControlTag(panel.PluginId, control.Id),
+                    Content = control.Value == "true" ? "Enabled" : "Disabled",
+                    Margin = new Thickness(0, 2, 0, 2)
+                };
+                toggle.Checked += PluginUiToggle_Changed;
+                toggle.Unchecked += PluginUiToggle_Changed;
+                PluginUiControlsHost.Children.Add(toggle);
+            }
+            else if (control.Type == "select")
+            {
+                var selector = new ComboBox
+                {
+                    ItemsSource = control.Options,
+                    SelectedItem = control.Value,
+                    Tag = new PluginUiControlTag(panel.PluginId, control.Id),
+                    MinWidth = 120
+                };
+                selector.SelectionChanged += PluginUiSelect_Changed;
+                PluginUiControlsHost.Children.Add(selector);
+            }
+        }
+
         foreach (var action in panel.Actions)
         {
             var button = new Button
@@ -103,6 +151,43 @@ public partial class PluginsPage : UserControl
             };
             button.Click += PluginUiAction_Click;
             PluginUiPanelHost.Children.Add(button);
+        }
+    }
+
+    private async void PluginUiText_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox input && input.Tag is PluginUiControlTag control)
+            await SendPluginUiControlAsync(control, input.Text);
+    }
+
+    private async void PluginUiToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox toggle && toggle.Tag is PluginUiControlTag control)
+        {
+            toggle.Content = toggle.IsChecked == true ? "Enabled" : "Disabled";
+            await SendPluginUiControlAsync(control, toggle.IsChecked == true ? "true" : "false");
+        }
+    }
+
+    private async void PluginUiSelect_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is ComboBox selector && selector.Tag is PluginUiControlTag control &&
+            selector.SelectedItem is string value)
+            await SendPluginUiControlAsync(control, value);
+    }
+
+    private async Task SendPluginUiControlAsync(PluginUiControlTag control, string value)
+    {
+        if (_manager is null)
+            return;
+        try
+        {
+            await _manager.InvokeUiControlChangedAsync(control.PluginId, control.ControlId, value);
+            PluginStatusText.Text = $"Updated plugin control: {control.ControlId}";
+        }
+        catch (Exception exception)
+        {
+            PluginStatusText.Text = "Plugin control update failed: " + exception.Message;
         }
     }
 
@@ -284,4 +369,5 @@ public partial class PluginsPage : UserControl
 
     private sealed record PluginRow(string Id, string Name, string Version, string State);
     private sealed record PluginUiActionTag(string PluginId, string ActionId);
+    private sealed record PluginUiControlTag(string PluginId, string ControlId);
 }
