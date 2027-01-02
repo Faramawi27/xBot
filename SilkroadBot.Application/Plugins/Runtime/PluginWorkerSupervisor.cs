@@ -1,0 +1,193 @@
+using SilkroadBot.Application.Plugins;
+
+namespace SilkroadBot.Application.Plugins.Runtime;
+
+/// <summary>Owns plugin worker process lifetimes; process-started is not equivalent to plugin-ready.</summary>
+public sealed class PluginWorkerSupervisor : IAsyncDisposable
+{
+    private readonly object _sync = new();
+    private readonly IPluginWorkerLauncher _launcher;
+    private readonly PluginWorkerLaunchOptions _options;
+    private readonly Dictionary<string, IPluginWorkerSession> _sessions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, PluginWorkerStatus> _statuses = new(StringComparer.Ordinal);
+    private bool _disposed;
+
+    public PluginWorkerSupervisor(IPluginWorkerLauncher launcher, PluginWorkerLaunchOptions? options = null)
+    {
+        _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
+        _options = options ?? new PluginWorkerLaunchOptions();
+    }
+
+    public event Action<PluginWorkerStatus>? StatusChanged;
+
+    public IReadOnlyList<PluginWorkerStatus> GetStatuses()
+    {
+        lock (_sync)
+            return _statuses.Values.OrderBy(item => item.PluginId, StringComparer.Ordinal).ToArray();
+    }
+
+    public PluginWorkerStatus? GetStatus(string pluginId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        lock (_sync)
+            return _statuses.GetValueOrDefault(pluginId);
+    }
+
+    public async Task<PluginWorkerStatus> StartAsync(
+        PluginDescriptor plugin,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(plugin);
+        var pluginId = plugin.Manifest.Id;
+        lock (_sync)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_sessions.ContainsKey(pluginId))
+                throw new InvalidOperationException("A worker for this plugin is already running.");
+            if (_statuses.TryGetValue(pluginId, out var current) &&
+                current.State is PluginWorkerState.Starting or PluginWorkerState.ProcessStarted or PluginWorkerState.Stopping)
+                throw new InvalidOperationException("A worker for this plugin is already active.");
+            SetStatusLocked(new PluginWorkerStatus(pluginId, PluginWorkerState.Starting, DateTimeOffset.UtcNow));
+        }
+
+        try
+        {
+            var session = await _launcher.LaunchAsync(plugin, cancellationToken).ConfigureAwait(false);
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    _ = session.DisposeAsync();
+                    throw new ObjectDisposedException(nameof(PluginWorkerSupervisor));
+                }
+
+                if (_sessions.ContainsKey(pluginId))
+                {
+                    _ = session.DisposeAsync();
+                    throw new InvalidOperationException("A worker for this plugin is already running.");
+                }
+
+                _sessions.Add(pluginId, session);
+                var status = new PluginWorkerStatus(pluginId, PluginWorkerState.ProcessStarted, DateTimeOffset.UtcNow);
+                SetStatusLocked(status);
+                _ = ObserveExitAsync(session);
+                return status;
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            SetStatus(new PluginWorkerStatus(pluginId, PluginWorkerState.Stopped, DateTimeOffset.UtcNow));
+            throw;
+        }
+        catch
+        {
+            SetStatus(new PluginWorkerStatus(pluginId, PluginWorkerState.Failed, DateTimeOffset.UtcNow, "WORKER_START_FAILED"));
+            throw;
+        }
+    }
+
+    public async Task StopAsync(string pluginId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        IPluginWorkerSession? session;
+        lock (_sync)
+        {
+            _sessions.TryGetValue(pluginId, out session);
+            if (session is null)
+                return;
+            SetStatusLocked(new PluginWorkerStatus(pluginId, PluginWorkerState.Stopping, DateTimeOffset.UtcNow));
+        }
+
+        try
+        {
+            await session.SendShutdownAsync(cancellationToken).ConfigureAwait(false);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(_options.GracefulShutdownTimeout);
+            try
+            {
+                await session.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                session.Kill();
+                await session.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            lock (_sync)
+            {
+                _sessions.Remove(pluginId);
+                SetStatusLocked(new PluginWorkerStatus(pluginId, PluginWorkerState.Stopped, DateTimeOffset.UtcNow));
+            }
+            await session.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    private async Task ObserveExitAsync(IPluginWorkerSession session)
+    {
+        try
+        {
+            await session.WaitForExitAsync().ConfigureAwait(false);
+            lock (_sync)
+            {
+                if (_sessions.TryGetValue(session.PluginId, out var current) && ReferenceEquals(current, session))
+                {
+                    _sessions.Remove(session.PluginId);
+                    SetStatusLocked(new PluginWorkerStatus(session.PluginId, PluginWorkerState.Stopped, DateTimeOffset.UtcNow));
+                }
+            }
+            await session.DisposeAsync().ConfigureAwait(false);
+        }
+        catch
+        {
+            lock (_sync)
+            {
+                if (_sessions.TryGetValue(session.PluginId, out var current) && ReferenceEquals(current, session))
+                {
+                    _sessions.Remove(session.PluginId);
+                    SetStatusLocked(new PluginWorkerStatus(session.PluginId, PluginWorkerState.Failed, DateTimeOffset.UtcNow, "WORKER_MONITOR_FAILED"));
+                }
+            }
+            await session.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    private void SetStatus(PluginWorkerStatus status)
+    {
+        lock (_sync)
+            SetStatusLocked(status);
+    }
+
+    private void SetStatusLocked(PluginWorkerStatus status)
+    {
+        _statuses[status.PluginId] = status;
+        var handlers = StatusChanged;
+        if (handlers is null)
+            return;
+
+        foreach (Action<PluginWorkerStatus> handler in handlers.GetInvocationList())
+        {
+            try { handler(status); }
+            catch { /* A UI/diagnostics subscriber must not break worker lifecycle. */ }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        KeyValuePair<string, IPluginWorkerSession>[] sessions;
+        lock (_sync)
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            sessions = _sessions.ToArray();
+        }
+
+        foreach (var (pluginId, _) in sessions)
+        {
+            try { await StopAsync(pluginId).ConfigureAwait(false); }
+            catch { /* Continue shutting down other workers. */ }
+        }
+    }
+}
