@@ -10,7 +10,7 @@ public sealed class PlanSessionNavigationRouteTaskTests
     [Fact]
     public async Task ExecuteAsync_PublishesRouteForItsOwnSession()
     {
-        var telemetry = new CharacterTrainingTelemetryStateStore();
+        var telemetry = new CharacterWorldPositionStateStore();
         var session = Guid.NewGuid();
         telemetry.Publish(session, new CharacterTrainingTelemetrySnapshot(
             new CharacterTelemetry(true, 20, 9, 0), DateTimeOffset.UtcNow));
@@ -37,7 +37,7 @@ public sealed class PlanSessionNavigationRouteTaskTests
     [Fact]
     public async Task ExecuteAsync_PublishesWaitingStateWhenPositionIsUnavailable()
     {
-        var telemetry = new CharacterTrainingTelemetryStateStore();
+        var telemetry = new CharacterWorldPositionStateStore();
         var session = Guid.NewGuid();
         var planning = new SessionNavigationRoutePlanningService(telemetry);
         var store = new NavigationPlanStateStore();
@@ -62,7 +62,7 @@ public sealed class PlanSessionNavigationRouteTaskTests
         var graph = new NavigationGraph([new NavigationNode("A", 0, 0)], []);
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new PlanSessionNavigationRouteTask("route",
-                new SessionNavigationRoutePlanningService(new CharacterTrainingTelemetryStateStore()),
+                new SessionNavigationRoutePlanningService(new CharacterWorldPositionStateStore()),
                 graph, "A", double.NaN, new NavigationPlanStateStore()));
     }
 }
