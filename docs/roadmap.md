@@ -102,6 +102,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Integrate route planning into the cancellable task framework with per-session plan snapshots, progress reporting, cancellation checks, and process-exit cleanup.
 - [x] Define and test a bounded, strict, versioned xBot JSON interchange format for importing navigation graphs; this is not a native Silkroad client map parser.
 - [x] Add read-only Infrastructure file import for user-selected graph JSON, with pre-parse file-size checks and source-file preservation.
+- [x] Add a WPF Navigation page for graph import, verified session selection, destination selection, and route preview; planning does not issue movement commands.
 - [x] Add deterministic nearest-node resolution with an explicit caller-supplied snap-distance limit and reject out-of-range coordinates.
 - [x] Add session-aware route planning from the latest optional character telemetry snapshot, with explicit waiting/out-of-range/invalid/unreachable outcomes; no movement commands are issued.
 - [ ] Establish verified client navigation data formats and parsers from representative client assets; the generic xBot JSON import does not satisfy this requirement.
