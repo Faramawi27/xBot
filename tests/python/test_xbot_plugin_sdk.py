@@ -197,5 +197,66 @@ class PythonWorkerSdkTests(unittest.TestCase):
             self.assertEqual(0, process.wait(timeout=5))
 
 
+    def test_plugin_can_publish_read_only_panel_without_game_session(self):
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / "panel-result.json"
+            script = (
+                "import json\n"
+                "from pathlib import Path\n"
+                "from xbot_plugin_sdk import run, publish_panel\n"
+                f"marker = Path({str(marker)!r})\n"
+                "def on_event(event):\n"
+                "    result = publish_panel('Plugin status', description='Worker ready', "
+                "items=[{'label': 'Mode', 'value': 'Monitoring'}], timeout=5)\n"
+                "    marker.write_text(json.dumps(result), encoding='utf-8')\n"
+                "run(on_event=on_event)\n"
+            )
+            process = self.start_worker(script)
+            ready = read_frame(process.stdout)
+            self.assertEqual("ready", ready["MessageType"])
+            process.stdin.write(encode_frame({
+                "ProtocolVersion": 1,
+                "MessageType": "event",
+                "MessageId": str(uuid.uuid4()),
+                "PluginId": "sample.test",
+                "Payload": {"eventName": "test.panel"},
+            }))
+            process.stdin.flush()
+
+            request_message = read_frame(process.stdout)
+            self.assertEqual("request", request_message["MessageType"])
+            self.assertEqual("ui.publish", request_message["Payload"]["capability"])
+            self.assertNotIn("sessionId", request_message["Payload"])
+            self.assertEqual("Plugin status", request_message["Payload"]["panel"]["title"])
+            process.stdin.write(encode_frame({
+                "ProtocolVersion": 1,
+                "MessageType": "response",
+                "MessageId": request_message["MessageId"],
+                "PluginId": "sample.test",
+                "Payload": {"ok": True, "result": {"title": "Plugin status", "itemCount": 1}},
+            }))
+            process.stdin.flush()
+
+            deadline = __import__("time").monotonic() + 5
+            observed_result = None
+            while __import__("time").monotonic() < deadline:
+                try:
+                    observed_result = json.loads(marker.read_text(encoding="utf-8"))
+                    break
+                except (FileNotFoundError, json.JSONDecodeError):
+                    __import__("time").sleep(0.01)
+            self.assertEqual({"title": "Plugin status", "itemCount": 1}, observed_result)
+
+            process.stdin.write(encode_frame({
+                "ProtocolVersion": 1,
+                "MessageType": "shutdown",
+                "MessageId": str(uuid.uuid4()),
+                "PluginId": "sample.test",
+                "Payload": {},
+            }))
+            process.stdin.flush()
+            self.assertEqual(0, process.wait(timeout=5)
+
+
 if __name__ == "__main__":
     unittest.main()
