@@ -47,6 +47,14 @@
                         <TextBlock Text="Expected tab-separated columns: Skill ID, Name, UI_IconFile (in that order)."
                                    Foreground="#888888" FontSize="11" Margin="0,4,12,0"
                                    TextWrapping="Wrap"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="ID column" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <TextBox x:Name="IdColumnTextBox" Text="0" Width="34" Margin="0,0,12,0"/>
+                            <TextBlock Text="Name" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <TextBox x:Name="NameColumnTextBox" Text="1" Width="34" Margin="0,0,12,0"/>
+                            <TextBlock Text="Icon" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <TextBox x:Name="IconColumnTextBox" Text="2" Width="34"/>
+                        </StackPanel>
                         <CheckBox x:Name="HasHeaderCheckBox" Content="First row contains column headers"
                                   IsChecked="True" Margin="0,7,0,0"/>
                     </StackPanel>
