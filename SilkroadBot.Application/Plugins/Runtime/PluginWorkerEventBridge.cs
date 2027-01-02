@@ -17,10 +17,13 @@ public sealed class PluginWorkerEventBridge
     public IDisposable Attach(IPluginWorkerSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        var subscriptions = new List<IDisposable>(2);
+        var subscriptions = new List<IDisposable>(5);
 
         TrySubscribe(PluginEventContract.CharacterSessionChanged);
         TrySubscribe(PluginEventContract.CharacterSkillsChanged);
+        TrySubscribe(PluginEventContract.InventoryChanged);
+        TrySubscribe(PluginEventContract.PartyChanged);
+        TrySubscribe(PluginEventContract.PetsChanged);
 
         return new SubscriptionSet(subscriptions);
 
