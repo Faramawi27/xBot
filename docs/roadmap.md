@@ -97,7 +97,8 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [ ] Add inventory mutation, party commands, and pet commands only after safe client-adapter command contracts and per-action permissions are designed.
 
 ## Phase 5 — Navigation and task framework
-- [ ] Establish verified navigation data formats and parsers.
+- [x] Add a bounded, validated in-memory navigation graph and least-cost route planner with directed-edge and disconnected-route tests.
+- [ ] Establish verified client navigation data formats and parsers from representative client assets; the in-memory graph is not a client-format parser.
 - [x] Implement per-session cancellable task orchestration, progress snapshots, one-active-task-per-session enforcement, safe failure codes, cancellation tests, and process-exit cancellation.
 - [x] Add sequential task plans with aggregate progress and fail-fast cancellation; automatic retries remain intentionally disabled until individual task idempotency is established.
 - [ ] Add safe task scheduling and recovery.
