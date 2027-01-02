@@ -15,6 +15,7 @@ using SilkroadBot.Domain.Connections.Adapters;
 using SilkroadBot.Infrastructure.Connections.Adapters;
 using SilkroadBot.Infrastructure.Data;
 using SilkroadBot.Infrastructure.Repositories;
+using SilkroadBot.Infrastructure.Plugins;
 
 namespace SilkroadBot.DependencyInjection;
 
@@ -34,7 +35,7 @@ public static class ServiceRegistration
             appDataPath,
             "silkroadbot.db");
 
-        services.AddDbContext<SilkroadBotDbContext>(options =>
+        services.AddDbContextFactory<SilkroadBotDbContext>(options =>
             options.UseSqlite($"Data Source={databasePath}"));
 
         // Repositories
@@ -62,6 +63,7 @@ public static class ServiceRegistration
         services.AddSingleton<CharacterSkillSessionManager>();
         services.AddSingleton<CharacterSessionLifecycleCoordinator>();
         services.AddSingleton<ClientSessionTelemetryManager>();
+        services.AddSingleton<IPluginPermissionGrantPersistence, SqlitePluginPermissionGrantPersistence>();
         services.AddSingleton<PluginPermissionGrantStore>();
         services.AddSingleton<PluginManifestDiscovery>();
         services.AddSingleton<PluginManagementService>();
