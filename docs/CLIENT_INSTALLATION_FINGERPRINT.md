@@ -2,6 +2,10 @@
 
 xBot now has a read-only installation inspector for a user-selected Silkroad executable.
 
+## Report format
+
+The JSON report includes `schemaVersion: 1` so future report formats can evolve without guessing. It also records `inspectedAtUtc`, the executable SHA-256, byte length, last-write UTC timestamp, optional Windows file/product version metadata, and the adjacent `Media.pk2` fingerprint when present.
+
 ## Collected evidence
 
 - SHA-256, byte length, and last-write UTC timestamp of the selected executable.
