@@ -15,6 +15,8 @@ public sealed class VerifiedClientProcessSessionRegistryTests
 
         var session = Assert.Single(result);
         Assert.Equal(101, session.Process.ProcessId);
+        Assert.Equal("DuckRoad", session.ServerName);
+        Assert.Equal("1.611", session.ClientVersion);
         Assert.NotEqual(Guid.Empty, session.SessionId);
     }
 
@@ -31,6 +33,8 @@ public sealed class VerifiedClientProcessSessionRegistryTests
 
         Assert.Equal(initial.SessionId, refreshed.SessionId);
         Assert.Equal("UPDATED", refreshed.Process.Sha256);
+        Assert.Equal("DuckRoad", refreshed.ServerName);
+        Assert.Equal("1.611", refreshed.ClientVersion);
     }
 
     [Fact]
@@ -48,6 +52,23 @@ public sealed class VerifiedClientProcessSessionRegistryTests
         ]));
 
         Assert.NotEqual(initial.SessionId, restarted.SessionId);
+    }
+
+    [Fact]
+    public void Refresh_RaisesChangeEventWhenServerOrClientMetadataChanges()
+    {
+        var registry = new VerifiedClientProcessSessionRegistry();
+        var changes = 0;
+        registry.SessionsChanged += _ => changes++;
+
+        registry.Refresh([Evaluation(GameClientSessionState.Verified, Client(101))]);
+        registry.Refresh([new GameClientSessionResult(
+            GameClientSessionState.Verified, Client(101), "verified", "OtherServer", "1.612")]);
+
+        var session = Assert.Single(registry.GetCurrent());
+        Assert.Equal("OtherServer", session.ServerName);
+        Assert.Equal("1.612", session.ClientVersion);
+        Assert.Equal(2, changes);
     }
 
     [Fact]
