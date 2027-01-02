@@ -1,5 +1,4 @@
 using SilkroadBot.Application.Navigation;
-using SilkroadBot.Application.Training;
 using SilkroadBot.Domain.Navigation;
 
 namespace SilkroadBot.UnitTests;
@@ -17,13 +16,13 @@ public sealed class SessionNavigationRoutePlanningServiceTests
             new NavigationEdge("B", "C", 10)
         ]);
 
-    private static CharacterTrainingTelemetrySnapshot Position(int x, int y) =>
-        new(new CharacterTelemetry(true, 20, x, y), DateTimeOffset.UtcNow);
+    private static CharacterWorldPositionSnapshot Position(double x, double y) =>
+        new(x, y, null, null, DateTimeOffset.UtcNow);
 
     [Fact]
     public void Plan_UsesOnlyRequestedSessionAndPlansFromItsNearestNode()
     {
-        var store = new CharacterTrainingTelemetryStateStore();
+        var store = new CharacterWorldPositionStateStore();
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
         store.Publish(first, Position(9, 1));
