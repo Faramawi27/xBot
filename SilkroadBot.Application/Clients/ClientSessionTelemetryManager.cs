@@ -50,9 +50,9 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         lock (gate) return statuses.GetValueOrDefault(sessionId);
     }
 
-    private void SetStatus(Guid sessionId, ClientTelemetryState state, string message)
+    private void SetStatus(Guid sessionId, ClientTelemetryState state, string message, string? errorCode = null)
     {
-        var status = new ClientSessionTelemetryStatus(sessionId, state, message, DateTimeOffset.UtcNow);
+        var status = new ClientSessionTelemetryStatus(sessionId, state, message, DateTimeOffset.UtcNow, errorCode);
         lock (gate) statuses[sessionId] = status;
         var handlers = StatusChanged;
         if (handlers is null) return;
@@ -142,8 +142,9 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                 }
                 catch (Exception exception)
                 {
+                    var diagnostic = DescribeStartupFailure(exception);
                     SetStatus(session.SessionId, ClientTelemetryState.Failed,
-                        $"Telemetry startup failed: {exception.Message}");
+                        diagnostic.Message, diagnostic.Code);
                     if (skillStarted) skillManager.Stop(session.SessionId);
                     characterBridge?.Dispose();
                     scope?.Dispose();
@@ -158,6 +159,16 @@ public sealed class ClientSessionTelemetryManager : IDisposable
             reconcileGate.Release();
         }
     }
+
+    private static (string Code, string Message) DescribeStartupFailure(Exception exception) => exception switch
+    {
+        TimeoutException => ("ADAPTER_TIMEOUT", "Adapter startup timed out."),
+        UnauthorizedAccessException => ("ACCESS_DENIED", "Adapter could not access a required resource."),
+        NotSupportedException => ("NOT_SUPPORTED", "Adapter does not support the requested startup operation."),
+        InvalidOperationException => ("INVALID_STATE", "Adapter reported an invalid startup state."),
+        OperationCanceledException => ("STARTUP_CANCELLED", "Adapter startup was cancelled."),
+        _ => ("ADAPTER_START_FAILED", "Adapter failed to start; raw exception details were withheld.")
+    };
 
     private static bool SameCompatibility(ClientSessionTelemetryContext existing, VerifiedClientProcessSession next) =>
         string.Equals(existing.ClientVersion, next.ClientVersion, StringComparison.OrdinalIgnoreCase) &&
