@@ -30,7 +30,7 @@ Example:
 
 ## Read-only file import
 
-The Infrastructure layer exposes `NavigationGraphFileReader` for a user-selected JSON file. It opens the file read-only with shared read access, checks the 10 MiB size limit before parsing, and delegates schema validation to the domain reader. It never modifies the source file or scans the client installation. The current WPF interface does not yet expose a dedicated graph-import screen.
+The Infrastructure layer exposes `NavigationGraphFileReader` for a user-selected JSON file. It opens the file read-only with shared read access, checks the 10 MiB size limit before parsing, and delegates schema validation to the domain reader. It never modifies the source file or scans the client installation. The WPF Navigation page now exposes this reader through a user-selected JSON file dialog, lists imported destination nodes, and displays the graph counts.
 
 ## Position-to-node resolution
 
