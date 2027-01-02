@@ -53,7 +53,7 @@ class XBotApiTests(unittest.TestCase):
 
     def test_session_context_is_thread_local_and_validated(self):
         xbot.set_session_id("a13c5b0e-7c2f-4d80-9c2e-0e7b6a8f9123")
-        self.assertIsNone(__import__("threading").Thread(target=lambda: self.assertIsNone(xbot.get_session_id())).start())
+        import threading\n        observed = []\n        worker = threading.Thread(target=lambda: observed.append(xbot.get_session_id()))\n        worker.start()\n        worker.join(timeout=2)\n        self.assertEqual([None], observed)
         self.assertEqual("a13c5b0e-7c2f-4d80-9c2e-0e7b6a8f9123", xbot.get_session_id())
         with self.assertRaises(ValueError):
             xbot.set_session_id("not-a-guid")
