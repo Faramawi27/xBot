@@ -129,11 +129,10 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
         }
     }
 
-    private sealed class ProcessPluginWorkerSession(
-        string pluginId,
-        Process process,
-        TimeSpan shutdownTimeout) : IPluginWorkerSession
+    private sealed class ProcessPluginWorkerSession : IPluginWorkerSession
     {
+        private readonly Process process;
+        private readonly TimeSpan shutdownTimeout;
         private int _disposed;
         private readonly SemaphoreSlim _writeLock = new(1, 1);
         private Func<PluginIpcEnvelope, CancellationToken, ValueTask<PluginIpcEnvelope>>? _requestHandler;
