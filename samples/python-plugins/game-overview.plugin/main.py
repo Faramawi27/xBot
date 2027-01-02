@@ -20,8 +20,20 @@ def _read_status(reader):
 
 
 def refresh(session_id=None):
-    if session_id:
-        xbot.set_session_id(session_id)
+    if not session_id:
+        publish_panel(
+            "xBot Game Overview",
+            description="في انتظار جلسة عميل موثّقة من Adapter متوافق.",
+            items=[
+                {"label": "Inventory", "value": "لا توجد جلسة موثّقة"},
+                {"label": "Party", "value": "لا توجد جلسة موثّقة"},
+                {"label": "Pets", "value": "لا توجد جلسة موثّقة"},
+            ],
+            actions=[{"id": "refresh", "label": "Refresh"}],
+        )
+        return
+
+    xbot.set_session_id(session_id)
 
     inventory, inventory_error = _read_status(xbot.inventory.get_snapshot)
     party, party_error = _read_status(xbot.party.get_members)
