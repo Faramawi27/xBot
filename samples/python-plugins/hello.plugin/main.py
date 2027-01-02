@@ -2,15 +2,27 @@ from xbot_plugin_sdk import log, publish_panel, run
 
 
 def on_event(event: dict) -> None:
-    # Diagnostics go to stderr through log(); stdout is reserved for IPC frames.
-    log("Hello Worker received event:", event.get("eventName", "unknown"))
+    event_name = event.get("eventName", "unknown")
+    if event_name == "plugin.ui.action":
+        action_id = event.get("actionId", "")
+        log("Hello Worker UI action:", action_id)
+        publish_panel(
+            "Hello Worker",
+            description="The host delivered your button action to this Python worker.",
+            items=[{"label": "Last action", "value": action_id}],
+            actions=[{"id": "refresh", "label": "Refresh panel"}],
+        )
+        return
+
+    log("Hello Worker received event:", event_name)
     publish_panel(
         "Hello Worker",
         description="This panel is rendered by xBot from a bounded JSON definition.",
         items=[
-            {"label": "Last event", "value": event.get("eventName", "unknown")},
+            {"label": "Last event", "value": event_name},
             {"label": "Worker", "value": "Ready"},
         ],
+        actions=[{"id": "refresh", "label": "Refresh panel"}],
     )
 
 
