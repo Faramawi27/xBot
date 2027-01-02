@@ -64,6 +64,27 @@ def get_skills() -> list[dict[str, Any]] | None:
     return skills if isinstance(skills, list) else None
 
 
+def get_inventory() -> dict[str, Any] | None:
+    """Return the current inventory snapshot when telemetry is available and approved."""
+    result = _read("inventory.get_current")
+    return result if isinstance(result, dict) else None
+
+
+def get_party() -> list[dict[str, Any]] | None:
+    """Return current party members when telemetry is available and approved."""
+    result = _read("party.get_current")
+    if not isinstance(result, dict):
+        return None
+    members = result.get("members")
+    return members if isinstance(members, list) else None
+
+
+def get_pets() -> dict[str, Any] | None:
+    """Return currently observed pet states when telemetry is available and approved."""
+    result = _read("pets.get_current")
+    return result if isinstance(result, dict) else None
+
+
 def _unsupported(name: str) -> None:
     raise CompatibilityError(
         f"phBot API '{name}' is not implemented by xBot compatibility API 1.0. "
@@ -81,14 +102,6 @@ def move_to(*args: Any, **kwargs: Any) -> None:
 
 def use_skill(*args: Any, **kwargs: Any) -> None:
     _unsupported("use_skill")
-
-
-def get_inventory(*args: Any, **kwargs: Any) -> None:
-    _unsupported("get_inventory")
-
-
-def get_party(*args: Any, **kwargs: Any) -> None:
-    _unsupported("get_party")
 
 
 def get_position(*args: Any, **kwargs: Any) -> None:
