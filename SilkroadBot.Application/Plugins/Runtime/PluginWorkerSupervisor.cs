@@ -10,6 +10,7 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
     private readonly PluginWorkerLaunchOptions _options;
     private readonly PluginWorkerEventBridge? _eventBridge;
     private readonly PluginCapabilityBroker? _capabilityBroker;
+    private readonly PluginUiPanelStore? _uiPanels;
     private readonly Dictionary<string, IDisposable> _eventSubscriptions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IPluginWorkerSession> _sessions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, PluginWorkerStatus> _statuses = new(StringComparer.Ordinal);
@@ -19,12 +20,14 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
         IPluginWorkerLauncher launcher,
         PluginWorkerLaunchOptions? options = null,
         PluginWorkerEventBridge? eventBridge = null,
-        PluginCapabilityBroker? capabilityBroker = null)
+        PluginCapabilityBroker? capabilityBroker = null,
+        PluginUiPanelStore? uiPanels = null)
     {
         _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
         _options = options ?? new PluginWorkerLaunchOptions();
         _eventBridge = eventBridge;
         _capabilityBroker = capabilityBroker;
+        _uiPanels = uiPanels;
         if (_options.GracefulShutdownTimeout <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(options), "Shutdown timeout must be positive.");
     }
@@ -63,6 +66,7 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
 
         try
         {
+            _uiPanels?.Clear(pluginId);
             var session = await _launcher.LaunchAsync(plugin, cancellationToken).ConfigureAwait(false);
             lock (_sync)
             {
@@ -144,7 +148,10 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
             }
 
             if (ownsDisposal)
+            {
+                _uiPanels?.Clear(pluginId);
                 await session.DisposeAsync().ConfigureAwait(false);
+            }
         }
     }
 
@@ -167,7 +174,10 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
                 }
             }
             if (ownsDisposal)
+            {
+                _uiPanels?.Clear(session.PluginId);
                 await session.DisposeAsync().ConfigureAwait(false);
+            }
         }
         catch
         {
@@ -184,7 +194,10 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
                 }
             }
             if (ownsDisposal)
+            {
+                _uiPanels?.Clear(session.PluginId);
                 await session.DisposeAsync().ConfigureAwait(false);
+            }
         }
     }
 
