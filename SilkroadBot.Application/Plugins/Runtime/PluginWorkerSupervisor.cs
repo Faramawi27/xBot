@@ -9,6 +9,7 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
     private readonly IPluginWorkerLauncher _launcher;
     private readonly PluginWorkerLaunchOptions _options;
     private readonly PluginWorkerEventBridge? _eventBridge;
+    private readonly PluginCapabilityBroker? _capabilityBroker;
     private readonly Dictionary<string, IDisposable> _eventSubscriptions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IPluginWorkerSession> _sessions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, PluginWorkerStatus> _statuses = new(StringComparer.Ordinal);
@@ -17,11 +18,13 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
     public PluginWorkerSupervisor(
         IPluginWorkerLauncher launcher,
         PluginWorkerLaunchOptions? options = null,
-        PluginWorkerEventBridge? eventBridge = null)
+        PluginWorkerEventBridge? eventBridge = null,
+        PluginCapabilityBroker? capabilityBroker = null)
     {
         _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
         _options = options ?? new PluginWorkerLaunchOptions();
         _eventBridge = eventBridge;
+        _capabilityBroker = capabilityBroker;
         if (_options.GracefulShutdownTimeout <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(options), "Shutdown timeout must be positive.");
     }
@@ -76,6 +79,8 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
                 }
 
                 _sessions.Add(pluginId, session);
+                if (_capabilityBroker is not null)
+                    session.SetRequestHandler((request, _) => ValueTask.FromResult(_capabilityBroker.Handle(pluginId, request)));
                 if (_eventBridge is not null)
                     _eventSubscriptions[pluginId] = _eventBridge.Attach(session);
                 var status = new PluginWorkerStatus(pluginId, PluginWorkerState.Ready, DateTimeOffset.UtcNow);
