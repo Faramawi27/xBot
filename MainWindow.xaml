@@ -104,6 +104,11 @@
                             Click="NavigationButton_Click"
                             Style="{StaticResource NavButton}"/>
 
+                    <Button Content="⌖   Navigation"
+                            Tag="Navigation"
+                            Click="NavigationButton_Click"
+                            Style="{StaticResource NavButton}"/>
+
                     <Button Content="⚔   Training"
                             Tag="Training"
                             Click="NavigationButton_Click"
@@ -428,6 +433,11 @@
                     Padding="25">
 
                 <Grid>
+
+                    <Button Content="⌖   Navigation"
+                            Tag="Navigation"
+                            Click="NavigationButton_Click"
+                            Style="{StaticResource NavButton}"/>
 
                     <skills:SkillsPage x:Name="SkillsPage" Visibility="Collapsed"/>
                     <plugins:PluginsPage x:Name="PluginsPage" Visibility="Collapsed"/>
