@@ -3,6 +3,7 @@ using SilkroadBot.Application.Skills;
 using SilkroadBot.Application.Inventory;
 using SilkroadBot.Application.Party;
 using SilkroadBot.Application.Pets;
+using SilkroadBot.Application.Plugins.Events;
 
 namespace SilkroadBot.Application.Clients;
 
@@ -19,6 +20,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
     private readonly InventoryStateStore inventoryStore;
     private readonly PartyStateStore partyStore;
     private readonly PetStateStore petStore;
+    private readonly PluginEventDispatcher? pluginEventDispatcher;
     private readonly SemaphoreSlim reconcileGate = new(1, 1);
     private readonly object gate = new();
     private readonly Dictionary<Guid, ActiveTelemetry> active = [];
@@ -32,7 +34,8 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         CharacterSkillSessionManager skillManager,
         InventoryStateStore? inventoryStore = null,
         PartyStateStore? partyStore = null,
-        PetStateStore? petStore = null)
+        PetStateStore? petStore = null,
+        PluginEventDispatcher? pluginEventDispatcher = null)
     {
         this.processRegistry = processRegistry ?? throw new ArgumentNullException(nameof(processRegistry));
         this.adapterRegistry = adapterRegistry ?? throw new ArgumentNullException(nameof(adapterRegistry));
@@ -41,6 +44,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         this.inventoryStore = inventoryStore ?? new InventoryStateStore();
         this.partyStore = partyStore ?? new PartyStateStore();
         this.petStore = petStore ?? new PetStateStore();
+        this.pluginEventDispatcher = pluginEventDispatcher;
         processRegistry.SessionsChanged += OnSessionsChanged;
         _ = ReconcileSafelyAsync();
     }
@@ -148,19 +152,19 @@ public sealed class ClientSessionTelemetryManager : IDisposable
 
                     if (scope.InventoryProvider is { } inventoryProvider)
                     {
-                        var bridge = new InventorySessionBridge(session.SessionId, inventoryProvider, inventoryStore);
+                        var bridge = new InventorySessionBridge(session.SessionId, inventoryProvider, inventoryStore, pluginEventDispatcher);
                         inventoryBridges.Add(bridge);
                         await bridge.StartAsync(cancellationToken).ConfigureAwait(false);
                     }
                     if (scope.PartyProvider is { } partyProvider)
                     {
-                        var bridge = new PartySessionBridge(session.SessionId, partyProvider, partyStore);
+                        var bridge = new PartySessionBridge(session.SessionId, partyProvider, partyStore, pluginEventDispatcher);
                         partyBridges.Add(bridge);
                         await bridge.StartAsync(cancellationToken).ConfigureAwait(false);
                     }
                     if (scope.PetProvider is { } petProvider)
                     {
-                        var bridge = new PetSessionBridge(session.SessionId, petProvider, petStore);
+                        var bridge = new PetSessionBridge(session.SessionId, petProvider, petStore, pluginEventDispatcher);
                         petBridges.Add(bridge);
                         await bridge.StartAsync(cancellationToken).ConfigureAwait(false);
                     }
