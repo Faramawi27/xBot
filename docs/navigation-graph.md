@@ -46,3 +46,8 @@ This resolver does not read live game coordinates itself. A verified client adap
 
 
 A synthetic UI-testing sample is available at `samples/navigation/example-navigation-graph.json`. Its node names, coordinates, and costs are invented test data and **must not** be treated as Silkroad world coordinates or used for live navigation. It exists only to verify file import, destination selection, and route display.
+
+
+## Synthetic UI smoke-test graph
+
+The repository includes `samples/navigation/synthetic-two-regions.json`. It is deliberately synthetic and exists only to test graph import, destination selection, region-aware snapping, and route display in the Navigation page. Its coordinates and node names are not Silkroad map data and must never be treated as real in-game locations. A position provider reporting `synthetic_town` will resolve only against town nodes; `synthetic_dungeon` resolves only against dungeon nodes.
