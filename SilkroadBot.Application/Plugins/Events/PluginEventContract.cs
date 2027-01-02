@@ -7,6 +7,9 @@ public static class PluginEventContract
 
     public const string CharacterSessionChanged = "character.session.changed";
     public const string CharacterSkillsChanged = "character.skills.changed";
+    public const string InventoryChanged = "character.inventory.changed";
+    public const string PartyChanged = "character.party.changed";
+    public const string PetsChanged = "character.pets.changed";
 
     public static bool IsSupportedVersion(int version) => version == CurrentVersion;
 }
