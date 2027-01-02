@@ -15,6 +15,7 @@ public sealed class PluginManifestDiscovery
 
         var plugins = new List<PluginDescriptor>();
         var issues = new List<PluginDiscoveryIssue>();
+        var seenIds = new HashSet<string>(StringComparer.Ordinal);
         var root = Path.GetFullPath(pluginsRoot);
 
         if (!Directory.Exists(root))
@@ -70,6 +71,12 @@ public sealed class PluginManifestDiscovery
                     if (!EntryPointExistsInsideDirectory(directory, manifest.EntryPoint))
                     {
                         issues.Add(new PluginDiscoveryIssue(directoryName, "Plugin entry point is missing or traverses a reparse point."));
+                        continue;
+                    }
+
+                    if (!seenIds.Add(manifest.Id))
+                    {
+                        issues.Add(new PluginDiscoveryIssue(directoryName, "Duplicate plugin ID; only the first discovered plugin is accepted."));
                         continue;
                     }
 
