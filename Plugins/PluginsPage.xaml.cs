@@ -20,9 +20,31 @@ public partial class PluginsPage : UserControl
     public void Initialize(PluginManagementService manager)
     {
         _manager = manager ?? throw new ArgumentNullException(nameof(manager));
+        _manager.WorkerStatusChanged += Manager_WorkerStatusChanged;
+        Unloaded += PluginsPage_Unloaded;
         PluginsFolderText.Text = manager.PluginsRoot;
         RefreshPlugins();
         IsEnabled = true;
+    }
+
+    private void PluginsPage_Unloaded(object sender, RoutedEventArgs e)
+    {
+        if (_manager is not null)
+            _manager.WorkerStatusChanged -= Manager_WorkerStatusChanged;
+        Unloaded -= PluginsPage_Unloaded;
+    }
+
+    private void Manager_WorkerStatusChanged(PluginWorkerStatus status)
+    {
+        _ = Dispatcher.BeginInvoke(() =>
+        {
+            if (_selectedPlugin?.Manifest.Id == status.PluginId)
+                ShowSelectedPlugin();
+            if (PluginsGrid.ItemsSource is IEnumerable<PluginRow> rows)
+                PluginsGrid.ItemsSource = rows.Select(row => row.Id == status.PluginId
+                    ? row with { State = status.State.ToString() }
+                    : row).ToArray();
+        });
     }
 
     private void RefreshPlugins()
