@@ -3,6 +3,9 @@ using SilkroadBot.Application.Connections;
 using SilkroadBot.Application.Plugins;
 using SilkroadBot.Application.Plugins.Runtime;
 using SilkroadBot.Application.Skills;
+using SilkroadBot.Application.Inventory;
+using SilkroadBot.Application.Party;
+using SilkroadBot.Application.Pets;
 
 namespace SilkroadBot.UnitTests;
 
@@ -110,16 +113,51 @@ public sealed class PluginCapabilityBrokerTests
         Assert.Equal("INVALID_REQUEST", response.Payload.GetProperty("error").GetProperty("code").GetString());
     }
 
+    [Fact]
+    public void Handle_InventoryPartyAndPetCapabilitiesRequireIndependentGrantsAndReturnSessionSnapshots()
+    {
+        var grants = new PluginPermissionGrantStore();
+        var inventory = new InventoryStateStore();
+        var party = new PartyStateStore();
+        var pets = new PetStateStore();
+        var sessionId = Guid.NewGuid();
+        inventory.Publish(sessionId, new InventorySnapshot("Tester", 20,
+            [new InventoryItem(13, 9001, "Potion", quantity: 5)], DateTimeOffset.UtcNow));
+        party.Publish(sessionId, new PartySnapshot("Tester",
+            [new PartyMember("Tester", 80, 1, true), new PartyMember("Friend", 79, 2)], DateTimeOffset.UtcNow));
+        pets.Publish(sessionId, new PetSnapshot("Tester",
+            [new PetState(7, "Pickup pet", PetKind.Pickup, true)], DateTimeOffset.UtcNow));
+        var broker = CreateBroker(grants, new CharacterSessionStateStore(), null, inventory, party, pets);
+
+        Assert.Equal("PERMISSION_DENIED", broker.Handle("sample.plugin", CreateRequest("inventory.get_current", sessionId)).Payload.GetProperty("error").GetProperty("code").GetString());
+        Assert.Equal("PERMISSION_DENIED", broker.Handle("sample.plugin", CreateRequest("party.get_current", sessionId)).Payload.GetProperty("error").GetProperty("code").GetString());
+        Assert.Equal("PERMISSION_DENIED", broker.Handle("sample.plugin", CreateRequest("pets.get_current", sessionId)).Payload.GetProperty("error").GetProperty("code").GetString());
+
+        grants.Grant("sample.plugin", PluginPermission.InventoryRead);
+        grants.Grant("sample.plugin", PluginPermission.PartyRead);
+        grants.Grant("sample.plugin", PluginPermission.PetsRead);
+        var inventoryResponse = broker.Handle("sample.plugin", CreateRequest("inventory.get_current", sessionId));
+        Assert.Equal(5, inventoryResponse.Payload.GetProperty("result").GetProperty("items")[0].GetProperty("quantity").GetInt32());
+        Assert.Equal(19, inventoryResponse.Payload.GetProperty("result").GetProperty("emptySlots").GetInt32());
+        var partyResponse = broker.Handle("sample.plugin", CreateRequest("party.get_current", sessionId));
+        Assert.Equal(2, partyResponse.Payload.GetProperty("result").GetProperty("members").GetArrayLength());
+        var petResponse = broker.Handle("sample.plugin", CreateRequest("pets.get_current", sessionId));
+        Assert.Equal("Pickup", petResponse.Payload.GetProperty("result").GetProperty("pets")[0].GetProperty("kind").GetString());
+    }
+
     private static PluginCapabilityBroker CreateBroker(
         PluginPermissionGrantStore grants,
         CharacterSessionStateStore characters,
-        PluginUiPanelStore? panels = null)
+        PluginUiPanelStore? panels = null,
+        InventoryStateStore? inventory = null,
+        PartyStateStore? party = null,
+        PetStateStore? pets = null)
     {
         var skillStore = new CharacterSkillStateStore();
         var catalogStore = new SkillReferenceCatalogStore();
         var presentation = new CharacterSkillPresentationService(
             skillStore, catalogStore, new CharacterSkillSnapshotEnricher());
-        return new PluginCapabilityBroker(grants, characters, presentation, panels);
+        return new PluginCapabilityBroker(grants, characters, presentation, panels, inventory, party, pets);
     }
 
 
