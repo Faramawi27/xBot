@@ -17,6 +17,9 @@ using SilkroadBot.Application.Training;
 using SilkroadBot.Application.Clients;
 using SilkroadBot.Application.Plugins;
 using SilkroadBot.Infrastructure.Connections;
+using SilkroadBot.Application.Navigation;
+using SilkroadBot.Domain.Navigation;
+using SilkroadBot.Infrastructure.Navigation;
 
 namespace SilkroadBot;
 
@@ -33,6 +36,10 @@ public partial class MainWindow : Window
     private readonly TrainingAreaService _trainingAreaService;
     private readonly PluginManagementService _pluginManagementService;
     private readonly ClientInstallationInspector _clientInstallationInspector;
+    private readonly NavigationGraphFileReader _navigationGraphFileReader;
+    private readonly SessionNavigationRoutePlanningService _sessionNavigationRoutePlanningService;
+    private readonly NavigationPlanStateStore _navigationPlanStateStore;
+    private NavigationGraph? _loadedNavigationGraph;
     private Guid? _editingTrainingAreaId;
     private readonly DispatcherTimer _sessionRefreshTimer;
 
@@ -53,7 +60,10 @@ public partial class MainWindow : Window
         ClientSessionTelemetryManager clientSessionTelemetryManager,
         TrainingAreaService trainingAreaService,
         PluginManagementService pluginManagementService,
-        ClientInstallationInspector clientInstallationInspector)
+        ClientInstallationInspector clientInstallationInspector,
+        NavigationGraphFileReader navigationGraphFileReader,
+        SessionNavigationRoutePlanningService sessionNavigationRoutePlanningService,
+        NavigationPlanStateStore navigationPlanStateStore)
     {
         InitializeComponent();
 
@@ -72,6 +82,9 @@ public partial class MainWindow : Window
         _trainingAreaService = trainingAreaService;
         _pluginManagementService = pluginManagementService;
         _clientInstallationInspector = clientInstallationInspector;
+        _navigationGraphFileReader = navigationGraphFileReader;
+        _sessionNavigationRoutePlanningService = sessionNavigationRoutePlanningService;
+        _navigationPlanStateStore = navigationPlanStateStore;
         PluginsPage.Initialize(_pluginManagementService);
 
         _sessionRefreshTimer = new DispatcherTimer
@@ -126,6 +139,7 @@ public partial class MainWindow : Window
             bool isConnectionPage = page == "Connection";
             bool isClientManagerPage = page == "Clients";
             bool isTrainingPage = page == "Training";
+            bool isNavigationPage = page == "Navigation";
             bool isProtectionPage = page == "Protection";
             bool isSkillsPage = page == "Skills";
             bool isPluginsPage = page == "Plugins";
@@ -146,6 +160,10 @@ public partial class MainWindow : Window
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
+            NavigationPage.Visibility = isNavigationPage
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
             ProtectionPage.Visibility = isProtectionPage
                 ? Visibility.Visible
                 : Visibility.Collapsed;
@@ -159,7 +177,7 @@ public partial class MainWindow : Window
                 : Visibility.Collapsed;
 
             PlaceholderPage.Visibility =
-                !isCharactersPage && !isConnectionPage && !isClientManagerPage && !isTrainingPage && !isProtectionPage && !isSkillsPage && !isPluginsPage
+                !isCharactersPage && !isConnectionPage && !isClientManagerPage && !isTrainingPage && !isNavigationPage && !isProtectionPage && !isSkillsPage && !isPluginsPage
                     ? Visibility.Visible
                     : Visibility.Collapsed;
 
@@ -181,6 +199,9 @@ public partial class MainWindow : Window
             if (isTrainingPage)
                 LoadTrainingSettings();
 
+            if (isNavigationPage)
+                RefreshNavigationSessions();
+
             if (isProtectionPage)
                 LoadProtectionSettings();
         }
@@ -195,6 +216,7 @@ public partial class MainWindow : Window
             "Connection" => "Manage your game servers.",
             "Clients" => "Manage saved Silkroad client installations and running instances.",
             "Training" => "Configure training areas and automation.",
+            "Navigation" => "Import a navigation graph and plan a route from verified client position data.",
             "Skills" => "Manage character skills and combat settings.",
             "Inventory" => "Manage inventory and item filters.",
             "Party" => "Manage party settings.",
@@ -1620,6 +1642,128 @@ public partial class MainWindow : Window
     }
 
     // ==========================================
+
+    // ==========================================
+    // NAVIGATION PLANNER
+    // ==========================================
+
+    private void RefreshNavigationSessionsButton_Click(object sender, RoutedEventArgs e) =>
+        RefreshNavigationSessions();
+
+    private void RefreshNavigationSessions()
+    {
+        var previous = NavigationSessionComboBox.SelectedValue as Guid?;
+        var sessions = _verifiedClientSessions.GetCurrent()
+            .Select(session => new NavigationSessionOption(
+                session.SessionId,
+                $"PID {session.Process.ProcessId} | {session.ClientVersion ?? "Unknown"} | {session.ServerName ?? "Unassigned"}"))
+            .ToList();
+        NavigationSessionComboBox.ItemsSource = sessions;
+        if (previous.HasValue && sessions.Any(x => x.SessionId == previous.Value))
+            NavigationSessionComboBox.SelectedValue = previous.Value;
+        else if (sessions.Count > 0)
+            NavigationSessionComboBox.SelectedIndex = 0;
+
+        NavigationStatusText.Text = sessions.Count == 0
+            ? "No verified client process session is currently available. Open the Clients page and refresh client detection."
+            : $"{sessions.Count} verified client session(s) available. Verified process does not necessarily mean the character is logged in.";
+    }
+
+    private void LoadNavigationGraphButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Select xBot Navigation Graph",
+            Filter = "xBot navigation graph (*.json)|*.json|JSON files (*.json)|*.json",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            var graph = _navigationGraphFileReader.Read(dialog.FileName);
+            _loadedNavigationGraph = graph;
+            NavigationDestinationComboBox.ItemsSource = graph.Nodes
+                .Select(node => new NavigationNodeOption(
+                    node.Id,
+                    $"{node.Id}  ({node.X}, {node.Y})" +
+                    (string.IsNullOrWhiteSpace(node.Region) ? string.Empty : $" | {node.Region}")))
+                .ToList();
+            if (graph.Nodes.Count > 0)
+                NavigationDestinationComboBox.SelectedIndex = 0;
+
+            NavigationStatusText.Text =
+                $"Loaded {graph.Nodes.Count:N0} nodes and {graph.Edges.Count:N0} edges from {Path.GetFileName(dialog.FileName)}. " +
+                "This is an xBot graph file, not an automatically extracted Silkroad map.";
+            NavigationRouteTextBox.Text = "Graph loaded. Select a verified client session and destination, then click PLAN ROUTE.";
+            AddLog($"Loaded navigation graph: {Path.GetFileName(dialog.FileName)}");
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException or ArgumentException)
+        {
+            _loadedNavigationGraph = null;
+            NavigationDestinationComboBox.ItemsSource = null;
+            NavigationStatusText.Text = "Could not load navigation graph: " + exception.Message;
+            NavigationRouteTextBox.Text = "No route planned.";
+        }
+    }
+
+    private void PlanNavigationRouteButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loadedNavigationGraph is null)
+        {
+            NavigationStatusText.Text = "Load a valid xBot navigation graph first.";
+            return;
+        }
+
+        if (NavigationSessionComboBox.SelectedValue is not Guid sessionId || sessionId == Guid.Empty)
+        {
+            NavigationStatusText.Text = "Select a verified client process session first.";
+            return;
+        }
+
+        if (NavigationDestinationComboBox.SelectedValue is not string destinationId ||
+            string.IsNullOrWhiteSpace(destinationId))
+        {
+            NavigationStatusText.Text = "Select a destination node from the imported graph.";
+            return;
+        }
+
+        if (!double.TryParse(NavigationSnapDistanceTextBox.Text, out var maximumSnapDistance) ||
+            !double.IsFinite(maximumSnapDistance) || maximumSnapDistance < 0)
+        {
+            NavigationStatusText.Text = "Maximum snap distance must be a finite non-negative number.";
+            return;
+        }
+
+        var result = _sessionNavigationRoutePlanningService.Plan(
+            sessionId, _loadedNavigationGraph, destinationId, maximumSnapDistance);
+        var route = result.Route;
+        var routeStatus = route?.Status ??
+            (result.Status == SessionNavigationPlanStatus.Unreachable
+                ? NavigationRouteStatus.Unreachable
+                : NavigationRouteStatus.InvalidRequest);
+        _navigationPlanStateStore.Publish(new NavigationPlanSnapshot(
+            sessionId, "ui-navigation-plan", routeStatus,
+            route?.NodeIds ?? Array.Empty<string>(), route?.TotalCost ?? 0,
+            result.Message, DateTimeOffset.UtcNow));
+
+        NavigationStatusText.Text = result.Message;
+        NavigationRouteTextBox.Text = result.IsFound && route is not null
+            ? $"Start node: {result.StartNodeId}{Environment.NewLine}" +
+              $"Destination: {result.DestinationNodeId}{Environment.NewLine}" +
+              $"Total graph cost: {route.TotalCost:G}{Environment.NewLine}{Environment.NewLine}" +
+              string.Join(Environment.NewLine, route.NodeIds.Select((node, index) => $"{index + 1}. {node}")) +
+              $"{Environment.NewLine}{Environment.NewLine}Planning only. No movement command was sent."
+            : $"Planning status: {result.Status}{Environment.NewLine}{result.Message}";
+
+        AddLog($"Navigation planning result: {result.Status}");
+    }
+
+    private sealed record NavigationSessionOption(Guid SessionId, string Label);
+    private sealed record NavigationNodeOption(string NodeId, string Label);
+
     // BOT CONTROL
     // ==========================================
 
