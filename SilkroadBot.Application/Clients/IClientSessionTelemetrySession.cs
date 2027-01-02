@@ -13,7 +13,7 @@ public interface IClientSessionTelemetrySession : IDisposable
 {
     ICharacterSessionProvider? CharacterSessionProvider { get; }
     ICharacterSkillProvider? CharacterSkillProvider { get; }
-    ICharacterInventoryProvider? InventoryProvider { get; }
-    ICharacterPartyProvider? PartyProvider { get; }
-    ICharacterPetProvider? PetProvider { get; }
+    ICharacterInventoryProvider? InventoryProvider => null;
+    ICharacterPartyProvider? PartyProvider => null;
+    ICharacterPetProvider? PetProvider => null;
 }
