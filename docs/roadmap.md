@@ -34,7 +34,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Define an isolated per-process telemetry factory/session contract and resolve it only from adapters that explicitly implement the capability.
 - [x] Automatically create isolated telemetry scopes for verified sessions when an adapter explicitly provides a factory; start optional character/skill bridges and dispose scopes on process exit or compatibility changes, with partial-startup cleanup.
 - [x] Expose per-process telemetry lifecycle states (unsupported, starting, active, failed, stopped), isolate diagnostics subscriber failures, and provide safe structured error codes without exposing raw exception messages.
-- [ ] Implement and verify client-specific telemetry readers; version registration alone is not telemetry support.
+- [x] Define optional inventory, party, and pet telemetry provider contracts and per-session snapshot bridges with initial reads, change notifications, stale-update protection, and disposal cleanup.\n- [ ] Implement and verify client-specific telemetry readers; version registration alone is not telemetry support.
 - [ ] Connect a verified client telemetry provider. The current Silkroad 1.611 adapter does not implement login or selected-character telemetry; the new provider contract is not a live integration.
 - [x] Add a session registry for verified client processes and feed it from periodic connection-page refreshes.
 
@@ -86,7 +86,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Add immutable per-session Inventory, Party, and Pets snapshot contracts and thread-safe state stores; reject stale snapshots and clear state when verified client sessions end.
 - [x] Expose permission-checked read-only `inventory.get_current`, `party.get_current`, and `pets.get_current` host capabilities, with independent `inventory.read`, `party.read`, and `pets.read` grants.
 - [x] Add phBot-style Python `get_inventory()`, `get_party()`, and `get_pets()` reads; return unavailable when the client adapter has not supplied real telemetry.
-- [ ] Implement and verify client-adapter providers and change events for Inventory, Party, and Pets. Current Silkroad 1.611 adapter does not publish these snapshots.
+- [x] Integrate optional Inventory, Party, and Pets provider bridges into the per-process telemetry lifecycle; partial startup failures clean up all started bridges.\n- [ ] Implement and verify concrete client-adapter providers and change events for Inventory, Party, and Pets. Current Silkroad 1.611 adapter does not publish these snapshots.
 - [ ] Add inventory mutation, party commands, and pet commands only after safe client-adapter command contracts and per-action permissions are designed.
 
 ## Phase 5 — Navigation and task framework
