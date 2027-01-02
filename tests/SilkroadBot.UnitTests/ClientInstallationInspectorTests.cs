@@ -21,6 +21,8 @@ public sealed class ClientInstallationInspectorTests
 
             var result = await new ClientInstallationInspector().InspectAsync(executablePath);
 
+            Assert.Equal(1, result.SchemaVersion);
+            Assert.NotEqual(default, result.InspectedAtUtc);
             Assert.Equal(Convert.ToHexString(SHA256.HashData(executableBytes)), result.ExecutableSha256);
             Assert.Equal((long)executableBytes.Length, result.ExecutableLength);
             Assert.NotNull(result.MediaArchive);
