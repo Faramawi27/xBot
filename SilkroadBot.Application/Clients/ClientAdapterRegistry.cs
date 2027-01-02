@@ -26,6 +26,13 @@ public sealed class ClientAdapterRegistry
 
     public IReadOnlyList<IClientAdapter> GetAll() => adapters;
 
+    /// <summary>
+    /// Resolves learned-skill telemetry only when the selected client adapter
+    /// explicitly implements that capability.
+    /// </summary>
+    public IClientSkillAdapter? FindSkillAdapter(string clientVersion) =>
+        Find(clientVersion) as IClientSkillAdapter;
+
     public IClientAdapter? Find(string clientVersion)
     {
         if (string.IsNullOrWhiteSpace(clientVersion))
