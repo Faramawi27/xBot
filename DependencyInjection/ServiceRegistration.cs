@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SilkroadBot.Application.Abstractions.Repositories;
 using SilkroadBot.Application.Connections;
+using SilkroadBot.Application.Clients;
 using SilkroadBot.Application.Services;
 using SilkroadBot.Application.Skills;
 using SilkroadBot.Application.Training;
@@ -54,6 +55,8 @@ public static class ServiceRegistration
         // Server Adapters
         services.AddSingleton<IServerAdapter, DuckRoadAdapter>();
         services.AddSingleton<ServerAdapterRegistry>();
+        services.AddSingleton<IClientAdapter, SilkroadClient1611Adapter>();
+        services.AddSingleton<ClientAdapterRegistry>();
 
         return services;
     }
