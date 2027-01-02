@@ -64,6 +64,7 @@ public static class ServiceRegistration
         services.AddSingleton<ClientSessionTelemetryManager>();
         services.AddSingleton<PluginPermissionGrantStore>();
         services.AddSingleton<PluginEventDispatcher>();
+        services.AddSingleton<PluginWorkerEventBridge>();
         services.AddSingleton<PluginWorkerLaunchOptions>();
         services.AddSingleton<IPluginWorkerLauncher, ProcessPluginWorkerLauncher>();
         services.AddSingleton<PluginWorkerSupervisor>();
