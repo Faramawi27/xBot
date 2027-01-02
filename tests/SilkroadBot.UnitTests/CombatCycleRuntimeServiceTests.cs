@@ -86,6 +86,23 @@ public sealed class CombatCycleRuntimeServiceTests
         Assert.Equal(CombatCycleStatus.WaitingForTelemetry, result.Status);
     }
 
+    [Fact]
+    public void ClearSession_ResetsLocalPacingAfterSessionEnds()
+    {
+        var (runtime, characters, monsters, skills) = Create();
+        var session = Guid.NewGuid();
+        PublishTelemetry(session, characters, monsters, skills, [new CharacterSkill(10, 1)]);
+        var now = DateTimeOffset.Parse("2027-01-02T12:00:00Z");
+        var configuration = new[] { new AttackSkillConfiguration(10, "Skill", AttackMonsterType.Normal, 0) };
+        runtime.MarkActionIssued(session, 10, now);
+
+        runtime.ClearSession(session);
+
+        var result = runtime.Evaluate(session, new AttackSettings(30), AttackMonsterType.Normal,
+            configuration, SkillFallbackMode.GeneralOnly, TimeSpan.FromSeconds(5), now.AddSeconds(1));
+        Assert.Equal(CombatCycleStatus.SkillReady, result.Status);
+    }
+
     private static (CombatCycleRuntimeService Runtime, CharacterTrainingTelemetryStateStore Characters,
         MonsterTelemetryStateStore Monsters, CharacterSkillStateStore Skills) Create()
     {
