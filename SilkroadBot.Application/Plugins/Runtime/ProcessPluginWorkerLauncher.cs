@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using SilkroadBot.Application.Plugins;
+using SilkroadBot.Application.Plugins.Events;
 
 namespace SilkroadBot.Application.Plugins.Runtime;
 
@@ -103,6 +104,7 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
             finally
             {
                 process.Dispose();
+            _writeLock.Dispose();
             }
             throw;
         }
@@ -134,6 +136,7 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
         TimeSpan shutdownTimeout) : IPluginWorkerSession
     {
         private int _disposed;
+        private readonly SemaphoreSlim _writeLock = new(1, 1);
 
         public string PluginId { get; } = pluginId;
         public bool HasExited
@@ -147,6 +150,49 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
 
         public Task WaitForExitAsync(CancellationToken cancellationToken = default) =>
             process.WaitForExitAsync(cancellationToken);
+
+        public async ValueTask SendEventAsync(
+            PluginEvent pluginEvent,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(pluginEvent);
+            if (pluginEvent is not (CharacterSessionChangedEvent or CharacterSkillsChangedEvent))
+                throw new NotSupportedException("The plugin event is not supported by the worker IPC contract.");
+
+            var payload = System.Text.Json.JsonSerializer.SerializeToElement(new
+            {
+                eventId = pluginEvent.EventId,
+                eventName = pluginEvent.EventName,
+                contractVersion = pluginEvent.ContractVersion,
+                sessionId = pluginEvent.SessionId,
+                occurredAt = pluginEvent.OccurredAt,
+                data = System.Text.Json.JsonSerializer.SerializeToElement(pluginEvent, pluginEvent.GetType())
+            });
+            var envelope = new PluginIpcEnvelope(
+                PluginIpcEnvelopeCodec.CurrentProtocolVersion,
+                PluginIpcMessageType.Event,
+                Guid.NewGuid(),
+                PluginId,
+                payload);
+
+            if (!PluginIpcEnvelopeCodec.TryEncode(envelope, out var bytes, out _))
+                throw new InvalidOperationException("Could not encode plugin event message.");
+
+            await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                if (HasExited)
+                    throw new InvalidOperationException("The plugin worker has exited.");
+                await PluginIpcFrameTransport.WriteFrameAsync(
+                    process.StandardInput.BaseStream,
+                    bytes,
+                    cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                _writeLock.Release();
+            }
+        }
 
         public async ValueTask SendShutdownAsync(CancellationToken cancellationToken = default)
         {
@@ -164,10 +210,18 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
             if (!PluginIpcEnvelopeCodec.TryEncode(envelope, out var bytes, out _))
                 throw new InvalidOperationException("Could not encode worker shutdown message.");
 
-            await PluginIpcFrameTransport.WriteFrameAsync(
-                process.StandardInput.BaseStream,
-                bytes,
-                cancellationToken).ConfigureAwait(false);
+            await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await PluginIpcFrameTransport.WriteFrameAsync(
+                    process.StandardInput.BaseStream,
+                    bytes,
+                    cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                _writeLock.Release();
+            }
         }
 
         public void Kill()
