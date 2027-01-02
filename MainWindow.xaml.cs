@@ -26,7 +26,6 @@ public partial class MainWindow : Window
     private readonly ClientManagerService _clientManagerService;
     private readonly GameClientSessionService _gameClientSessionService;
     private readonly VerifiedClientProcessSessionRegistry _verifiedClientSessions;
-    private readonly CharacterSessionLifecycleCoordinator _characterSessionLifecycleCoordinator;
     private readonly TrainingAreaService _trainingAreaService;
     private Guid? _editingTrainingAreaId;
     private readonly DispatcherTimer _sessionRefreshTimer;
@@ -56,7 +55,7 @@ public partial class MainWindow : Window
         _clientManagerService = clientManagerService;
         _gameClientSessionService = gameClientSessionService;
         _verifiedClientSessions = verifiedClientSessions;
-        _characterSessionLifecycleCoordinator = characterSessionLifecycleCoordinator;
+        _ = characterSessionLifecycleCoordinator; // Keep the process-session lifecycle coordinator active for the window lifetime.
         _trainingAreaService = trainingAreaService;
 
         _sessionRefreshTimer = new DispatcherTimer
