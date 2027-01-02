@@ -239,7 +239,7 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
         public List<IBotEngineModule> Initialized { get; } = [];
         public List<IBotEngineModule> Started { get; } = [];
         public List<string> OptionalModuleFailures { get; } = [];
-        public BotEngineSnapshot Snapshot { get; set; } =
+        public BotEngineSnapshot Snapshot =
             new(options.SessionId, BotEngineState.Stopped, DateTimeOffset.UtcNow);
     }
 }
