@@ -92,6 +92,38 @@ public partial class PluginsPage : UserControl
         }
     }
 
+
+        foreach (var action in panel.Actions)
+        {
+            var button = new Button
+            {
+                Content = action.Label,
+                Tag = new PluginUiActionTag(panel.PluginId, action.Id),
+                MinWidth = 90,
+                Height = 32,
+                Margin = new Thickness(0, 8, 8, 0),
+                HorizontalAlignment = HorizontalAlignment.Left
+            };
+            button.Click += PluginUiAction_Click;
+            PluginUiPanelHost.Children.Add(button);
+        }
+    }
+
+    private async void PluginUiAction_Click(object sender, RoutedEventArgs e)
+    {
+        if (_manager is null || sender is not Button { Tag: PluginUiActionTag action })
+            return;
+        try
+        {
+            await _manager.InvokeUiActionAsync(action.PluginId, action.ActionId);
+            PluginStatusText.Text = $"Sent plugin action: {action.ActionId}";
+        }
+        catch (Exception exception)
+        {
+            PluginStatusText.Text = "Plugin action failed: " + exception.Message;
+        }
+    }
+
     private void RefreshPlugins()
     {
         if (_manager is null)
@@ -254,4 +286,5 @@ public partial class PluginsPage : UserControl
     };
 
     private sealed record PluginRow(string Id, string Name, string Version, string State);
+    private sealed record PluginUiActionTag(string PluginId, string ActionId);
 }
