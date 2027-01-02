@@ -57,6 +57,36 @@ class PhBotCompatibilityTests(unittest.TestCase):
             self.assertEqual(pets, phbot.get_pets())
         self.assertEqual(["inventory.get_current", "party.get_current", "pets.get_current"], [call.args[0] for call in request.call_args_list])
 
+    def test_inventory_helpers_find_items_and_empty_slots(self):
+        inventory = {"emptySlots": 12, "items": [
+            {"name": "Wolf Summon", "serverName": "ITEM_ETC_PET_WOLF", "slot": 7},
+            {"name": "Potion", "serverName": "ITEM_ETC_POTION", "slot": 8},
+        ]}
+        with patch.object(phbot, "get_inventory", return_value=inventory):
+            self.assertEqual(12, phbot.get_empty_inventory_slots())
+            self.assertEqual(7, phbot.find_item("item_etc_pet_wolf")["slot"])
+            self.assertEqual(2, len(phbot.get_inventory_items()))
+
+    def test_party_helpers_find_leader_and_member(self):
+        members = [
+            {"name": "Leader", "isLeader": True},
+            {"name": "Friend", "isLeader": False},
+        ]
+        with patch.object(phbot, "get_party_members", return_value=members):
+            self.assertEqual("Leader", phbot.get_party_leader()["name"])
+            self.assertEqual("Friend", phbot.find_party_member("friend")["name"])
+
+    def test_pet_helpers_filter_summoned_and_find_mount(self):
+        pets = {"pets": [
+            {"name": "Stored wolf", "kind": "Fellow", "isSummoned": False},
+            {"name": "Horse", "kind": "Mount", "isSummoned": True},
+            {"name": "Grab pet", "kind": "Pickup", "isSummoned": True},
+        ]}
+        with patch.object(phbot, "get_pets", return_value=pets):
+            self.assertEqual(2, len(phbot.get_summoned_pets()))
+            self.assertEqual("Horse", phbot.get_mount()["name"])
+            self.assertEqual("Grab pet", phbot.get_pet_by_type("pickup")["name"])
+
     def test_run_plugin_maps_joined_and_left_game_hooks_and_raw_event(self):
         calls = []
         plugin = SimpleNamespace(
