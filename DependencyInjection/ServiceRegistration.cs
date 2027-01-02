@@ -24,6 +24,7 @@ using SilkroadBot.Infrastructure.Connections.Adapters;
 using SilkroadBot.Infrastructure.Data;
 using SilkroadBot.Infrastructure.Repositories;
 using SilkroadBot.Infrastructure.Plugins;
+using SilkroadBot.Infrastructure.Navigation;
 
 namespace SilkroadBot.DependencyInjection;
 
@@ -101,6 +102,7 @@ public static class ServiceRegistration
         services.AddSingleton<BotTaskCoordinator>();
         services.AddSingleton<NavigationPlanStateStore>();
         services.AddSingleton<SessionNavigationRoutePlanningService>();
+        services.AddSingleton<NavigationGraphFileReader>();
 
         return services;
     }
