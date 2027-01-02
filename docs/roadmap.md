@@ -71,7 +71,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Implement Python worker process launch/supervision with per-plugin ownership, status tracking, unexpected-exit monitoring, graceful shutdown, and forced process-tree termination.
 - [x] Ship a minimal Python worker SDK and validate a versioned ready handshake before reporting a plugin worker as Ready.
 - [x] Bridge character-session and learned-skill events to Python workers over framed stdin IPC, gated by explicit CharacterRead/SkillsRead grants and detached on worker shutdown; live adapter telemetry and worker-to-host request/response routing remain pending.
-- [x] Add a thread-safe, in-memory permission grant store with no implicit grants and explicit grant/revoke/clear operations; approval UI and runtime enforcement remain pending.
+- [x] Add a thread-safe permission grant store with no implicit grants and explicit grant/revoke/clear operations; persist grants in the existing SQLite database.
 - [ ] Implement the planned Python runtime/API and custom plugin UI bridge.
 - [x] Add a sample Python plugin demonstrating the worker bootstrap and event callback contract.
 - [x] Add automated Python SDK protocol tests and run them in GitHub Actions alongside the .NET suite.
@@ -79,7 +79,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Build the WPF plugin manager: discover per-user Python plugin folders, display plugin metadata and worker state, and approve/revoke requested permissions individually.
 - [x] Gate plugin starts on explicit approval of every requested permission; reject grants for capabilities not declared in the manifest.
 - [x] Connect UI Start/Stop actions to the supervised Python worker lifecycle and display safe worker state/error codes.
-- [ ] Persist permission grants across application sessions; current grants remain in-memory only.
+- [x] Persist explicitly approved plugin permission grants across application sessions with an additive SQLite migration; revocations and plugin grant clearing are persisted as well.
 - [ ] Define any phBot compatibility layer independently; do not copy code without verified licensing.
 
 ## Phase 5 — Navigation and task framework
