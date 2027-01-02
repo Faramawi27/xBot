@@ -6,6 +6,9 @@
   "entryPoint": "main.py",
   "permissions": [
     "character.read",
-    "skills.read"
+    "skills.read",
+    "inventory.read",
+    "party.read",
+    "pets.read"
   ]
 }
