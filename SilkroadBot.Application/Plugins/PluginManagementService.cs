@@ -92,6 +92,23 @@ public sealed class PluginManagementService
         return revoked;
     }
 
+
+    public Task InvokeUiActionAsync(
+        string pluginId,
+        string actionId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actionId);
+        if (!_grants.IsGranted(pluginId, PluginPermission.UiPanel))
+            throw new UnauthorizedAccessException("UiPanel permission is required.");
+        var panel = _uiPanels?.Get(pluginId)
+            ?? throw new InvalidOperationException("The plugin has not published a panel.");
+        if (!panel.Actions.Any(action => string.Equals(action.Id, actionId, StringComparison.Ordinal)))
+            throw new InvalidOperationException("The requested plugin panel action is not available.");
+        return _workers.SendUiActionAsync(pluginId, actionId, cancellationToken).AsTask();
+    }
+
     public PluginWorkerStatus? GetWorkerStatus(string pluginId) => _workers.GetStatus(pluginId);
 
     public IReadOnlyList<PluginWorkerStatus> GetWorkerStatuses() => _workers.GetStatuses();
