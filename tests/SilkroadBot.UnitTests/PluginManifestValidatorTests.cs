@@ -76,6 +76,10 @@ public sealed class PluginManifestValidatorTests
         Assert.False(PluginManifestValidator.TryValidate(
             ValidManifest() with { Id = "Bad Plugin" }, out _, out _));
         Assert.False(PluginManifestValidator.TryValidate(
+            ValidManifest() with { Id = "bad..plugin" }, out _, out _));
+        Assert.False(PluginManifestValidator.TryValidate(
+            ValidManifest() with { Id = "bad." }, out _, out _));
+        Assert.False(PluginManifestValidator.TryValidate(
             ValidManifest() with { Version = "01.2.0" }, out _, out _));
     }
 
