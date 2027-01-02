@@ -98,7 +98,11 @@ public sealed class CharacterSessionLifecycleCoordinatorTests
         await started.Task;
         registry.Refresh([]);
 
-        Assert.True(await taskCoordinator.StopAsync(session.SessionId));
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
+        while (DateTimeOffset.UtcNow < deadline &&
+               taskCoordinator.GetSnapshot(session.SessionId)?.State is not BotTaskState.Cancelled)
+            await Task.Delay(10);
+
         Assert.Equal(BotTaskState.Cancelled, taskCoordinator.GetSnapshot(session.SessionId)?.State);
     }
 
