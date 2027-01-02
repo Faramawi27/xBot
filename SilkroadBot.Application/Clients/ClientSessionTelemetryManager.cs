@@ -1,0 +1,170 @@
+using SilkroadBot.Application.Connections;
+using SilkroadBot.Application.Skills;
+
+namespace SilkroadBot.Application.Clients;
+
+/// <summary>
+/// Starts and stops isolated adapter telemetry sessions as verified client processes appear,
+/// change compatibility profile, or exit. Startup failures are contained to the affected session.
+/// </summary>
+public sealed class ClientSessionTelemetryManager : IDisposable
+{
+    private readonly VerifiedClientProcessSessionRegistry processRegistry;
+    private readonly ClientAdapterRegistry adapterRegistry;
+    private readonly CharacterSessionStateStore characterStore;
+    private readonly CharacterSkillSessionManager skillManager;
+    private readonly SemaphoreSlim reconcileGate = new(1, 1);
+    private readonly object gate = new();
+    private readonly Dictionary<Guid, ActiveTelemetry> active = [];
+    private bool disposed;
+
+    public ClientSessionTelemetryManager(
+        VerifiedClientProcessSessionRegistry processRegistry,
+        ClientAdapterRegistry adapterRegistry,
+        CharacterSessionStateStore characterStore,
+        CharacterSkillSessionManager skillManager)
+    {
+        this.processRegistry = processRegistry ?? throw new ArgumentNullException(nameof(processRegistry));
+        this.adapterRegistry = adapterRegistry ?? throw new ArgumentNullException(nameof(adapterRegistry));
+        this.characterStore = characterStore ?? throw new ArgumentNullException(nameof(characterStore));
+        this.skillManager = skillManager ?? throw new ArgumentNullException(nameof(skillManager));
+        processRegistry.SessionsChanged += OnSessionsChanged;
+        _ = ReconcileSafelyAsync();
+    }
+
+    public IReadOnlyCollection<Guid> ActiveSessionIds
+    {
+        get { lock (gate) return active.Keys.ToArray(); }
+    }
+
+    private void OnSessionsChanged(IReadOnlyList<VerifiedClientProcessSession> _) =>
+        _ = ReconcileSafelyAsync();
+
+    private async Task ReconcileSafelyAsync()
+    {
+        try { await ReconcileAsync().ConfigureAwait(false); }
+        catch (ObjectDisposedException) { }
+        catch (OperationCanceledException) { }
+        // Adapter startup faults are isolated per session inside ReconcileAsync.
+    }
+
+    public async Task ReconcileAsync(CancellationToken cancellationToken = default)
+    {
+        await reconcileGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            lock (gate) ObjectDisposedException.ThrowIf(disposed, this);
+
+            var current = processRegistry.GetCurrent();
+            var incoming = current.ToDictionary(x => x.SessionId);
+            Guid[] remove;
+            lock (gate)
+                remove = active.Where(x => !incoming.TryGetValue(x.Key, out var session) ||
+                    !SameCompatibility(x.Value.Context, session)).Select(x => x.Key).ToArray();
+
+            foreach (var id in remove)
+                Stop(id);
+
+            foreach (var session in current)
+            {
+                lock (gate)
+                    if (active.ContainsKey(session.SessionId))
+                        continue;
+
+                var factory = adapterRegistry.FindSessionTelemetryFactory(session.ClientVersion ?? string.Empty);
+                if (factory is null)
+                    continue;
+
+                IClientSessionTelemetrySession? scope = null;
+                CharacterSessionBridge? characterBridge = null;
+                bool skillStarted = false;
+                try
+                {
+                    var context = new ClientSessionTelemetryContext(session);
+                    scope = factory.CreateSession(context) ??
+                        throw new InvalidOperationException("Telemetry factory returned a null session.");
+
+                    if (scope.CharacterSessionProvider is { } characterProvider)
+                    {
+                        characterBridge = new CharacterSessionBridge(
+                            session.SessionId, characterProvider, characterStore);
+                        await characterBridge.StartAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
+                    if (scope.CharacterSkillProvider is { } skillProvider)
+                    {
+                        await skillManager.StartAsync(session.SessionId, skillProvider, cancellationToken)
+                            .ConfigureAwait(false);
+                        skillStarted = true;
+                    }
+
+                    lock (gate)
+                    {
+                        ObjectDisposedException.ThrowIf(disposed, this);
+                        active.Add(session.SessionId, new ActiveTelemetry(context, scope, characterBridge));
+                    }
+                    scope = null;
+                    characterBridge = null;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    if (skillStarted) skillManager.Stop(session.SessionId);
+                    characterBridge?.Dispose();
+                    scope?.Dispose();
+                    // The adapter may be unavailable for this process; other sessions continue.
+                }
+            }
+        }
+        finally
+        {
+            reconcileGate.Release();
+        }
+    }
+
+    private static bool SameCompatibility(ClientSessionTelemetryContext existing, VerifiedClientProcessSession next) =>
+        string.Equals(existing.ClientVersion, next.ClientVersion, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(existing.ServerName, next.ServerName, StringComparison.OrdinalIgnoreCase) &&
+        existing.Process.ProcessId == next.Process.ProcessId &&
+        existing.Process.StartTime == next.Process.StartTime;
+
+    private void Stop(Guid sessionId)
+    {
+        ActiveTelemetry? item;
+        lock (gate)
+            if (!active.Remove(sessionId, out item))
+                return;
+
+        characterStore.Clear(sessionId);
+        skillManager.Stop(sessionId);
+        item.CharacterBridge?.Dispose();
+        item.Scope.Dispose();
+    }
+
+    public void Dispose()
+    {
+        lock (gate)
+        {
+            if (disposed) return;
+            disposed = true;
+        }
+
+        processRegistry.SessionsChanged -= OnSessionsChanged;
+        reconcileGate.Wait();
+        try
+        {
+            Guid[] ids;
+            lock (gate) ids = active.Keys.ToArray();
+            foreach (var id in ids) Stop(id);
+        }
+        finally
+        {
+            reconcileGate.Release();
+            reconcileGate.Dispose();
+        }
+    }
+
+    private sealed record ActiveTelemetry(
+        ClientSessionTelemetryContext Context,
+        IClientSessionTelemetrySession Scope,
+        CharacterSessionBridge? CharacterBridge);
+}
