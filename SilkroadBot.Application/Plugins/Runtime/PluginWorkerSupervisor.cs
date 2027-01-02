@@ -117,12 +117,19 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
         }
         finally
         {
+            var ownsDisposal = false;
             lock (_sync)
             {
-                _sessions.Remove(pluginId);
-                SetStatusLocked(new PluginWorkerStatus(pluginId, PluginWorkerState.Stopped, DateTimeOffset.UtcNow));
+                if (_sessions.TryGetValue(pluginId, out var current) && ReferenceEquals(current, session))
+                {
+                    _sessions.Remove(pluginId);
+                    SetStatusLocked(new PluginWorkerStatus(pluginId, PluginWorkerState.Stopped, DateTimeOffset.UtcNow));
+                    ownsDisposal = true;
+                }
             }
-            await session.DisposeAsync().ConfigureAwait(false);
+
+            if (ownsDisposal)
+                await session.DisposeAsync().ConfigureAwait(false);
         }
     }
 
