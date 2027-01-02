@@ -138,27 +138,33 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
         try
         {
             await session.WaitForExitAsync().ConfigureAwait(false);
+            var ownsDisposal = false;
             lock (_sync)
             {
                 if (_sessions.TryGetValue(session.PluginId, out var current) && ReferenceEquals(current, session))
                 {
                     _sessions.Remove(session.PluginId);
                     SetStatusLocked(new PluginWorkerStatus(session.PluginId, PluginWorkerState.Stopped, DateTimeOffset.UtcNow));
+                    ownsDisposal = true;
                 }
             }
-            await session.DisposeAsync().ConfigureAwait(false);
+            if (ownsDisposal)
+                await session.DisposeAsync().ConfigureAwait(false);
         }
         catch
         {
+            var ownsDisposal = false;
             lock (_sync)
             {
                 if (_sessions.TryGetValue(session.PluginId, out var current) && ReferenceEquals(current, session))
                 {
                     _sessions.Remove(session.PluginId);
                     SetStatusLocked(new PluginWorkerStatus(session.PluginId, PluginWorkerState.Failed, DateTimeOffset.UtcNow, "WORKER_MONITOR_FAILED"));
+                    ownsDisposal = true;
                 }
             }
-            await session.DisposeAsync().ConfigureAwait(false);
+            if (ownsDisposal)
+                await session.DisposeAsync().ConfigureAwait(false);
         }
     }
 
