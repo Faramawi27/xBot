@@ -16,7 +16,7 @@ xBot now has a host-side worker supervisor and a process launcher abstraction.
 
 The desktop build now ships `python/xbot_plugin_sdk.py` beside the application. The launcher adds that directory to `PYTHONPATH`. A plugin entry point can import `run` from `xbot_plugin_sdk` and call `run(on_event=...)`. The SDK sends the versioned `ready` envelope on stdout before entering its message loop. The launcher waits for this exact message, verifies protocol version and plugin ID, and fails startup on invalid, mismatched, or timed-out handshakes. Startup timeout defaults to five seconds.
 
-The SDK reserves stdout for framed IPC; use `log()` for stderr diagnostics. It accepts host `event`, `request`, and `shutdown` messages, but request/capability handling is intentionally not exposed until the permission-checked broker exists.
+The SDK reserves stdout for framed IPC; use `log()` for stderr diagnostics. The host sends event envelopes with event ID/name, contract version, client session ID, occurrence time, and the typed event data. The SDK passes the event payload to `on_event`. A callback exception is logged to stderr and does not terminate the worker message loop. Host `request` messages are currently ignored; capability handling is intentionally unavailable until the permission-checked broker exists.
 
 ## Lifecycle states
 
@@ -28,6 +28,12 @@ The SDK reserves stdout for framed IPC; use `log()` for stderr diagnostics. It a
 
 A supervisor prevents duplicate active workers for the same plugin, exposes status snapshots/events, observes unexpected process exit, and isolates status-subscriber exceptions. It reports `Ready` only after the launcher validates the worker handshake.
 
+## Permission-gated event delivery
+
+The host connects the in-process event dispatcher to each worker through `PluginWorkerEventBridge`. A worker receives `character.session.changed` only when its plugin ID has an explicit `CharacterRead` grant, and `character.skills.changed` only with an explicit `SkillsRead` grant. Requested manifest permissions are not grants. Grants are checked when subscriptions are created and again at dispatch time; revoking a grant prevents subsequent deliveries. Subscriptions are detached when the worker stops or exits.
+
+Event writes share a per-worker serialization lock with shutdown writes, so concurrent host publishers cannot interleave frames on stdin. Delivery currently covers only the two versioned character/session event contracts. Live game telemetry is still unavailable until a supported client adapter publishes those events.
+
 ## Shutdown
 
 The host writes a framed `shutdown` envelope to worker stdin, waits for the configured grace period (default three seconds), and kills the worker process tree if it does not exit. The process session also applies the same graceful-then-forced policy when disposed.
@@ -36,10 +42,10 @@ The host writes a framed `shutdown` envelope to worker stdin, waits for the conf
 
 This is the process ownership/lifecycle foundation, not a completed Python plugin runtime:
 
-- Host-to-worker event delivery and request/response correlation over stdio are still pending.
+- Host-to-worker event delivery is implemented for character-session and learned-skill events; worker-to-host request/response correlation and the permission-checked capability broker are still pending.
 - The SDK currently accepts shutdown and event frames; host capability requests are deliberately ignored until the permission broker is implemented.
 - No OS sandbox or restricted token/job-object policy is configured. A separate process alone is not a security sandbox.
 - Plugin stdout must follow the framed IPC contract; arbitrary print output will corrupt the channel. Plugin diagnostics belong on stderr.
-- The supervisor's `ProcessStarted` state must not be displayed as plugin-ready.
+- The supervisor's `Ready` state means the Python SDK handshake completed; it does not mean the plugin has game telemetry or that game automation is active.
 
-The next stage is the Python worker bootstrap and host/worker handshake, followed by permission-checked event and capability messages.
+The next stage is worker-to-host request/response routing, capability enforcement, and the plugin approval UI.
