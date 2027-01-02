@@ -17,3 +17,7 @@
 The coordinator does not provide navigation data, movement commands, combat commands, retry policy, or persistence. A task must not claim game actions succeeded unless a supported adapter confirms them. Cancellation is cooperative: an implementation must observe its token.
 
 Task snapshots are in-memory and scoped by process session. The current implementation is a foundation, not a finished in-game task scheduler.
+
+## Sequential plans
+
+`SequentialBotTask` composes 1–64 existing tasks into an ordered plan, maps child progress into an overall 0–100 range, and stops immediately on failure or cancellation. It deliberately performs no automatic retries: gameplay steps may not be idempotent, and retry policy must be designed per task after adapter behavior is verified. Active tasks receive cancellation requests when their verified client process session ends.
