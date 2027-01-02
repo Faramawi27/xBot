@@ -33,7 +33,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Coordinate character and learned-skill state cleanup with verified process-session exit and coordinator disposal.
 - [x] Define an isolated per-process telemetry factory/session contract and resolve it only from adapters that explicitly implement the capability.
 - [x] Automatically create isolated telemetry scopes for verified sessions when an adapter explicitly provides a factory; start optional character/skill bridges and dispose scopes on process exit or compatibility changes, with partial-startup cleanup.
-- [x] Expose per-process telemetry lifecycle states (unsupported, starting, active, failed, stopped) and isolate diagnostics subscriber failures.
+- [x] Expose per-process telemetry lifecycle states (unsupported, starting, active, failed, stopped), isolate diagnostics subscriber failures, and provide safe structured error codes without exposing raw exception messages.
 - [ ] Implement and verify client-specific telemetry readers; version registration alone is not telemetry support.
 - [ ] Connect a verified client telemetry provider. The current Silkroad 1.611 adapter does not implement login or selected-character telemetry; the new provider contract is not a live integration.
 - [x] Add a session registry for verified client processes and feed it from periodic connection-page refreshes.
