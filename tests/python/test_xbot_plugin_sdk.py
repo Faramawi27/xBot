@@ -90,9 +90,14 @@ class PythonWorkerSdkTests(unittest.TestCase):
             process.stdin.flush()
 
             deadline = __import__("time").monotonic() + 5
-            while not marker.exists() and __import__("time").monotonic() < deadline:
-                __import__("time").sleep(0.01)
-            self.assertTrue(marker.exists())
+            observed_event = None
+            while __import__("time").monotonic() < deadline:
+                try:
+                    observed_event = json.loads(marker.read_text(encoding="utf-8"))
+                    break
+                except (FileNotFoundError, json.JSONDecodeError):
+                    __import__("time").sleep(0.01)
+            self.assertEqual(event_payload, observed_event)
 
             process.stdin.write(encode_frame({
                 "ProtocolVersion": 1,
@@ -103,7 +108,6 @@ class PythonWorkerSdkTests(unittest.TestCase):
             }))
             process.stdin.flush()
             self.assertEqual(0, process.wait(timeout=5))
-            self.assertEqual(event_payload, json.loads(marker.read_text(encoding="utf-8")))
 
     def test_callback_exception_does_not_terminate_worker(self):
         process = self.start_worker(
@@ -138,14 +142,14 @@ class PythonWorkerSdkTests(unittest.TestCase):
             marker = Path(directory) / "result.json"
             session_id = str(uuid.uuid4())
             script = (
-                "import json\\n"
-                "from pathlib import Path\\n"
-                "from xbot_plugin_sdk import run, request\\n"
-                f"marker = Path({str(marker)!r})\\n"
-                "def on_event(event):\\n"
-                "    result = request('character.get_current', event['sessionId'], timeout=5)\\n"
-                "    marker.write_text(json.dumps(result), encoding='utf-8')\\n"
-                "run(on_event=on_event)\\n"
+                "import json\n"
+                "from pathlib import Path\n"
+                "from xbot_plugin_sdk import run, request\n"
+                f"marker = Path({str(marker)!r})\n"
+                "def on_event(event):\n"
+                "    result = request('character.get_current', event['sessionId'], timeout=5)\n"
+                "    marker.write_text(json.dumps(result), encoding='utf-8')\n"
+                "run(on_event=on_event)\n"
             )
             process = self.start_worker(script)
             ready = read_frame(process.stdout)
