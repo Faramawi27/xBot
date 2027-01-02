@@ -11,6 +11,7 @@ public sealed record NavigationEdge(string FromNodeId, string ToNodeId, double C
 public sealed class NavigationGraph
 {
     private readonly IReadOnlyDictionary<string, NavigationNode> nodes;
+    private readonly IReadOnlyCollection<NavigationNode> allNodes;
     private readonly IReadOnlyDictionary<string, IReadOnlyList<NavigationEdge>> outgoing;
 
     public NavigationGraph(IEnumerable<NavigationNode> nodes, IEnumerable<NavigationEdge> edges)
@@ -47,6 +48,7 @@ public sealed class NavigationGraph
         }
 
         this.nodes = nodeMap;
+        allNodes = Array.AsReadOnly(nodeList);
         outgoing = adjacency.ToDictionary(
             pair => pair.Key,
             pair => (IReadOnlyList<NavigationEdge>)Array.AsReadOnly(pair.Value.ToArray()),
@@ -54,7 +56,7 @@ public sealed class NavigationGraph
         Edges = Array.AsReadOnly(edgeList);
     }
 
-    public IReadOnlyCollection<NavigationNode> Nodes => nodes.Values;
+    public IReadOnlyCollection<NavigationNode> Nodes => allNodes;
     public IReadOnlyList<NavigationEdge> Edges { get; }
 
     public bool ContainsNode(string nodeId) => nodes.ContainsKey(nodeId);
