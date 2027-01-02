@@ -210,7 +210,7 @@ class PythonWorkerSdkTests(unittest.TestCase):
                 "        marker.write_text(json.dumps({'actionId': event.get('actionId')}), encoding='utf-8')\n"
                 "        return\n"
                 "    result = publish_panel('Plugin status', description='Worker ready', "
-                "items=[{'label': 'Mode', 'value': 'Monitoring'}], actions=[{'id': 'refresh', 'label': 'Refresh'}], timeout=5)\n"
+                "items=[{'label': 'Mode', 'value': 'Monitoring'}], actions=[{'id': 'refresh', 'label': 'Refresh'}], controls=[{'id': 'enabled', 'label': 'Enabled', 'type': 'toggle', 'value': 'true'}, {'id': 'mode', 'label': 'Mode', 'type': 'select', 'value': 'Safe', 'options': ['Safe', 'Fast']}], timeout=5)\n"
                 "    marker.write_text(json.dumps(result), encoding='utf-8')\n"
                 "run(on_event=on_event)\n"
             )
@@ -237,7 +237,7 @@ class PythonWorkerSdkTests(unittest.TestCase):
                 "MessageType": "response",
                 "MessageId": request_message["MessageId"],
                 "PluginId": "sample.test",
-                "Payload": {"ok": True, "result": {"title": "Plugin status", "itemCount": 1}},
+                "Payload": {"ok": True, "result": {"title": "Plugin status", "itemCount": 1, "actionCount": 1, "controlCount": 2}},
             }))
             process.stdin.flush()
 
@@ -249,7 +249,7 @@ class PythonWorkerSdkTests(unittest.TestCase):
                     break
                 except (FileNotFoundError, json.JSONDecodeError):
                     __import__("time").sleep(0.01)
-            self.assertEqual({"title": "Plugin status", "itemCount": 1}, observed_result)
+            self.assertEqual({"title": "Plugin status", "itemCount": 1, "actionCount": 1, "controlCount": 2}, observed_result)
 
             process.stdin.write(encode_frame({
                 "ProtocolVersion": 1,
