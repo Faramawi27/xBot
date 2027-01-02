@@ -105,6 +105,8 @@ public sealed class PluginWorkerEventBridgeTests
         public bool HasExited => false;
         public List<PluginEvent> Events { get; } = [];
 
+        public void SetRequestHandler(Func<PluginIpcEnvelope, CancellationToken, ValueTask<PluginIpcEnvelope>> handler) { }
+
         public ValueTask SendEventAsync(PluginEvent pluginEvent, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
