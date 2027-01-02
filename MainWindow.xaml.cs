@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private readonly GameClientService _gameClientService;
     private readonly ClientManagerService _clientManagerService;
     private readonly GameClientSessionService _gameClientSessionService;
+    private readonly VerifiedClientProcessSessionRegistry _verifiedClientSessions;
     private readonly TrainingAreaService _trainingAreaService;
     private Guid? _editingTrainingAreaId;
     private readonly DispatcherTimer _sessionRefreshTimer;
@@ -41,6 +42,7 @@ public partial class MainWindow : Window
         GameClientService gameClientService,
         ClientManagerService clientManagerService,
         GameClientSessionService gameClientSessionService,
+        VerifiedClientProcessSessionRegistry verifiedClientSessions,
         TrainingAreaService trainingAreaService)
     {
         InitializeComponent();
@@ -51,6 +53,7 @@ public partial class MainWindow : Window
         _gameClientService = gameClientService;
         _clientManagerService = clientManagerService;
         _gameClientSessionService = gameClientSessionService;
+        _verifiedClientSessions = verifiedClientSessions;
         _trainingAreaService = trainingAreaService;
 
         _sessionRefreshTimer = new DispatcherTimer
@@ -665,9 +668,22 @@ public partial class MainWindow : Window
                 adapter = _connectionService.FindAdapter(serverName, clientVersion);
             }
 
+            var runningClients = _gameClientService.FindRunningClients();
+            var verifiedEvaluations = _clientManagerService.GetInstances()
+                .Select(profile =>
+                {
+                    IServerAdapter? profileAdapter = null;
+                    if (TryResolveServerProfile(profile.ServerProfile, out var profileServer, out var profileVersion))
+                        profileAdapter = _connectionService.FindAdapter(profileServer, profileVersion);
+
+                    return _gameClientSessionService.Evaluate(profile, runningClients, profileAdapter);
+                })
+                .ToArray();
+            _verifiedClientSessions.Refresh(verifiedEvaluations);
+
             var result = _gameClientSessionService.Evaluate(
                 selectedProfile,
-                _gameClientService.FindRunningClients(),
+                runningClients,
                 adapter);
 
             GameClientStatusText.Text = $"Status: {result.State} - {result.Message}";
