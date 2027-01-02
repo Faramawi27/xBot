@@ -18,7 +18,7 @@ public sealed class ClientSessionTelemetryManagerTests
         using var manager = new ClientSessionTelemetryManager(
             registry, adapterRegistry, characterStore, skillManager);
 
-        var sessions = registry.Refresh([Verified(1001), Verified(1002)]);
+        registry.Refresh([Verified(1001), Verified(1002)]);
         await manager.ReconcileAsync();
 
         Assert.Equal(2, manager.ActiveSessionIds.Count);
@@ -125,14 +125,24 @@ public sealed class ClientSessionTelemetryManagerTests
 
     private sealed class FakeCharacterProvider : ICharacterSessionProvider
     {
-        public event Action<CharacterSessionSnapshot>? SnapshotChanged;
+        private Action<CharacterSessionSnapshot>? snapshotChanged;
+        public event Action<CharacterSessionSnapshot>? SnapshotChanged
+        {
+            add => snapshotChanged += value;
+            remove => snapshotChanged -= value;
+        }
         public Task<CharacterSessionSnapshot?> GetCurrentSnapshotAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<CharacterSessionSnapshot?>(null);
     }
 
     private sealed class FakeSkillProvider : ICharacterSkillProvider
     {
-        public event Action<CharacterSkillSnapshot>? SnapshotChanged;
+        private Action<CharacterSkillSnapshot>? snapshotChanged;
+        public event Action<CharacterSkillSnapshot>? SnapshotChanged
+        {
+            add => snapshotChanged += value;
+            remove => snapshotChanged -= value;
+        }
         public Task<CharacterSkillSnapshot?> GetCurrentSnapshotAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<CharacterSkillSnapshot?>(null);
     }
