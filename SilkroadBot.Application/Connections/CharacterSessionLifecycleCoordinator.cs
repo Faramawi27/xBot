@@ -18,6 +18,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
     private readonly SilkroadBot.Application.Combat.MonsterTelemetryStateStore? monsterTelemetryStore;
     private readonly SilkroadBot.Application.Services.CombatCycleRuntimeService? combatCycleRuntime;
     private readonly SilkroadBot.Application.Tasks.BotTaskCoordinator? taskCoordinator;
+    private readonly SilkroadBot.Application.Navigation.NavigationPlanStateStore? navigationPlanStore;
     private HashSet<Guid> activeSessionIds = [];
     private bool disposed;
 
@@ -32,7 +33,8 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
         SilkroadBot.Application.Training.CharacterTrainingTelemetryStateStore? trainingTelemetryStore = null,
         SilkroadBot.Application.Combat.MonsterTelemetryStateStore? monsterTelemetryStore = null,
         SilkroadBot.Application.Services.CombatCycleRuntimeService? combatCycleRuntime = null,
-        SilkroadBot.Application.Tasks.BotTaskCoordinator? taskCoordinator = null)
+        SilkroadBot.Application.Tasks.BotTaskCoordinator? taskCoordinator = null,
+        SilkroadBot.Application.Navigation.NavigationPlanStateStore? navigationPlanStore = null)
     {
         this.processRegistry = processRegistry ?? throw new ArgumentNullException(nameof(processRegistry));
         this.characterStore = characterStore ?? throw new ArgumentNullException(nameof(characterStore));
@@ -45,6 +47,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
         this.monsterTelemetryStore = monsterTelemetryStore;
         this.combatCycleRuntime = combatCycleRuntime;
         this.taskCoordinator = taskCoordinator;
+        this.navigationPlanStore = navigationPlanStore;
 
         processRegistry.SessionsChanged += OnSessionsChanged;
         Reconcile(processRegistry.GetCurrent());
@@ -88,6 +91,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
             monsterTelemetryStore?.Clear(sessionId);
             combatCycleRuntime?.ClearSession(sessionId);
             taskCoordinator?.RequestCancellation(sessionId);
+            navigationPlanStore?.Clear(sessionId);
         }
     }
 
