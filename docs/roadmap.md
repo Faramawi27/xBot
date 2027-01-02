@@ -1,52 +1,67 @@
 # xBot Development Roadmap
 
-This roadmap is ordered by dependency. Items are planned until implemented and tested.
+This roadmap reflects the repository as it exists today. A feature is complete only when implementation, tests, documentation, error handling, and supported-environment evidence are present.
 
 ## Phase 0 — Repository and source audit
-- [x] Create public repository.
-- [x] Add project overview, contribution guidance, architecture outline, and roadmap.
-- [ ] Inspect the complete local solution and project references.
-- [ ] Inventory migrations and database usage without modifying or deleting databases.
-- [ ] Review configuration and source for secrets, personal data, local paths, and unsafe dependencies.
-- [ ] Establish a reproducible baseline build and test result.
+- [x] Public repository, contribution guidance, security policy, and CI workflow.
+- [x] .NET solution and project references are present in the repository.
+- [ ] Complete local-source and database audit against the user's working Windows checkout.
+- [ ] Review every migration and confirm existing local databases are preserved.
+- [ ] Review all configuration and source for secrets, private credentials, and local-only paths.
 
 ## Phase 1 — Client Manager
-- [ ] Browse and select a client executable while the game is closed.
-- [ ] Validate and persist client paths.
-- [ ] Detect running client processes and expose PID, path, and start time.
-- [ ] Handle multiple processes safely.
-- [ ] Separate process status from connection status.
-- [ ] Add unit tests for path validation and process matching.
+- [x] Save and remove client instance profiles with atomic JSON persistence.
+- [x] Detect running `sro_client` processes and report PID, path, start time, version metadata, and SHA-256 when accessible.
+- [x] Keep process detection distinct from executable fingerprint, TCP, login, and engine state.
+- [ ] Complete the WPF client profile editing and multi-instance validation workflow.
+- [ ] Validate process matching when multiple client instances are running.
+- [ ] Validate the DuckRoad 1.611 executable fingerprint against the user's actual client.
 
 ## Phase 2 — Application foundation
-- [ ] Define engine lifecycle contracts.
-- [ ] Add cancellation and fault reporting.
-- [ ] Add structured logging and status events.
-- [ ] Define profile models and persistence boundaries.
+- [x] SQLite persistence and EF Core migrations for core entities.
+- [x] Application services for profiles, characters, and game server records.
+- [x] Pure combat and training decision logic with unit tests.
+- [ ] Define and implement a cancellable bot-engine lifecycle.
+- [ ] Add structured logging, diagnostics, and state-change events.
+- [ ] Connect a verified client telemetry provider.
 
-## Phase 3 — Event and plugin foundation
-- [ ] Define versioned event contracts.
-- [ ] Define plugin metadata and lifecycle.
-- [ ] Establish plugin trust and permission boundaries.
-- [ ] Add compatibility checks and failure isolation.
+## Phase 3 — Skills and client assets
+- [x] Safe skill icon path normalization and metadata catalog.
+- [x] Explicit-column TSV/TXT skill reference import.
+- [x] Read-only unencrypted PK2 archive reader with bounds and path validation.
+- [x] DDJ wrapper validation, DDS decoding, and WPF bitmap adapter.
+- [x] Default icon fallback and bounded LRU bitmap cache.
+- [ ] Obtain and validate a representative, legally usable Media.pk2 from the target client.
+- [ ] Implement encrypted PK2 support only after the format/key handling is independently verified and covered by tests.
+- [ ] Implement native client reference-file parsing after its actual format is established.
+- [ ] Connect the catalog and shared icon cache to Skills, Attack, and Buff configuration.
+- [ ] Verify real icons against the target DuckRoad client.
 
-## Phase 4 — Navigation and task framework
-- [ ] Document navigation data formats.
-- [ ] Implement safe parsers and validation.
-- [ ] Add task scheduling, cancellation, and progress reporting.
-- [ ] Add deterministic tests for task orchestration.
+## Phase 4 — Event and plugin foundation
+- [ ] Implement stable versioned event contracts.
+- [ ] Implement plugin manifest validation and discovery.
+- [ ] Implement plugin lifecycle, cancellation, and fault isolation.
+- [ ] Add explicit capability permissions and user approval.
+- [ ] Implement the planned Python runtime/API and custom plugin UI bridge.
+- [ ] Add sample plugins and SDK tests.
+- [ ] Define any phBot compatibility layer independently; do not copy code without verified licensing.
 
-## Phase 5 — Manager experience
-- [ ] Multi-instance dashboard.
-- [ ] Start/stop controls where supported.
-- [ ] Hide/show only through documented operating-system window APIs.
-- [ ] Per-instance client, server, character, and bot profiles.
-- [ ] Optional restart policy with backoff and loop prevention.
+## Phase 5 — Navigation and task framework
+- [ ] Establish verified navigation data formats and parsers.
+- [ ] Implement cancellable task orchestration and progress reporting.
+- [ ] Add safe task scheduling and recovery.
+- [ ] Add deterministic tests for task lifecycle and multi-instance isolation.
 
-## Phase 6 — Compatibility validation
-- [ ] Validate each client family/version independently.
-- [ ] Record evidence, test environment, and limitations.
-- [ ] Never mark a target supported based only on a successful process detection or TCP test.
+## Phase 6 — Verified gameplay integration
+- [ ] Connect observed character and monster telemetry through a supported adapter.
+- [ ] Implement authorized command abstractions for movement, combat, and skills.
+- [ ] Integrate Attack and Training decision engines with live telemetry.
+- [ ] Add inventory, party, and pet observation workflows.
+- [ ] Validate all behavior against each client/server profile independently.
 
 ## Release criteria
-A feature is complete only when it has implementation, tests, documentation, error handling, and a clear statement of supported environments. Roadmap checkboxes should be updated only after verification.
+- CI build and unit tests pass on the current default branch.
+- No user database is deleted or overwritten.
+- No client/server compatibility claim is made without evidence.
+- Unsupported encrypted formats and unavailable telemetry are reported explicitly.
+- No anti-cheat bypass, stealth/evasion, credential theft, exploit, or unauthorized packet-injection features.
