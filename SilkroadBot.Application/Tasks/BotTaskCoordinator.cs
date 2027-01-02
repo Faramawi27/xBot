@@ -84,22 +84,20 @@ public sealed class BotTaskCoordinator
 
         var snapshot = new BotTaskSnapshot(sessionId, task.Id.Trim(), BotTaskState.Starting,
             0, "Starting", "Task is being scheduled.", DateTimeOffset.UtcNow);
-        var runtime = new Runtime
-        {
-            Task = task,
-            Cancellation = new CancellationTokenSource(),
-            Completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously),
-            Snapshot = snapshot
-        };
-
+        Runtime runtime;
         lock (gate)
         {
-            if (active.ContainsKey(sessionId))
-            {
-                var current = active[sessionId].Snapshot;
+            if (active.TryGetValue(sessionId, out var existing))
                 return new BotTaskStartResult(false, "TASK_ALREADY_RUNNING",
-                    "A task is already active for this client session.", current);
-            }
+                    "A task is already active for this client session.", existing.Snapshot);
+
+            runtime = new Runtime
+            {
+                Task = task,
+                Cancellation = new CancellationTokenSource(),
+                Completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously),
+                Snapshot = snapshot
+            };
             active.Add(sessionId, runtime);
             latest[sessionId] = snapshot;
         }
