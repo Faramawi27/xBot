@@ -62,6 +62,36 @@ public sealed class ClientAdapterRegistryTests
     }
 
     [Fact]
+    public void FindSessionTelemetryFactory_DoesNotAssumeEveryAdapterCanCreateSessionTelemetry()
+    {
+        var registry = new ClientAdapterRegistry([new SilkroadClient1611Adapter()]);
+
+        Assert.Null(registry.FindSessionTelemetryFactory("1.611"));
+        Assert.Null(registry.FindSessionTelemetryFactory("1.610"));
+    }
+
+    [Fact]
+    public void FindSessionTelemetryFactory_ReturnsOnlyExplicitCapability()
+    {
+        var adapter = new SessionTelemetryCapableAdapter();
+        var registry = new ClientAdapterRegistry([adapter]);
+
+        Assert.Same(adapter, registry.FindSessionTelemetryFactory("1.611"));
+    }
+
+    private sealed class SessionTelemetryCapableAdapter : IClientAdapter, IClientSessionTelemetryFactory
+    {
+        public string Id => "session-telemetry-test";
+        public string DisplayName => "Session telemetry test adapter";
+        public string ClientVersion => "1.611";
+        public bool SupportsClientVersion(string clientVersion) =>
+            string.Equals(clientVersion?.Trim(), ClientVersion, StringComparison.OrdinalIgnoreCase);
+
+        public IClientSessionTelemetrySession CreateSession(ClientSessionTelemetryContext context) =>
+            throw new NotSupportedException("Factory behavior is not exercised by registry resolution tests.");
+    }
+
+    [Fact]
     public void FindCharacterSessionProvider_DoesNotAssumeEveryClientAdapterProvidesLoginTelemetry()
     {
         var registry = new ClientAdapterRegistry([new SilkroadClient1611Adapter()]);
