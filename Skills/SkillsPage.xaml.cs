@@ -114,7 +114,7 @@ public partial class SkillsPage : UserControl
         ArchiveStatusText.Text = "Importing skill reference rows...";
         SkillsGrid.ItemsSource = null;
         skillsView = null;
-        SkillCountText.Text = "0 skills";
+        SkillCountText.Text = "0 reference skills";
         IsEnabled = false;
 
         try
@@ -164,7 +164,7 @@ public partial class SkillsPage : UserControl
             skillsView.Filter = IsSkillVisible;
             SkillsGrid.ItemsSource = skillsView;
             UpdateSkillCount();
-            ArchiveStatusText.Text = $"Imported {result.Catalog.Count:N0} skills. Select a row to load its icon from Media.pk2.";
+            ArchiveStatusText.Text = $"Loaded {result.Catalog.Count:N0} reference entries. These are lookup metadata only; live learned skills still require a client adapter.";
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
