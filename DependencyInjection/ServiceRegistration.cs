@@ -58,6 +58,7 @@ public static class ServiceRegistration
         services.AddSingleton(CharacterSkillPresentationService.Shared);
         services.AddSingleton<CharacterSkillSessionManager>();
         services.AddSingleton<CharacterSessionLifecycleCoordinator>();
+        services.AddSingleton<ClientSessionTelemetryManager>();
 
         // Server Adapters
         services.AddSingleton<IServerAdapter, DuckRoadAdapter>();
