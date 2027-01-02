@@ -101,6 +101,7 @@ public static class ServiceRegistration
         services.AddSingleton<CombatCycleRuntimeService>();
         services.AddSingleton<BotTaskCoordinator>();
         services.AddSingleton<NavigationPlanStateStore>();
+        services.AddSingleton<CharacterWorldPositionStateStore>();
         services.AddSingleton<SessionNavigationRoutePlanningService>();
         services.AddSingleton<NavigationGraphFileReader>();
 
