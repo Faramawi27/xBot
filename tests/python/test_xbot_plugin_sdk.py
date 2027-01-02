@@ -207,7 +207,7 @@ class PythonWorkerSdkTests(unittest.TestCase):
                 f"marker = Path({str(marker)!r})\n"
                 "def on_event(event):\n"
                 "    result = publish_panel('Plugin status', description='Worker ready', "
-                "items=[{'label': 'Mode', 'value': 'Monitoring'}], timeout=5)\n"
+                "items=[{'label': 'Mode', 'value': 'Monitoring'}], actions=[{'id': 'refresh', 'label': 'Refresh'}], timeout=5)\n"
                 "    marker.write_text(json.dumps(result), encoding='utf-8')\n"
                 "run(on_event=on_event)\n"
             )
@@ -228,6 +228,7 @@ class PythonWorkerSdkTests(unittest.TestCase):
             self.assertEqual("ui.publish", request_message["Payload"]["capability"])
             self.assertNotIn("sessionId", request_message["Payload"])
             self.assertEqual("Plugin status", request_message["Payload"]["panel"]["title"])
+            self.assertEqual("refresh", request_message["Payload"]["panel"]["actions"][0]["id"])
             process.stdin.write(encode_frame({
                 "ProtocolVersion": 1,
                 "MessageType": "response",
