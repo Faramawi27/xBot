@@ -10,6 +10,7 @@ public partial class SkillsPage : UserControl
 {
     private readonly SkillIconCache iconCache = new();
     private string? selectedArchivePath;
+    private int previewRequestVersion;
 
     public SkillsPage()
     {
@@ -30,6 +31,7 @@ public partial class SkillsPage : UserControl
             return;
 
         selectedArchivePath = dialog.FileName;
+        previewRequestVersion++;
         ArchivePathText.Text = dialog.FileName;
         DefaultIconImage.Source = null;
         ArchiveStatusText.Text = "Checking the icon cache...";
@@ -160,6 +162,7 @@ public partial class SkillsPage : UserControl
 
         var archivePath = selectedArchivePath;
         var entryPath = skill.IconArchivePath;
+        var requestVersion = ++previewRequestVersion;
         ArchiveStatusText.Text = $"Loading icon for {skill.Name}...";
         try
         {
@@ -171,6 +174,9 @@ public partial class SkillsPage : UserControl
             }
 
             var result = await Task.Run(() => ReadSkillIcon(archivePath, entryPath));
+            if (requestVersion != previewRequestVersion || !ReferenceEquals(SkillsGrid.SelectedItem, skill))
+                return;
+
             if (result.Error is not null || result.Dds is null)
             {
                 ArchiveStatusText.Text = result.Error ?? $"No icon data found for {skill.Name}.";
@@ -196,7 +202,8 @@ public partial class SkillsPage : UserControl
             ex is InvalidDataException ||
             ex is NotSupportedException)
         {
-            ArchiveStatusText.Text = $"Could not load skill icon: {ex.Message}";
+            if (requestVersion == previewRequestVersion)
+                ArchiveStatusText.Text = $"Could not load skill icon: {ex.Message}";
         }
     }
 
