@@ -43,7 +43,7 @@ def _write_frame(message: dict[str, Any]) -> None:
 
 
 def request(capability: str, session_id: str | None = None, *, timeout: float = 10.0, arguments: dict[str, Any] | None = None) -> Any:
-    """Request a permission-checked read capability from xBot.
+    """Request a permission-checked capability from xBot.
 
     Safe to call from an event callback. The SDK dispatches callbacks on a
     separate thread so the IPC reader remains available to receive the response.
