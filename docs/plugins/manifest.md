@@ -63,4 +63,4 @@ The application now includes an in-memory, thread-safe `PluginPermissionGrantSto
 - Discovery does not import, start, or execute Python code.
 - The manifest validator does not provide a security sandbox. Python execution must later be hosted in a separately designed process boundary with explicit IPC and permission enforcement.
 
-The current implementation is the discovery and in-memory grant foundation only; runtime, event subscriptions, custom UI, and phBot compatibility remain future work.
+The current implementation is the discovery and in-memory grant foundation only; the bounded IPC envelope codec is now defined, while Python worker launch, transport, event subscriptions over IPC, custom UI, and phBot compatibility remain future work.
