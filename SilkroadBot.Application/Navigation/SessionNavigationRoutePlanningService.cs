@@ -1,4 +1,3 @@
-using SilkroadBot.Application.Training;
 using SilkroadBot.Domain.Navigation;
 
 namespace SilkroadBot.Application.Navigation;
@@ -30,10 +29,10 @@ public sealed record SessionNavigationPlanResult(
 /// </summary>
 public sealed class SessionNavigationRoutePlanningService
 {
-    private readonly CharacterTrainingTelemetryStateStore telemetryStore;
+    private readonly CharacterWorldPositionStateStore positionStore;
 
-    public SessionNavigationRoutePlanningService(CharacterTrainingTelemetryStateStore telemetryStore) =>
-        this.telemetryStore = telemetryStore ?? throw new ArgumentNullException(nameof(telemetryStore));
+    public SessionNavigationRoutePlanningService(CharacterWorldPositionStateStore positionStore) =>
+        this.positionStore = positionStore ?? throw new ArgumentNullException(nameof(positionStore));
 
     public SessionNavigationPlanResult Plan(
         Guid sessionId,
@@ -50,15 +49,13 @@ public sealed class SessionNavigationRoutePlanningService
             return new(SessionNavigationPlanStatus.InvalidDestination, null, destinationNodeId,
                 null, null, "The destination node is not present in the supplied navigation graph.");
 
-        var snapshot = telemetryStore.GetCurrent(sessionId);
-        var telemetry = snapshot?.Telemetry;
-        if (telemetry is null || !telemetry.IsAvailable ||
-            !telemetry.X.HasValue || !telemetry.Y.HasValue)
+        var positionSnapshot = positionStore.GetCurrent(sessionId);
+        if (positionSnapshot is null || !positionSnapshot.IsValid)
             return new(SessionNavigationPlanStatus.WaitingForPosition, null, destinationNodeId,
                 null, null, "Waiting for verified character world coordinates from the client adapter.");
 
         var position = NavigationPositionResolver.ResolveNearestNode(
-            graph, telemetry.X.Value, telemetry.Y.Value, maximumSnapDistance);
+            graph, (int)Math.Round(positionSnapshot.X), (int)Math.Round(positionSnapshot.Y), maximumSnapDistance);
         if (!position.IsFound)
             return new(position.Status == NavigationPositionResolutionStatus.InvalidRequest
                     ? SessionNavigationPlanStatus.InvalidRequest
