@@ -244,7 +244,7 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(pluginEvent);
-            if (pluginEvent is not (CharacterSessionChangedEvent or CharacterSkillsChangedEvent))
+            if (pluginEvent is not (CharacterSessionChangedEvent or CharacterSkillsChangedEvent or InventoryChangedEvent or PartyChangedEvent or PetsChangedEvent))
                 throw new NotSupportedException("The plugin event is not supported by the worker IPC contract.");
 
             var payload = System.Text.Json.JsonSerializer.SerializeToElement(new
