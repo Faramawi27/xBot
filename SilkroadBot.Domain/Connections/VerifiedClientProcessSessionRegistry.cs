@@ -30,7 +30,7 @@ public sealed class VerifiedClientProcessSessionRegistry
             .Where(x => x.State == GameClientSessionState.Verified && x.Client is not null)
             .Select(x => new VerifiedClientProcessSessionInput(
                 x.Client!, x.ServerName, x.ClientVersion))
-            .GroupBy(ClientProcessIdentity.From)
+            .GroupBy(item => ClientProcessIdentity.From(item.Process))
             .Select(group => group.First())
             .ToArray();
 
