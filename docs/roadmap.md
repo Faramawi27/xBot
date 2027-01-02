@@ -25,8 +25,11 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [ ] Add structured logging, diagnostics, and state-change events.
 - [x] Define a server-independent client adapter contract and version-based registry.
 - [x] Register the initial Silkroad client 1.611 identity independently from the DuckRoad server profile.
+- [x] Track stable runtime identities for all executable-fingerprint-verified client processes, preserving session IDs across refreshes and removing exited processes.
+- [ ] Establish character-login and selected-character state separately; verified process sessions are not logged-in character sessions.
 - [ ] Implement and verify client-specific telemetry readers; version registration alone is not telemetry support.
 - [ ] Connect a verified client telemetry provider.
+- [x] Add a session registry for verified client processes and feed it from periodic connection-page refreshes.
 
 ## Phase 3 — Skills and client assets
 - [x] Safe skill icon path normalization and metadata catalog.
