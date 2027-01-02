@@ -99,6 +99,6 @@ public static partial class PluginManifestValidator
         return false;
     }
 
-    [GeneratedRegex("^[a-z0-9][a-z0-9.-]{0,63}$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)*$", RegexOptions.CultureInvariant)]
     private static partial Regex PluginIdRegex();
 }
