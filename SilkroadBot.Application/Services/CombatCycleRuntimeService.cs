@@ -83,6 +83,12 @@ public sealed class CombatCycleRuntimeService
         var target = AttackDecisionEngine.Evaluate(
             character.CharacterLevel.Value, character.X.Value, character.Y.Value,
             monsterSnapshot.Monsters, targetSettings);
+        if (target.Status == AttackDecisionStatus.WaitingForTelemetry)
+            return Result(CombatCycleStatus.WaitingForTelemetry, target, null, TimeSpan.Zero,
+                target.Reason);
+        if (target.Status == AttackDecisionStatus.InvalidTelemetry)
+            return Result(CombatCycleStatus.InvalidConfiguration, target, null, TimeSpan.Zero,
+                target.Reason);
         if (!target.CanAttack)
             return Result(CombatCycleStatus.NoEligibleTarget, target, null, TimeSpan.Zero,
                 target.Reason);
