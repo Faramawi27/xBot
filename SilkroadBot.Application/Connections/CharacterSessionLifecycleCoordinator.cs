@@ -94,6 +94,9 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
             characterStore.Clear(sessionId);
             skillSessionManager.Stop(sessionId);
             skillStore.Clear(sessionId);
+            inventoryStore?.Clear(sessionId);
+            partyStore?.Clear(sessionId);
+            petStore?.Clear(sessionId);
         }
     }
 }
