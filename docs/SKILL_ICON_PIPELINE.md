@@ -86,7 +86,7 @@ Prefer an independently implemented, read-only PK2 reader and a clearly licensed
 - A dedicated Skills page is integrated into main navigation. It can select a local Media.pk2, read `icon/icon_default.ddj` through the read-only archive reader, extract the DDS payload, decode it, and preview the default icon.
 - The page performs archive reading and DDJ extraction on a background task; WPF bitmap creation and display happen after returning to the UI thread.
 - A thread-safe bounded LRU cache stores frozen WPF bitmaps (256 entries by default), keyed by canonical archive path, archive length, last-write timestamp, and normalized entry path. The Skills page now reuses the cached default icon when the same unchanged archive is selected again.
-- The cache is currently owned by the Skills page; sharing it with Attack and Buff views will follow when those views consume skill reference metadata.
+- The WPF layer exposes one application-wide `SkillIconCache.Shared` instance. The Skills page uses it now; future Attack and Buff views can reuse the same frozen bitmaps without introducing duplicate caches. Cache keys normalize safe icon paths through `SkillIconPathResolver`.
 - A normalized `SkillReferenceMetadata` contract and validated `SkillReferenceCatalog` are implemented and unit-tested.
 - An explicit-layout tabular text reader is implemented and tested for headers, BOM, malformed rows, empty icons, and duplicate IDs. This is an import adapter for documented/exported tables, not a native proprietary reference-file parser.
 - Client-specific reference-file parsing and actual character-skill listing remain outstanding. Encrypted PK2 indexes remain unsupported. The Skills page now falls back to the default icon when an individual icon entry is absent.
