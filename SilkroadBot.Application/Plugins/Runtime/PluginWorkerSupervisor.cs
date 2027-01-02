@@ -47,7 +47,7 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
             if (_sessions.ContainsKey(pluginId))
                 throw new InvalidOperationException("A worker for this plugin is already running.");
             if (_statuses.TryGetValue(pluginId, out var current) &&
-                current.State is PluginWorkerState.Starting or PluginWorkerState.ProcessStarted or PluginWorkerState.Stopping)
+                current.State is PluginWorkerState.Starting or PluginWorkerState.ProcessStarted or PluginWorkerState.Ready or PluginWorkerState.Stopping)
                 throw new InvalidOperationException("A worker for this plugin is already active.");
             SetStatusLocked(new PluginWorkerStatus(pluginId, PluginWorkerState.Starting, DateTimeOffset.UtcNow));
         }
@@ -70,7 +70,7 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
                 }
 
                 _sessions.Add(pluginId, session);
-                var status = new PluginWorkerStatus(pluginId, PluginWorkerState.ProcessStarted, DateTimeOffset.UtcNow);
+                var status = new PluginWorkerStatus(pluginId, PluginWorkerState.Ready, DateTimeOffset.UtcNow);
                 SetStatusLocked(status);
                 _ = ObserveExitAsync(session);
                 return status;
