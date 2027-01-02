@@ -109,6 +109,22 @@ public sealed class PluginManagementService
         return _workers.SendUiActionAsync(pluginId, actionId, cancellationToken).AsTask();
     }
 
+    public Task InvokeUiControlChangedAsync(
+        string pluginId,
+        string controlId,
+        string value,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(controlId);
+        ArgumentNullException.ThrowIfNull(value);
+        if (!_grants.IsGranted(pluginId, PluginPermission.UiPanel))
+            throw new UnauthorizedAccessException("UiPanel permission is required.");
+        if (_uiPanels is null || !_uiPanels.IsControlValueValid(pluginId, controlId, value))
+            throw new InvalidOperationException("The plugin UI control or its value is not available.");
+        return _workers.SendUiControlChangedAsync(pluginId, controlId, value, cancellationToken).AsTask();
+    }
+
     public PluginWorkerStatus? GetWorkerStatus(string pluginId) => _workers.GetStatus(pluginId);
 
     public IReadOnlyList<PluginWorkerStatus> GetWorkerStatuses() => _workers.GetStatuses();
