@@ -75,7 +75,8 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [ ] Implement the planned Python runtime/API and custom plugin UI bridge.
 - [x] Add a sample Python plugin demonstrating the worker bootstrap and event callback contract.
 - [x] Add automated Python SDK protocol tests and run them in GitHub Actions alongside the .NET suite.
-- [ ] Implement worker-to-host request/response routing and the permission-checked capability broker.
+- [x] Implement correlated worker-to-host request/response IPC and the first read-only capability broker: current character/session data requires CharacterRead; learned skills require SkillsRead.
+- [ ] Build the plugin permission approval UI and persistent grant management.
 - [ ] Define any phBot compatibility layer independently; do not copy code without verified licensing.
 
 ## Phase 5 — Navigation and task framework
