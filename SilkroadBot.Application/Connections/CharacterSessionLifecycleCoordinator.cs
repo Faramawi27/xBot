@@ -14,6 +14,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
     private readonly SilkroadBot.Application.Inventory.InventoryStateStore? inventoryStore;
     private readonly SilkroadBot.Application.Party.PartyStateStore? partyStore;
     private readonly SilkroadBot.Application.Pets.PetStateStore? petStore;
+    private readonly SilkroadBot.Application.Training.CharacterTrainingTelemetryStateStore? trainingTelemetryStore;
     private HashSet<Guid> activeSessionIds = [];
     private bool disposed;
 
@@ -24,7 +25,8 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
         SilkroadBot.Application.Skills.CharacterSkillSessionManager skillSessionManager,
         SilkroadBot.Application.Inventory.InventoryStateStore? inventoryStore = null,
         SilkroadBot.Application.Party.PartyStateStore? partyStore = null,
-        SilkroadBot.Application.Pets.PetStateStore? petStore = null)
+        SilkroadBot.Application.Pets.PetStateStore? petStore = null,
+        SilkroadBot.Application.Training.CharacterTrainingTelemetryStateStore? trainingTelemetryStore = null)
     {
         this.processRegistry = processRegistry ?? throw new ArgumentNullException(nameof(processRegistry));
         this.characterStore = characterStore ?? throw new ArgumentNullException(nameof(characterStore));
@@ -33,6 +35,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
         this.inventoryStore = inventoryStore;
         this.partyStore = partyStore;
         this.petStore = petStore;
+        this.trainingTelemetryStore = trainingTelemetryStore;
 
         processRegistry.SessionsChanged += OnSessionsChanged;
         Reconcile(processRegistry.GetCurrent());
@@ -72,6 +75,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
             inventoryStore?.Clear(sessionId);
             partyStore?.Clear(sessionId);
             petStore?.Clear(sessionId);
+            trainingTelemetryStore?.Clear(sessionId);
         }
     }
 
