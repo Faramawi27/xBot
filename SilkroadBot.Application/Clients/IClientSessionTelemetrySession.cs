@@ -4,6 +4,7 @@ using SilkroadBot.Application.Party;
 using SilkroadBot.Application.Pets;
 using SilkroadBot.Application.Training;
 using SilkroadBot.Application.Combat;
+using SilkroadBot.Application.Navigation;
 
 namespace SilkroadBot.Application.Clients;
 
@@ -20,4 +21,5 @@ public interface IClientSessionTelemetrySession : IDisposable
     ICharacterPetProvider? PetProvider => null;
     ICharacterTrainingTelemetryProvider? TrainingTelemetryProvider => null;
     IMonsterTelemetryProvider? MonsterTelemetryProvider => null;
+    ICharacterWorldPositionProvider? WorldPositionProvider => null;
 }
