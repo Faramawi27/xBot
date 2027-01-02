@@ -7,6 +7,7 @@ public enum PluginPermission
     SkillsRead,
     InventoryRead,
     PartyRead,
+    PetsRead,
     UiPanel,
     PluginStorage
 }
