@@ -35,9 +35,13 @@ Supported message types:
 - Maximum encoded message size is 1 MiB; JSON nesting depth is limited to 16.
 - No plugin code is executed by the codec.
 
+## Stream framing foundation
+
+The application now includes a length-prefixed stream framing primitive. Each frame starts with a 4-byte big-endian signed length followed by exactly that many JSON bytes. The reader rejects zero, negative, and over-1-MiB lengths, detects truncated headers/payloads, supports clean end-of-stream, and propagates cancellation. The writer enforces the same bounds and flushes after each frame. The framing primitive is transport-agnostic and does not create or authenticate a pipe/socket.
+
 ## Required next transport layer
 
-The transport implementation must add explicit message framing, request/response correlation, handshake timeout, bounded queues, worker exit detection, graceful shutdown followed by forced termination, and cancellation. It must authenticate the worker connection to the expected plugin instance and must not accept a plugin ID supplied by an untrusted worker as proof of identity.
+The host/worker transport must add request/response correlation, handshake timeout, bounded queues, worker exit detection, graceful shutdown followed by forced termination, and cancellation. It must authenticate the worker connection to the expected plugin instance and must not accept a plugin ID supplied by an untrusted worker as proof of identity. It must authenticate the worker connection to the expected plugin instance and must not accept a plugin ID supplied by an untrusted worker as proof of identity.
 
 ## Security boundary
 
