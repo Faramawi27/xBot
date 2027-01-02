@@ -45,6 +45,32 @@ public sealed class PluginManagementServiceTests
     }
 
 
+
+    [Fact]
+    public async Task InvokeUiActionAsync_SendsOnlyPublishedActionToRunningWorker()
+    {
+        using var fixture = new PluginFixture("ui.panel");
+        var grants = new PluginPermissionGrantStore();
+        grants.Grant("sample.test", PluginPermission.UiPanel);
+        var panels = new PluginUiPanelStore();
+        using var document = JsonDocument.Parse("""{"title":"Panel","items":[],"actions":[{"id":"refresh","label":"Refresh"}]}""");
+        panels.Publish("sample.test", document.RootElement);
+        var session = new FakeSession("sample.test");
+        var manager = new PluginManagementService(
+            new PluginManifestDiscovery(),
+            grants,
+            new PluginWorkerSupervisor(new FakeLauncher(session)),
+            fixture.Root,
+            panels);
+        manager.Refresh();
+        await manager.StartAsync("sample.test");
+
+        await manager.InvokeUiActionAsync("sample.test", "refresh");
+
+        Assert.Equal("refresh", session.LastActionId);
+        await manager.StopAsync("sample.test");
+    }
+
     [Fact]
     public void SetPermission_RevokingUiPanelPermissionClearsPublishedPanel()
     {
@@ -111,6 +137,12 @@ public sealed class PluginManagementServiceTests
         private readonly TaskCompletionSource _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public string PluginId { get; } = pluginId;
         public int StartedCount { get; set; }
+        public string? LastActionId { get; private set; }
+        public ValueTask SendUiActionAsync(string actionId, CancellationToken cancellationToken = default)
+        {
+            LastActionId = actionId;
+            return ValueTask.CompletedTask;
+        }
         public bool HasExited => _exit.Task.IsCompleted;
         public Task WaitForExitAsync(CancellationToken cancellationToken = default) => _exit.Task.WaitAsync(cancellationToken);
         public void SetRequestHandler(Func<PluginIpcEnvelope, CancellationToken, ValueTask<PluginIpcEnvelope>> handler) { }
