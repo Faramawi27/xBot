@@ -35,8 +35,8 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [ ] Implement encrypted PK2 support only after the format/key handling is independently verified and covered by tests.
 - [ ] Implement native client reference-file parsing after its actual format is established.
 - [x] Publish imported metadata through a thread-safe shared catalog store and use a shared icon cache in the Skills configuration page.
+- [x] Search imported skills by ID, name, or icon path in the Skills library.
 - [ ] Connect shared catalog and icon cache consumers to Attack and Buff configuration.
-- [ ] Connect the catalog and shared icon cache to Attack and Buff configuration.
 - [ ] Verify real icons against the target DuckRoad client.
 
 ## Phase 4 — Event and plugin foundation
