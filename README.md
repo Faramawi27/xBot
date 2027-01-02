@@ -1,67 +1,62 @@
 # xBot
 
-**xBot** is an independent, open-source project for building a modular Silkroad Online companion and automation framework.
+**xBot** is an independent, open-source Silkroad Online companion and automation framework under active development.
 
-The project is being developed in C# on modern .NET, with a WPF desktop application. Its initial engineering focus is reliable client management, clear separation of responsibilities, testability, and a documented extension model.
+The current desktop application uses C#/.NET 10, WPF, SQLite, and Entity Framework Core. The repository contains working client-process management, profile persistence, connection probing, domain decision logic for combat/training, and a Skills Library pipeline. It does **not** yet contain a live in-game automation engine or verified character telemetry for DuckRoad.
 
-> **Development status:** Early development. The repository currently contains project documentation and planning material. Features listed below are goals, not claims of implemented or verified functionality.
+## Current implemented areas
 
-## Project goals
+- WPF desktop shell with Dashboard, Characters, Connection, Training, Skills, Inventory, Party, Pets, Scripts, Settings, and Client Manager pages.
+- Local SQLite persistence for characters, profiles, and server definitions; additive EF Core migrations.
+- Client instance profile management with atomic JSON writes and malformed-file preservation.
+- Detection of running `sro_client` processes, executable metadata, and cached SHA-256 fingerprints.
+- Explicit separation of process detection, executable fingerprint verification, TCP reachability, login state, and bot-engine state.
+- DuckRoad adapter profile for client version 1.611. Its endpoint and expected executable hash are configuration/compatibility data, not proof that the current local client matches.
+- Pure decision engines for selecting eligible combat targets and training areas. These engines evaluate supplied telemetry; they do not send game commands.
+- Skills Library: explicit-column TSV/TXT import, validated skill catalog, safe icon paths, read-only unencrypted PK2 reading, DDJ/DDS validation and decoding, default-icon fallback, and bounded WPF bitmap caching.
 
-- Manage configured Silkroad client installations and running client processes.
-- Support multiple client instances through explicit instance profiles.
-- Separate client-family compatibility from server connection profiles.
-- Provide a modular bot engine with clear lifecycle and cancellation behavior.
-- Build an event-driven application API and plugin system.
-- Add profiles, navigation data, task scheduling, logging, and a maintainable desktop manager.
-- Keep the project understandable, testable, and welcoming to contributors.
+## Current limitations
 
-## Planned technology
+- No live character/monster telemetry provider is connected to DuckRoad.
+- No bot engine currently executes movement, combat, skills, or training commands. The Start Bot UI is not a live engine.
+- Encrypted PK2 indexes are detected but unsupported.
+- Skill reference import currently requires a verified tab-separated export and explicit column mapping. Native proprietary reference-file parsing is not implemented.
+- Actual Media.pk2 rendering against the user's DuckRoad installation has not been verified in this repository environment.
+- Python plugin runtime, plugin permission/hosting model, and phBot-style compatibility API are design work, not implemented features.
+- DuckRoad compatibility is not verified until the configured client's executable hash and permitted live-client observations are validated.
 
-- C# / .NET
-- WPF desktop UI
-- SQLite for local application data
-- Entity Framework Core
-- Dependency injection and hosted services
-- xUnit for automated tests
+## Build and test
 
-## Planned solution layout
+Requirements:
+- Windows 10/11
+- .NET 10 SDK
 
-```text
-xBot/
-├── src/
-│   ├── xBot.Desktop/
-│   ├── xBot.Domain/
-│   ├── xBot.Application/
-│   └── xBot.Infrastructure/
-├── tests/
-│   └── xBot.UnitTests/
-├── docs/
-│   ├── architecture.md
-│   ├── roadmap.md
-│   └── compatibility.md
-├── .editorconfig
-├── .gitignore
-└── README.md
+Build and run unit tests:
+
+```powershell
+dotnet restore SilkroadBot.sln
+dotnet build SilkroadBot.sln --configuration Release --no-restore
+dotnet test tests/SilkroadBot.UnitTests/SilkroadBot.UnitTests.csproj --configuration Release --no-build
 ```
 
-The existing local solution may use the historical `SilkroadBot.*` project names. Renaming or moving those projects is intentionally deferred until the current source tree and database migrations have been reviewed. No existing database should be deleted or overwritten as part of that work.
+The GitHub Actions workflow builds the solution on Windows with .NET 10 and runs the xUnit test suite.
 
-## Safety and project boundaries
+## Data and privacy
 
-xBot is intended for independent development. The project will not include features designed to bypass anti-cheat or access controls, conceal unauthorized activity, steal credentials, exploit servers, or circumvent game protections. Any client integration must be documented, permission-aware, and reviewed for security and legal implications.
+Runtime SQLite data is stored under:
 
-Do not commit:
-- Passwords, tokens, private keys, or server credentials.
-- Personal data, production databases, or database backups.
-- Local machine paths or environment-specific secrets.
-- Build output, IDE caches, or unreviewed third-party binaries.
-- Proprietary phBot code or other material without redistribution rights.
+`%LOCALAPPDATA%\SilkroadBot\silkroadbot.db`
 
-## Getting started
+Client instance metadata is stored under:
 
-The application source and build instructions will be added after the existing local solution has been audited and safely brought into this repository. Until then, see [the architecture](docs/architecture.md) and [the roadmap](docs/roadmap.md).
+`%LOCALAPPDATA%\SilkroadBot\client-instances.json`
+
+Do not delete or replace existing databases as part of development. Do not commit passwords, tokens, private server credentials, personal data, production databases, proprietary client assets, or unreviewed binaries.
+
+## Project boundaries
+
+xBot will not implement anti-cheat bypass, stealth/evasion, credential theft, server exploitation, CAPTCHA bypass, or unauthorized packet injection. Client integration must use documented, authorized interfaces and clearly report what has and has not been verified.
 
 ## Contributing
 
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Do not submit credentials, proprietary code, or security-circumvention functionality.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [the architecture blueprint](docs/architecture.md), [the roadmap](docs/roadmap.md), and [compatibility tracking](docs/compatibility.md).
