@@ -1,8 +1,11 @@
 using Microsoft.Win32;
 using SilkroadBot.Application.Skills;
+using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 
 namespace SilkroadBot.Skills;
 
@@ -10,6 +13,7 @@ public partial class SkillsPage : UserControl
 {
     private readonly SkillIconCache iconCache = SkillIconCache.Shared;
     private readonly SkillReferenceCatalogStore catalogStore = SkillReferenceCatalogStore.Shared;
+    private ICollectionView? skillsView;
     private string? selectedArchivePath;
     private int previewRequestVersion;
 
@@ -109,6 +113,8 @@ public partial class SkillsPage : UserControl
         previewRequestVersion++;
         ArchiveStatusText.Text = "Importing skill reference rows...";
         SkillsGrid.ItemsSource = null;
+        skillsView = null;
+        SkillCountText.Text = "0 skills";
         IsEnabled = false;
 
         try
@@ -154,7 +160,10 @@ public partial class SkillsPage : UserControl
             }
 
             catalogStore.Publish(result.Catalog);
-            SkillsGrid.ItemsSource = result.Catalog.Skills;
+            skillsView = CollectionViewSource.GetDefaultView(result.Catalog.Skills);
+            skillsView.Filter = IsSkillVisible;
+            SkillsGrid.ItemsSource = skillsView;
+            UpdateSkillCount();
             ArchiveStatusText.Text = $"Imported {result.Catalog.Count:N0} skills. Select a row to load its icon from Media.pk2.";
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -167,6 +176,34 @@ public partial class SkillsPage : UserControl
         }
     }
 
+    private void SkillSearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        skillsView?.Refresh();
+        UpdateSkillCount();
+    }
+
+    private bool IsSkillVisible(object item)
+    {
+        if (item is not SkillReferenceMetadata skill)
+            return false;
+
+        var query = SkillSearchTextBox.Text.Trim();
+        if (query.Length == 0)
+            return true;
+
+        return skill.SkillId.ToString(CultureInfo.InvariantCulture).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+               skill.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+               (skill.UiIconFile?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false);
+    }
+
+    private void UpdateSkillCount()
+    {
+        var visibleCount = skillsView?.Cast<object>().Count() ?? 0;
+        var totalCount = catalogStore.Current?.Count ?? 0;
+        SkillCountText.Text = visibleCount == totalCount
+            ? $"{totalCount:N0} skills"
+            : $"{visibleCount:N0} / {totalCount:N0} skills";
+    }
 
     private async void SkillsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
