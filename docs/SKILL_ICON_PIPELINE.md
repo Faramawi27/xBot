@@ -98,9 +98,9 @@ Prefer an independently implemented, read-only PK2 reader and a clearly licensed
 
 ## Skills page integration
 
-The Skills page can import a tab-separated text export with the explicit default
-column mapping: skill ID at column 0, name at column 1, and UI icon filename
-at column 2. The first-row header option is exposed in the UI. This is an
+The Skills page can import a tab-separated text export. Its UI exposes
+zero-based column indexes for skill ID, name, and UI icon filename (defaults
+0, 1, and 2), plus an option to skip a first-row header. This is an
 interchange format for verified exports, not a parser for proprietary binary
 reference files.
 
