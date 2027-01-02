@@ -325,6 +325,49 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
             }
         }
 
+        public async ValueTask SendUiControlChangedAsync(
+            string controlId,
+            string value,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(controlId);
+            ArgumentNullException.ThrowIfNull(value);
+            if (controlId.Length > 64 || value.Length > 500 ||
+                !controlId.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-'))
+                throw new ArgumentException("Plugin UI control value is invalid.");
+
+            var payload = System.Text.Json.JsonSerializer.SerializeToElement(new
+            {
+                eventId = Guid.NewGuid(),
+                eventName = "plugin.ui.control.changed",
+                contractVersion = 1,
+                controlId,
+                value,
+                occurredAt = DateTimeOffset.UtcNow
+            });
+            var envelope = new PluginIpcEnvelope(
+                PluginIpcEnvelopeCodec.CurrentProtocolVersion,
+                PluginIpcMessageType.Event,
+                Guid.NewGuid(),
+                PluginId,
+                payload);
+            if (!PluginIpcEnvelopeCodec.TryEncode(envelope, out var bytes, out _))
+                throw new InvalidOperationException("Could not encode plugin UI control event.");
+
+            await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                if (HasExited)
+                    throw new InvalidOperationException("The plugin worker has exited.");
+                await PluginIpcFrameTransport.WriteFrameAsync(
+                    process.StandardInput.BaseStream, bytes, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                _writeLock.Release();
+            }
+        }
+
         public async ValueTask SendShutdownAsync(CancellationToken cancellationToken = default)
         {
             if (HasExited)
