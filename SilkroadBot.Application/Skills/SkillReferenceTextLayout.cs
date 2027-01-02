@@ -15,6 +15,9 @@ public sealed record SkillReferenceTextLayout(
         SkillIdColumn >= 0 &&
         NameColumn >= 0 &&
         UiIconFileColumn >= 0 &&
+        SkillIdColumn != NameColumn &&
+        SkillIdColumn != UiIconFileColumn &&
+        NameColumn != UiIconFileColumn &&
         Delimiter != '\r' &&
         Delimiter != '\n' &&
         Delimiter != '\0';
