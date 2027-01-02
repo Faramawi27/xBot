@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "nodes": [
+    { "id": "demo-start", "x": 100, "y": 100, "region": "SYNTHETIC DEMO - NOT GAME DATA" },
+    { "id": "demo-crossroads", "x": 150, "y": 100, "region": "SYNTHETIC DEMO - NOT GAME DATA" },
+    { "id": "demo-destination", "x": 200, "y": 150, "region": "SYNTHETIC DEMO - NOT GAME DATA" }
+  ],
+  "edges": [
+    { "from": "demo-start", "to": "demo-crossroads", "cost": 50, "bidirectional": true },
+    { "from": "demo-crossroads", "to": "demo-destination", "cost": 70.71, "bidirectional": true }
+  ]
+}
