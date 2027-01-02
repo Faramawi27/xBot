@@ -65,10 +65,10 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 ## Phase 4 — Event and plugin foundation
 - [x] Define versioned host-to-plugin event envelopes and typed character-session/learned-skill event payloads.
 - [x] Add a permission-aware asynchronous in-process dispatcher with subscription disposal, dispatch-time grant checks, cancellation propagation, and per-handler fault isolation; Python IPC transport and live adapter emission remain pending.
-- [x] Define a bounded, versioned JSON IPC envelope codec and length-prefixed stream framing for the Python worker boundary, with strict fields, message allowlisting, cancellation, and payload-size/depth limits; authenticated pipe/socket setup and worker lifecycle remain pending.
+- [x] Define a bounded, versioned JSON IPC envelope codec and length-prefixed stream framing for the Python worker boundary, with strict fields, message allowlisting, cancellation, and payload-size/depth limits; authenticated channel setup, Python bootstrap, and worker-ready handshake remain pending.
 - [x] Define a versioned Python plugin manifest, validate IDs/versions/API compatibility, reject unsafe entry-point paths, and map only known requested capabilities.
 - [x] Implement per-folder plugin manifest discovery, strict bounded JSON parsing, entry-point existence checks, and per-plugin failure isolation; discovery never executes code or grants requested permissions.
-- [ ] Implement plugin lifecycle, cancellation, and fault isolation.
+- [x] Implement Python worker process launch/supervision with per-plugin ownership, status tracking, unexpected-exit monitoring, graceful shutdown, and forced process-tree termination; Python bootstrap/ready handshake and IPC request routing remain pending.
 - [x] Add a thread-safe, in-memory permission grant store with no implicit grants and explicit grant/revoke/clear operations; approval UI and runtime enforcement remain pending.
 - [ ] Implement the planned Python runtime/API and custom plugin UI bridge.
 - [ ] Add sample plugins and SDK tests.
