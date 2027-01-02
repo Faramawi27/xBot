@@ -3,6 +3,7 @@ using SilkroadBot.Application.Skills;
 using SilkroadBot.Application.Inventory;
 using SilkroadBot.Application.Party;
 using SilkroadBot.Application.Pets;
+using SilkroadBot.Application.Tasks;
 
 namespace SilkroadBot.UnitTests;
 
@@ -78,6 +79,38 @@ public sealed class CharacterSessionLifecycleCoordinatorTests
         Assert.False(characterStore.TryGetCurrent(session.SessionId, out _));
         Assert.False(skillStore.GetSessionIds().Contains(session.SessionId));
         Assert.Empty(coordinator.ActiveSessionIds);
+    }
+
+    [Fact]
+    public async Task ProcessExit_RequestsCancellationOfActiveTask()
+    {
+        var registry = new VerifiedClientProcessSessionRegistry();
+        var characterStore = new CharacterSessionStateStore();
+        var skillStore = new CharacterSkillStateStore();
+        using var skillManager = new CharacterSkillSessionManager(skillStore);
+        var taskCoordinator = new BotTaskCoordinator();
+        using var lifecycle = new CharacterSessionLifecycleCoordinator(
+            registry, characterStore, skillStore, skillManager, taskCoordinator: taskCoordinator);
+        var session = Assert.Single(registry.Refresh([VerifiedClient(303)]));
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        taskCoordinator.Start(session.SessionId, new CancellationTask(started));
+        await started.Task;
+        registry.Refresh([]);
+
+        Assert.True(await taskCoordinator.StopAsync(session.SessionId));
+        Assert.Equal(BotTaskState.Cancelled, taskCoordinator.GetSnapshot(session.SessionId)?.State);
+    }
+
+    private sealed class CancellationTask(TaskCompletionSource started) : IBotTask
+    {
+        public string Id => "test-cancellation";
+        public async Task ExecuteAsync(BotTaskContext context, IProgress<BotTaskProgress> progress,
+            CancellationToken cancellationToken)
+        {
+            started.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
     }
 
     private static GameClientSessionResult VerifiedClient(int processId) =>
