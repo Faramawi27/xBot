@@ -32,7 +32,7 @@ public static class NavigationRoutePlanner
 
         if (StringComparer.Ordinal.Equals(startNodeId, destinationNodeId))
             return new NavigationRoute(NavigationRouteStatus.Found,
-                Array.AsReadOnly([startNodeId]), 0, "Start and destination are the same node.");
+                Array.AsReadOnly(new[] { startNodeId }), 0, "Start and destination are the same node.");
 
         var distances = new Dictionary<string, double>(StringComparer.Ordinal)
         {
