@@ -21,7 +21,6 @@ The SDK reserves stdout for framed IPC; use `log()` for stderr diagnostics. It a
 ## Lifecycle states
 
 - `Starting`: the host accepted the launch request and is starting the process.
-- `ProcessStarted`: reserved intermediate state for process creation.
 - `Ready`: the worker completed the validated ready handshake.
 - `Stopping`: the host requested shutdown.
 - `Stopped`: the process exited and the session was released.
