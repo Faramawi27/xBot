@@ -62,7 +62,8 @@
             <DataGrid x:Name="SkillsGrid" AutoGenerateColumns="False"
                       IsReadOnly="True" CanUserAddRows="False"
                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                      SelectionMode="Single" RowHeaderWidth="0">
+                      SelectionMode="Single" RowHeaderWidth="0"
+                      SelectionChanged="SkillsGrid_SelectionChanged">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Skill ID" Binding="{Binding SkillId}" Width="100"/>
                     <DataGridTextColumn Header="Skill name" Binding="{Binding Name}" Width="2*"/>
@@ -78,7 +79,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="ArchiveStatusText"
-                       Text="Select a Media.pk2 archive and a tab-separated skill reference export."
+                       Text="Select a Media.pk2 archive and a tab-separated skill reference export. Select a skill row to preview its icon."
                        Foreground="#6B7280" VerticalAlignment="Center"
                        TextWrapping="Wrap" Margin="0,0,12,0"/>
             <Border Grid.Column="1" Width="72" Height="72" Background="#F1F3F5"
