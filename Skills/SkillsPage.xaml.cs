@@ -9,6 +9,7 @@ namespace SilkroadBot.Skills;
 public partial class SkillsPage : UserControl
 {
     private readonly SkillIconCache iconCache = new();
+    private string? selectedArchivePath;
 
     public SkillsPage()
     {
@@ -28,6 +29,7 @@ public partial class SkillsPage : UserControl
         if (dialog.ShowDialog() != true)
             return;
 
+        selectedArchivePath = dialog.FileName;
         ArchivePathText.Text = dialog.FileName;
         DefaultIconImage.Source = null;
         ArchiveStatusText.Text = "Checking the icon cache...";
@@ -132,7 +134,7 @@ public partial class SkillsPage : UserControl
             }
 
             SkillsGrid.ItemsSource = result.Catalog.Skills;
-            ArchiveStatusText.Text = $"Imported {result.Catalog.Count:N0} skills. Icon archive paths are normalized; icon previews for each skill are the next integration step.";
+            ArchiveStatusText.Text = $"Imported {result.Catalog.Count:N0} skills. Select a row to load its icon from Media.pk2.";
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
@@ -142,6 +144,72 @@ public partial class SkillsPage : UserControl
         {
             IsEnabled = true;
         }
+    }
+
+
+    private async void SkillsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (SkillsGrid.SelectedItem is not SkillReferenceMetadata skill)
+            return;
+
+        if (string.IsNullOrWhiteSpace(selectedArchivePath))
+        {
+            ArchiveStatusText.Text = $"Selected {skill.Name} ({skill.SkillId}). Select Media.pk2 to preview its icon.";
+            return;
+        }
+
+        var archivePath = selectedArchivePath;
+        var entryPath = skill.IconArchivePath;
+        ArchiveStatusText.Text = $"Loading icon for {skill.Name}...";
+        try
+        {
+            if (iconCache.TryGet(archivePath, entryPath, out var cachedBitmap))
+            {
+                DefaultIconImage.Source = cachedBitmap;
+                ArchiveStatusText.Text = $"Icon for {skill.Name} loaded from cache.";
+                return;
+            }
+
+            var result = await Task.Run(() => ReadSkillIcon(archivePath, entryPath));
+            if (result.Error is not null || result.Dds is null)
+            {
+                ArchiveStatusText.Text = result.Error ?? $"No icon data found for {skill.Name}.";
+                return;
+            }
+
+            if (!DdsBitmapSourceFactory.TryCreate(result.Dds, out var bitmap, out var decodeError) ||
+                bitmap is null)
+            {
+                ArchiveStatusText.Text = decodeError.Length > 0
+                    ? decodeError
+                    : $"Could not decode the icon for {skill.Name}.";
+                return;
+            }
+
+            iconCache.TryAdd(archivePath, entryPath, bitmap);
+            DefaultIconImage.Source = bitmap;
+            ArchiveStatusText.Text = $"Showing icon for {skill.Name} (ID {skill.SkillId}).";
+        }
+        catch (Exception ex) when (
+            ex is IOException ||
+            ex is UnauthorizedAccessException ||
+            ex is InvalidDataException ||
+            ex is NotSupportedException)
+        {
+            ArchiveStatusText.Text = $"Could not load skill icon: {ex.Message}";
+        }
+    }
+
+    private static (byte[]? Dds, string? Error) ReadSkillIcon(string archivePath, string entryPath)
+    {
+        using var archive = new Pk2ReadOnlyArchive(archivePath);
+        if (!archive.TryReadFile(entryPath, out var ddj, out var readError))
+            return (null, readError);
+
+        if (!DdjPayloadReader.TryExtractDds(ddj, out var dds, out var extractError))
+            return (null, extractError);
+
+        return (dds, null);
     }
 
     private static (byte[]? Dds, string? Error) ReadDefaultIcon(string archivePath)
