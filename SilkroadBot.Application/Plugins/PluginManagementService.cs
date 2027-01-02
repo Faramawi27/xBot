@@ -29,6 +29,12 @@ public sealed class PluginManagementService
 
     public string PluginsRoot => _pluginsRoot;
 
+    public event Action<PluginWorkerStatus>? WorkerStatusChanged
+    {
+        add => _workers.StatusChanged += value;
+        remove => _workers.StatusChanged -= value;
+    }
+
     public PluginDiscoveryResult Refresh()
     {
         Directory.CreateDirectory(_pluginsRoot);
