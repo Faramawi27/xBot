@@ -1,5 +1,6 @@
 using SilkroadBot.Application.Plugins;
 using SilkroadBot.Application.Plugins.Runtime;
+using SilkroadBot.Application.Plugins.Events;
 
 namespace SilkroadBot.UnitTests;
 
@@ -148,6 +149,9 @@ public sealed class PluginWorkerSupervisorTests
 
         public Task WaitForExitAsync(CancellationToken cancellationToken = default) =>
             _exit.Task.WaitAsync(cancellationToken);
+
+        public ValueTask SendEventAsync(PluginEvent pluginEvent, CancellationToken cancellationToken = default) =>
+            ValueTask.CompletedTask;
 
         public ValueTask SendShutdownAsync(CancellationToken cancellationToken = default)
         {
