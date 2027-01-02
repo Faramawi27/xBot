@@ -434,10 +434,69 @@
 
                 <Grid>
 
-                    <Button Content="⌖   Navigation"
-                            Tag="Navigation"
-                            Click="NavigationButton_Click"
-                            Style="{StaticResource NavButton}"/>
+                    <Grid x:Name="NavigationPage" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="0,0,0,18">
+                            <TextBlock Text="Navigation Planner" FontSize="23" FontWeight="Bold"/>
+                            <TextBlock Text="Import a documented xBot graph, choose a verified client session and calculate a route. This page does not move the character."
+                                       Foreground="#6B7280" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Border Grid.Row="1" Background="#F5F6F8" BorderBrush="#E5E7EB"
+                                BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                    <TextBlock Text="Verified Client Session" FontWeight="SemiBold" Margin="0,0,0,7"/>
+                                    <ComboBox x:Name="NavigationSessionComboBox" Height="36"
+                                              DisplayMemberPath="Label" SelectedValuePath="SessionId"/>
+                                    <Button Content="REFRESH SESSIONS" Height="30" Margin="0,7,0,0"
+                                            Click="RefreshNavigationSessionsButton_Click"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                    <TextBlock Text="Destination Node" FontWeight="SemiBold" Margin="0,0,0,7"/>
+                                    <ComboBox x:Name="NavigationDestinationComboBox" Height="36"
+                                              DisplayMemberPath="Label" SelectedValuePath="NodeId"/>
+                                    <Button x:Name="LoadNavigationGraphButton" Content="LOAD GRAPH JSON"
+                                            Height="30" Margin="0,7,0,0"
+                                            Click="LoadNavigationGraphButton_Click"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                                    <TextBlock Text="Max Snap Distance" FontWeight="SemiBold" Margin="0,0,0,7"/>
+                                    <TextBox x:Name="NavigationSnapDistanceTextBox" Height="36"
+                                             Text="20" VerticalContentAlignment="Center" Padding="8"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="3" VerticalAlignment="Bottom">
+                                    <Button x:Name="PlanNavigationRouteButton" Content="PLAN ROUTE"
+                                            Width="120" Height="36" Background="#1F2937" Foreground="White"
+                                            BorderThickness="0" FontWeight="Bold"
+                                            Click="PlanNavigationRouteButton_Click"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Grid Grid.Row="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock x:Name="NavigationStatusText" Grid.Row="0"
+                                       Text="Load an xBot navigation graph to begin."
+                                       Foreground="#6B7280" Margin="0,0,0,10" TextWrapping="Wrap"/>
+                            <TextBox x:Name="NavigationRouteTextBox" Grid.Row="1"
+                                     IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" Padding="12"
+                                     Background="#F9FAFB" BorderBrush="#E5E7EB"
+                                     Text="No route planned."/>
+                        </Grid>
+                    </Grid>
 
                     <skills:SkillsPage x:Name="SkillsPage" Visibility="Collapsed"/>
                     <plugins:PluginsPage x:Name="PluginsPage" Visibility="Collapsed"/>
