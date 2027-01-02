@@ -24,8 +24,10 @@ These links document observed behavior only. xBot must not copy RSBot source cod
 ## Planned xBot architecture
 
 1. **Reference metadata adapter**
-   - Accept skill ID, display name, and the exact `UI_IconFile` value supplied by the active client's reference data.
-   - Keep client-specific reference-data parsing outside the UI.
+   - `SkillReferenceMetadata` now defines the normalized skill ID, display name, and exact `UI_IconFile` value contract.
+   - `SkillReferenceCatalog` validates positive unique IDs and non-empty names, trims display names, and exposes deterministic ID ordering and lookup.
+   - The catalog resolves safe icon archive paths through `SkillIconPathResolver`, with the default icon for missing or unsafe names.
+   - Client-specific reference-data parsing remains outside the UI and is not yet implemented; no undocumented binary format is assumed.
 
 2. **Safe path normalization**
    - Use `SkillIconPathResolver` before archive access.
@@ -84,8 +86,8 @@ Prefer an independently implemented, read-only PK2 reader and a clearly licensed
 - The page performs archive reading and DDJ extraction on a background task; WPF bitmap creation and display happen after returning to the UI thread.
 - A thread-safe bounded LRU cache stores frozen WPF bitmaps (256 entries by default), keyed by canonical archive path, archive length, last-write timestamp, and normalized entry path. The Skills page now reuses the cached default icon when the same unchanged archive is selected again.
 - The cache is currently owned by the Skills page; sharing it with Attack and Buff views will follow when those views consume skill reference metadata.
-- The page does not yet parse skill reference metadata or list individual character skills. Encrypted PK2 indexes remain unsupported.
+- A normalized `SkillReferenceMetadata` contract and validated `SkillReferenceCatalog` are implemented and unit-tested. Client-specific reference-file parsing and actual character-skill listing remain outstanding. Encrypted PK2 indexes remain unsupported.
 - An independent read-only PK2 index reader is implemented for unencrypted archives, with path, offset, directory-chain, and file-size validation. Its entry-name field uses the full 89-byte on-disk field, and its header signature check matches `JoyMax File Manager!`.
 - Encrypted PK2 indexes are detected but not yet decoded.
-- Reference-data integration and bounded icon caching remain outstanding.
+- The metadata contract and catalog are implemented; client-specific reference-data parsing remains outstanding. Bounded icon caching is implemented.
 - No real in-game icon rendering is claimed at this stage.
