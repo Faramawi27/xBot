@@ -255,7 +255,7 @@ class PythonWorkerSdkTests(unittest.TestCase):
                 "Payload": {},
             }))
             process.stdin.flush()
-            self.assertEqual(0, process.wait(timeout=5)
+            self.assertEqual(0, process.wait(timeout=5))
 
 
 if __name__ == "__main__":
