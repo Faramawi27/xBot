@@ -39,7 +39,7 @@ public sealed class SessionNavigationRoutePlanningServiceTests
     [Fact]
     public void Plan_WaitsWhenNoVerifiedPositionIsAvailable()
     {
-        var service = new SessionNavigationRoutePlanningService(new CharacterTrainingTelemetryStateStore());
+        var service = new SessionNavigationRoutePlanningService(new CharacterWorldPositionStateStore());
 
         var result = service.Plan(Guid.NewGuid(), Graph(), "C", 5);
 
@@ -50,7 +50,7 @@ public sealed class SessionNavigationRoutePlanningServiceTests
     [Fact]
     public void Plan_RejectsPositionOutsideGraphSnapRange()
     {
-        var store = new CharacterTrainingTelemetryStateStore();
+        var store = new CharacterWorldPositionStateStore();
         var session = Guid.NewGuid();
         store.Publish(session, Position(100, 100));
         var service = new SessionNavigationRoutePlanningService(store);
@@ -64,7 +64,7 @@ public sealed class SessionNavigationRoutePlanningServiceTests
     [Fact]
     public void Plan_RejectsUnknownDestination()
     {
-        var store = new CharacterTrainingTelemetryStateStore();
+        var store = new CharacterWorldPositionStateStore();
         var session = Guid.NewGuid();
         store.Publish(session, Position(0, 0));
         var service = new SessionNavigationRoutePlanningService(store);
@@ -80,7 +80,7 @@ public sealed class SessionNavigationRoutePlanningServiceTests
         var graph = new NavigationGraph(
             [new NavigationNode("A", 0, 0), new NavigationNode("B", 10, 0)],
             []);
-        var store = new CharacterTrainingTelemetryStateStore();
+        var store = new CharacterWorldPositionStateStore();
         var session = Guid.NewGuid();
         store.Publish(session, Position(0, 0));
         var service = new SessionNavigationRoutePlanningService(store);
@@ -93,7 +93,7 @@ public sealed class SessionNavigationRoutePlanningServiceTests
     [Fact]
     public void Plan_RejectsEmptySession()
     {
-        var service = new SessionNavigationRoutePlanningService(new CharacterTrainingTelemetryStateStore());
+        var service = new SessionNavigationRoutePlanningService(new CharacterWorldPositionStateStore());
 
         var result = service.Plan(Guid.Empty, Graph(), "C", 5);
 
@@ -103,7 +103,7 @@ public sealed class SessionNavigationRoutePlanningServiceTests
     [Fact]
     public void Plan_RejectsInvalidSnapDistance()
     {
-        var service = new SessionNavigationRoutePlanningService(new CharacterTrainingTelemetryStateStore());
+        var service = new SessionNavigationRoutePlanningService(new CharacterWorldPositionStateStore());
 
         var result = service.Plan(Guid.NewGuid(), Graph(), "C", double.NaN);
 
