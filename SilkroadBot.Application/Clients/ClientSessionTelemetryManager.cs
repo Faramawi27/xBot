@@ -6,6 +6,7 @@ using SilkroadBot.Application.Pets;
 using SilkroadBot.Application.Training;
 using SilkroadBot.Application.Combat;
 using SilkroadBot.Application.Plugins.Events;
+using SilkroadBot.Application.Navigation;
 
 namespace SilkroadBot.Application.Clients;
 
@@ -24,6 +25,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
     private readonly PetStateStore petStore;
     private readonly CharacterTrainingTelemetryStateStore trainingTelemetryStore;
     private readonly MonsterTelemetryStateStore monsterTelemetryStore;
+    private readonly CharacterWorldPositionStateStore worldPositionStore;
     private readonly PluginEventDispatcher? pluginEventDispatcher;
     private readonly SemaphoreSlim reconcileGate = new(1, 1);
     private readonly object gate = new();
@@ -41,7 +43,8 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         PetStateStore? petStore = null,
         PluginEventDispatcher? pluginEventDispatcher = null,
         CharacterTrainingTelemetryStateStore? trainingTelemetryStore = null,
-        MonsterTelemetryStateStore? monsterTelemetryStore = null)
+        MonsterTelemetryStateStore? monsterTelemetryStore = null,
+        CharacterWorldPositionStateStore? worldPositionStore = null)
     {
         this.processRegistry = processRegistry ?? throw new ArgumentNullException(nameof(processRegistry));
         this.adapterRegistry = adapterRegistry ?? throw new ArgumentNullException(nameof(adapterRegistry));
@@ -52,6 +55,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         this.petStore = petStore ?? new PetStateStore();
         this.trainingTelemetryStore = trainingTelemetryStore ?? new CharacterTrainingTelemetryStateStore();
         this.monsterTelemetryStore = monsterTelemetryStore ?? new MonsterTelemetryStateStore();
+        this.worldPositionStore = worldPositionStore ?? new CharacterWorldPositionStateStore();
         this.pluginEventDispatcher = pluginEventDispatcher;
         processRegistry.SessionsChanged += OnSessionsChanged;
         _ = ReconcileSafelyAsync();
@@ -140,6 +144,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                 var petBridges = new List<PetSessionBridge>();
                 CharacterTrainingTelemetryBridge? trainingBridge = null;
                 MonsterTelemetryBridge? monsterBridge = null;
+                CharacterWorldPositionBridge? worldPositionBridge = null;
                 try
                 {
                     var context = new ClientSessionTelemetryContext(session);
@@ -185,7 +190,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                         await trainingBridge.StartAsync(cancellationToken).ConfigureAwait(false);
                     }
 
-                    if (scope.MonsterTelemetryProvider is { } monsterProvider)
+                    if (scope.WorldPositionProvider is { } positionProvider)\n                    {\n                        worldPositionBridge = new CharacterWorldPositionBridge(session.SessionId, positionProvider, worldPositionStore);\n                        await worldPositionBridge.StartAsync(cancellationToken).ConfigureAwait(false);\n                    }\n\n                    if (scope.MonsterTelemetryProvider is { } monsterProvider)
                     {
                         monsterBridge = new MonsterTelemetryBridge(session.SessionId, monsterProvider, monsterTelemetryStore);
                         await monsterBridge.StartAsync(cancellationToken).ConfigureAwait(false);
@@ -195,7 +200,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                     {
                         ObjectDisposedException.ThrowIf(disposed, this);
                         active.Add(session.SessionId, new ActiveTelemetry(context, scope, characterBridge,
-                            inventoryBridges, partyBridges, petBridges, trainingBridge, monsterBridge));
+                            inventoryBridges, partyBridges, petBridges, trainingBridge, monsterBridge, worldPositionBridge));
                     }
                     SetStatus(session.SessionId, ClientTelemetryState.Active, "Client telemetry is active.");
                     scope = null;
