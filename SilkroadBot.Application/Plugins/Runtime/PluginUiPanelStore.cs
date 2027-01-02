@@ -2,11 +2,12 @@ using System.Text.Json;
 
 namespace SilkroadBot.Application.Plugins.Runtime;
 
-/// <summary>Stores bounded, read-only declarative panels published by permission-approved plugins.</summary>
+/// <summary>Stores bounded declarative panels published by permission-approved plugins.</summary>
 public sealed class PluginUiPanelStore
 {
     private const int MaxPanelBytes = 16 * 1024;
     private const int MaxItems = 20;
+    private const int MaxActions = 10;
     private readonly object _sync = new();
     private readonly Dictionary<string, PluginUiPanelSnapshot> _panels = new(StringComparer.Ordinal);
 
@@ -49,8 +50,34 @@ public sealed class PluginUiPanelStore
             items.Add(new PluginUiPanelItem(label, value));
         }
 
+        var actions = new List<PluginUiPanelAction>();
+        if (panel.TryGetProperty("actions", out var actionsElement))
+        {
+            if (actionsElement.ValueKind != JsonValueKind.Array || actionsElement.GetArrayLength() > MaxActions)
+                throw new ArgumentException("Plugin panel actions must be an array containing at most 10 actions.", nameof(panel));
+
+            var actionIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var action in actionsElement.EnumerateArray())
+            {
+                if (action.ValueKind != JsonValueKind.Object)
+                    throw new ArgumentException("Each plugin panel action must be an object.", nameof(panel));
+                var id = ReadString(action, "id", required: true, maxLength: 64)!;
+                var label = ReadString(action, "label", required: true, maxLength: 80)!;
+                if (!id.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-'))
+                    throw new ArgumentException("Plugin panel action IDs may contain only ASCII letters, digits, dot, underscore, and hyphen.", nameof(panel));
+                if (!actionIds.Add(id))
+                    throw new ArgumentException("Plugin panel action IDs must be unique.", nameof(panel));
+                actions.Add(new PluginUiPanelAction(id, label));
+            }
+        }
+
         var snapshot = new PluginUiPanelSnapshot(
-            pluginId, title, description, Array.AsReadOnly(items.ToArray()), DateTimeOffset.UtcNow);
+            pluginId,
+            title,
+            description,
+            Array.AsReadOnly(items.ToArray()),
+            Array.AsReadOnly(actions.ToArray()),
+            DateTimeOffset.UtcNow);
         lock (_sync)
             _panels[pluginId] = snapshot;
         Notify(snapshot);
