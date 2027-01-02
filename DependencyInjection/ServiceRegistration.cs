@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SilkroadBot.Application.Abstractions.Repositories;
 using SilkroadBot.Application.Connections;
 using SilkroadBot.Application.Services;
+using SilkroadBot.Application.Skills;
 using SilkroadBot.Application.Training;
 using SilkroadBot.Domain.Connections.Adapters;
 using SilkroadBot.Infrastructure.Connections.Adapters;
@@ -48,6 +49,7 @@ public static class ServiceRegistration
         services.AddSingleton<GameClientSessionService>();
         services.AddSingleton<ClientManagerService>();
         services.AddSingleton<TrainingAreaService>();
+        services.AddSingleton<CharacterSkillStateStore>();
 
         // Server Adapters
         services.AddSingleton<IServerAdapter, DuckRoadAdapter>();
