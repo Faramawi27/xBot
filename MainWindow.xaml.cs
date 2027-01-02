@@ -1483,7 +1483,9 @@ public partial class MainWindow : Window
                 ClientTelemetryState.Unsupported => "Unsupported",
                 ClientTelemetryState.Starting => "Starting",
                 ClientTelemetryState.Active => "Active",
-                ClientTelemetryState.Failed => "Failed",
+                ClientTelemetryState.Failed => string.IsNullOrWhiteSpace(status.ErrorCode)
+                    ? "Failed"
+                    : $"Failed ({status.ErrorCode})",
                 ClientTelemetryState.Stopped => "Stopped",
                 _ => "Unknown"
             };
