@@ -74,7 +74,8 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Add a thread-safe, in-memory permission grant store with no implicit grants and explicit grant/revoke/clear operations; approval UI and runtime enforcement remain pending.
 - [ ] Implement the planned Python runtime/API and custom plugin UI bridge.
 - [x] Add a sample Python plugin demonstrating the worker bootstrap and event callback contract.
-- [ ] Add automated Python SDK protocol tests and worker-to-host request/response routing.
+- [x] Add automated Python SDK protocol tests and run them in GitHub Actions alongside the .NET suite.
+- [ ] Implement worker-to-host request/response routing and the permission-checked capability broker.
 - [ ] Define any phBot compatibility layer independently; do not copy code without verified licensing.
 
 ## Phase 5 — Navigation and task framework
