@@ -40,6 +40,13 @@ public sealed class ClientAdapterRegistry
     public ICharacterSessionProvider? FindCharacterSessionProvider(string clientVersion) =>
         Find(clientVersion) as ICharacterSessionProvider;
 
+    /// <summary>
+    /// Resolves the optional per-process telemetry factory only when the matching
+    /// adapter explicitly implements the isolated session-factory capability.
+    /// </summary>
+    public IClientSessionTelemetryFactory? FindSessionTelemetryFactory(string clientVersion) =>
+        Find(clientVersion) as IClientSessionTelemetryFactory;
+
     public IClientAdapter? Find(string clientVersion)
     {
         if (string.IsNullOrWhiteSpace(clientVersion))
