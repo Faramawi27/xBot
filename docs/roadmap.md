@@ -40,6 +40,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Publish imported metadata through a thread-safe shared catalog store and use a shared icon cache in the Skills configuration page.
 - [x] Keep optional search/filter for reference metadata; it is not the primary Skills workflow.
 - [x] Define immutable learned-skill snapshots and a client-adapter provider contract for automatic character skill loading.
+- [x] Resolve learned-skill capability only from adapters that explicitly implement the skill-provider contract; ordinary version registration does not imply live skill support.
 - [x] Bridge adapter snapshots and change notifications into the shared per-session skill store.
 - [x] Prevent stale initial snapshots from replacing newer skill updates.
 - [ ] Implement and verify a supported client adapter that publishes learned skills and change notifications.
