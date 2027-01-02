@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace SilkroadBot.Application.Runtime;
 
 /// <summary>
@@ -9,7 +11,7 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
 {
     private readonly IReadOnlyList<IBotEngineModule> modules;
     private readonly SemaphoreSlim gate = new(1, 1);
-    private readonly Dictionary<Guid, RuntimeSession> sessions = [];
+    private readonly ConcurrentDictionary<Guid, RuntimeSession> sessions = new();
     private bool disposed;
 
     public BotEngineCoordinator(IEnumerable<IBotEngineModule> modules)
@@ -153,7 +155,7 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
     }
 
     public BotEngineSnapshot? GetSnapshot(Guid sessionId) =>
-        sessions.TryGetValue(sessionId, out var runtime) ? runtime.Snapshot : null;
+        sessions.TryGetValue(sessionId, out var runtime) ? Volatile.Read(ref runtime.Snapshot) : null;
 
     private async Task RollbackAsync(RuntimeSession runtime)
     {
@@ -193,7 +195,8 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
 
     private void Publish(RuntimeSession runtime, BotEngineState state, string message, string? errorCode = null)
     {
-        runtime.Snapshot = new BotEngineSnapshot(runtime.Options.SessionId, state, DateTimeOffset.UtcNow, errorCode, message);
+        Volatile.Write(ref runtime.Snapshot,
+            new BotEngineSnapshot(runtime.Options.SessionId, state, DateTimeOffset.UtcNow, errorCode, message));
         var handlers = StateChanged;
         if (handlers is null) return;
         foreach (Action<BotEngineSnapshot> handler in handlers.GetInvocationList())
