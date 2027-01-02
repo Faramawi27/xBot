@@ -85,7 +85,11 @@ public sealed class PluginManagementService
 
         if (granted)
             return _grants.Grant(pluginId, permission);
-        return _grants.Revoke(pluginId, permission);
+
+        var revoked = _grants.Revoke(pluginId, permission);
+        if (revoked && permission == PluginPermission.UiPanel)
+            _uiPanels?.Clear(pluginId);
+        return revoked;
     }
 
     public PluginWorkerStatus? GetWorkerStatus(string pluginId) => _workers.GetStatus(pluginId);
