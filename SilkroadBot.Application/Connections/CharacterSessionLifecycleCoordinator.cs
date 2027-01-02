@@ -38,8 +38,8 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
         }
     }
 
-    private void OnSessionsChanged(IReadOnlyList<VerifiedClientProcessSession> sessions) =>
-        Reconcile(sessions);
+    private void OnSessionsChanged(IReadOnlyList<VerifiedClientProcessSession> _) =>
+        Reconcile(processRegistry.GetCurrent());
 
     private void Reconcile(IReadOnlyList<VerifiedClientProcessSession> sessions)
     {
