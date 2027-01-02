@@ -9,6 +9,7 @@ namespace SilkroadBot.Skills;
 public partial class SkillsPage : UserControl
 {
     private readonly SkillIconCache iconCache = SkillIconCache.Shared;
+    private readonly SkillReferenceCatalogStore catalogStore = SkillReferenceCatalogStore.Shared;
     private string? selectedArchivePath;
     private int previewRequestVersion;
 
@@ -152,6 +153,7 @@ public partial class SkillsPage : UserControl
                 return;
             }
 
+            catalogStore.Publish(result.Catalog);
             SkillsGrid.ItemsSource = result.Catalog.Skills;
             ArchiveStatusText.Text = $"Imported {result.Catalog.Count:N0} skills. Select a row to load its icon from Media.pk2.";
         }
