@@ -1,6 +1,7 @@
 using SilkroadBot.Application.Clients;
 using SilkroadBot.Application.Connections;
 using SilkroadBot.Application.Skills;
+using SilkroadBot.Application.Navigation;
 
 namespace SilkroadBot.UnitTests;
 
@@ -104,6 +105,30 @@ public sealed class ClientSessionTelemetryManagerTests
         Assert.Equal(ClientLoginState.Unknown, characterStore.GetCurrent(session.SessionId).LoginState);
     }
 
+    [Fact]
+    public async Task ReconcileAsync_WiresOptionalWorldPositionProvider_AndClearsItOnProcessExit()
+    {
+        var registry = new VerifiedClientProcessSessionRegistry();
+        var characterStore = new CharacterSessionStateStore();
+        var skillStore = new CharacterSkillStateStore();
+        using var skillManager = new CharacterSkillSessionManager(skillStore);
+        var positionStore = new CharacterWorldPositionStateStore();
+        var provider = new FakeWorldPositionProvider();
+        var factory = new FakeFactory { PositionProvider = provider };
+        using var manager = new ClientSessionTelemetryManager(
+            registry, new ClientAdapterRegistry([factory]), characterStore, skillManager,
+            worldPositionStore: positionStore);
+
+        var session = Assert.Single(registry.Refresh([Verified(1001)]));
+        await manager.ReconcileAsync();
+        provider.Publish(new CharacterWorldPositionSnapshot(12.5, 22.25, 0, "Test", DateTimeOffset.UtcNow));
+
+        Assert.Equal(12.5, positionStore.GetCurrent(session.SessionId)?.X);
+        registry.Refresh([]);
+        await manager.ReconcileAsync();
+        Assert.Null(positionStore.GetCurrent(session.SessionId));
+    }
+
     private static GameClientSessionResult Verified(int processId, string version = "1.611") =>
         new(GameClientSessionState.Verified, new GameClientInfo
         {
@@ -129,11 +154,12 @@ public sealed class ClientSessionTelemetryManagerTests
             string.Equals(clientVersion?.Trim(), ClientVersion, StringComparison.OrdinalIgnoreCase);
         public List<FakeScope> Created { get; } = [];
         public bool FailOnCreate { get; init; }
+        public ICharacterWorldPositionProvider? PositionProvider { get; init; }
 
         public IClientSessionTelemetrySession CreateSession(ClientSessionTelemetryContext context)
         {
             if (FailOnCreate) throw new InvalidOperationException("test factory failure: private-server-secret");
-            var scope = new FakeScope(context);
+            var scope = new FakeScope(context) { WorldPositionProvider = PositionProvider };
             Created.Add(scope);
             return scope;
         }
@@ -145,8 +171,17 @@ public sealed class ClientSessionTelemetryManagerTests
         public bool IsDisposed { get; private set; }
         public ICharacterSessionProvider? CharacterSessionProvider { get; } = new FakeCharacterProvider();
         public ICharacterSkillProvider? CharacterSkillProvider { get; } = new FakeSkillProvider();
+        public ICharacterWorldPositionProvider? WorldPositionProvider { get; init; }
 
         public void Dispose() => IsDisposed = true;
+    }
+
+    private sealed class FakeWorldPositionProvider : ICharacterWorldPositionProvider
+    {
+        public event Action<CharacterWorldPositionSnapshot?>? PositionChanged;
+        public Task<CharacterWorldPositionSnapshot?> GetCurrentPositionAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<CharacterWorldPositionSnapshot?>(null);
+        public void Publish(CharacterWorldPositionSnapshot snapshot) => PositionChanged?.Invoke(snapshot);
     }
 
     private sealed class FakeCharacterProvider : ICharacterSessionProvider
