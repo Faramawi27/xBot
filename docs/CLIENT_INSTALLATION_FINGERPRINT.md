@@ -10,6 +10,15 @@ xBot now has a read-only installation inspector for a user-selected Silkroad exe
 
 The inspector opens files read-only, does not launch or attach to the game, does not enumerate arbitrary folders, and does not modify client files.
 
+## Generate a report from xBot
+
+1. Open **Clients** in the xBot Client Manager.
+2. Select a saved client or browse to its `sro_client.exe`.
+3. Click **INSPECT CLIENT**.
+4. Save the JSON report and share it with the maintainers for compatibility investigation.
+
+The report contains local file paths and hashes. Review it before sharing if you do not want to disclose the installation path.
+
 ## What this proves
 
 The SHA-256 values identify the exact files inspected and let maintainers compare reports from different installations. File version metadata is informational only.
