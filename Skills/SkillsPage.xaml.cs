@@ -112,14 +112,23 @@ public partial class SkillsPage : UserControl
         try
         {
             var content = await Task.Run(() => File.ReadAllText(dialog.FileName));
+            if (!int.TryParse(IdColumnTextBox.Text, out var idColumn) ||
+                !int.TryParse(NameColumnTextBox.Text, out var nameColumn) ||
+                !int.TryParse(IconColumnTextBox.Text, out var iconColumn) ||
+                idColumn < 0 || nameColumn < 0 || iconColumn < 0)
+            {
+                ArchiveStatusText.Text = "Column indexes must be non-negative whole numbers (zero-based).";
+                return;
+            }
+
             var hasHeader = HasHeaderCheckBox.IsChecked == true;
             var result = await Task.Run(() =>
             {
                 using var reader = new StringReader(content);
                 var layout = new SkillReferenceTextLayout(
-                    SkillIdColumn: 0,
-                    NameColumn: 1,
-                    UiIconFileColumn: 2,
+                    SkillIdColumn: idColumn,
+                    NameColumn: nameColumn,
+                    UiIconFileColumn: iconColumn,
                     Delimiter: '\t',
                     HasHeader: hasHeader);
 
