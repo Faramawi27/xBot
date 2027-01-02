@@ -149,20 +149,20 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                     if (scope.InventoryProvider is { } inventoryProvider)
                     {
                         var bridge = new InventorySessionBridge(session.SessionId, inventoryProvider, inventoryStore);
-                        await bridge.StartAsync(cancellationToken).ConfigureAwait(false);
                         inventoryBridges.Add(bridge);
+                        await bridge.StartAsync(cancellationToken).ConfigureAwait(false);
                     }
                     if (scope.PartyProvider is { } partyProvider)
                     {
                         var bridge = new PartySessionBridge(session.SessionId, partyProvider, partyStore);
-                        await bridge.StartAsync(cancellationToken).ConfigureAwait(false);
                         partyBridges.Add(bridge);
+                        await bridge.StartAsync(cancellationToken).ConfigureAwait(false);
                     }
                     if (scope.PetProvider is { } petProvider)
                     {
                         var bridge = new PetSessionBridge(session.SessionId, petProvider, petStore);
-                        await bridge.StartAsync(cancellationToken).ConfigureAwait(false);
                         petBridges.Add(bridge);
+                        await bridge.StartAsync(cancellationToken).ConfigureAwait(false);
                     }
 
                     lock (gate)
