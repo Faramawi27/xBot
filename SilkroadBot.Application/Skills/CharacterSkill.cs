@@ -23,8 +23,7 @@ public sealed record CharacterSkill
     public int Level { get; }
     public string? Name { get; }
     public string? UiIconFile { get; }
-    public string IconArchivePath =>
-        SkillIconPathResolver.GetPathOrDefault(UiIconFile);
+    public string IconArchivePath => SkillIconPathResolver.GetPathOrDefault(UiIconFile);
 }
 
 /// <summary>
@@ -42,14 +41,14 @@ public sealed class CharacterSkillSnapshot
             throw new ArgumentException("A character name is required.", nameof(characterName));
         ArgumentNullException.ThrowIfNull(skills);
 
-        var materialized = skills.OrderBy(skill => skill.SkillId).ToArray();
+        var materialized = skills.ToArray();
         if (materialized.Any(skill => skill is null))
             throw new ArgumentException("Skill entries cannot contain null values.", nameof(skills));
         if (materialized.Select(skill => skill.SkillId).Distinct().Count() != materialized.Length)
             throw new ArgumentException("A character snapshot cannot contain duplicate skill IDs.", nameof(skills));
 
         CharacterName = characterName.Trim();
-        Skills = Array.AsReadOnly(materialized);
+        Skills = Array.AsReadOnly(materialized.OrderBy(skill => skill.SkillId).ToArray());
         CapturedAt = capturedAt;
     }
 
