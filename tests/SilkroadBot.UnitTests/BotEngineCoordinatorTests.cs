@@ -85,8 +85,43 @@ public sealed class BotEngineCoordinatorTests
         Assert.Equal("INVALID_SESSION", result.Code);
     }
 
+
+    [Fact]
+    public async Task GetSnapshot_CanBeReadConcurrentlyWithLifecycleChanges()
+    {
+        var module = new DelayedModule();
+        await using var engine = new BotEngineCoordinator([module]);
+        var id = Guid.NewGuid();
+        var prepare = engine.PrepareAsync(Options(id));
+        var readers = Task.Run(() =>
+        {
+            for (var i = 0; i < 1000; i++)
+                _ = engine.GetSnapshot(id);
+        });
+
+        module.Release.TrySetResult();
+        await prepare;
+        await readers;
+        var started = await engine.StartAsync(id);
+        Assert.True(started.Succeeded);
+        Assert.Equal(BotEngineState.Running, engine.GetSnapshot(id)?.State);
+    }
+
     private static BotEngineSessionOptions Options(Guid id) =>
         new(id, "silkroad-client-1.611", "1.611", "duckroad");
+
+
+    private sealed class DelayedModule : IBotEngineModule
+    {
+        public string Id => "delayed";
+        public bool IsRequired => true;
+        public TaskCompletionSource Release { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public async Task InitializeAsync(BotEngineSessionOptions session, CancellationToken cancellationToken) =>
+            await Release.Task.WaitAsync(cancellationToken);
+        public Task StartAsync(BotEngineSessionOptions session, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task StopAsync(BotEngineSessionOptions session, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
 
     private sealed class FakeModule(
         string id,
