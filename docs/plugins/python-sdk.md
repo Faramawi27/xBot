@@ -13,7 +13,7 @@ Use `request(capability, session_id, timeout=...)` for permission-checked sessio
 - `character.get_current` requires `character.read`.
 - `skills.get_current` requires `skills.read`.
 
-## Read-only plugin panels
+## Declarative plugin panels
 
 A plugin can publish a declarative panel from an event callback:
 
