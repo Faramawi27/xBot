@@ -48,6 +48,7 @@ public static class ServiceRegistration
         services.AddScoped<ConnectionService>();
         services.AddScoped<GameClientService>();
         services.AddSingleton<GameClientSessionService>();
+        services.AddSingleton<VerifiedClientProcessSessionRegistry>();
         services.AddSingleton<ClientManagerService>();
         services.AddSingleton<TrainingAreaService>();
         services.AddSingleton(CharacterSkillStateStore.Shared);
