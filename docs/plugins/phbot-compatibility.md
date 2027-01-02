@@ -23,15 +23,18 @@ if __name__ == "__main__":
 | `get_version()` | Returns the xBot compatibility version string. | None |
 | `get_character_data()` | Returns the current verified session's character snapshot, or `None` when unavailable. | `character.read` |
 | `get_skills()` | Returns the learned-skill list for the current verified session, or `None` when unavailable. | `skills.read` |
+| `get_inventory()` | Returns an inventory snapshot with capacity, empty slots, and observed items, or `None` when unavailable. | `inventory.read` |
+| `get_party()` | Returns the current party member list, or `None` when unavailable. | `party.read` |
+| `get_pets()` | Returns observed summoned pet states, or `None` when unavailable. | `pets.read` |
 | `run_plugin(module)` | Runs the module using xBot events and maps verified login transitions to optional `joined_game()` / `left_game()` hooks. | Depends on APIs used |
 
 The current callback's verified process-session ID is scoped to that callback thread. Character and skill reads use xBot's permission-checked host capability broker; the compatibility module does not scrape process memory or read game files.
 
 ## Intentionally unsupported APIs
 
-The following common game-control/data APIs are not implemented yet: `inject_joymax`, `move_to`, `use_skill`, `get_inventory`, `get_party`, and `get_position`. Calls raise `CompatibilityError` rather than silently pretending to work. No packet injection, game command, process-memory access, or anti-cheat circumvention is performed.
+The following common game-control APIs are not implemented yet: `inject_joymax`, `move_to`, `use_skill`, and `get_position`. Calls raise `CompatibilityError` rather than silently pretending to work. No packet injection, game command, process-memory access, or anti-cheat circumvention is performed.
 
-Inventory, party, pet, movement, combat, chat interception, timers, and the wider phBot callback surface require separately designed xBot capabilities and verified client telemetry. They are not implied by this compatibility module.
+Inventory, party, and pet read capabilities now have session-scoped host contracts and permission-checked Python reads. They return `None` when a verified adapter has not published a snapshot. The current Silkroad 1.611 adapter does not yet provide these three live snapshots. Inventory mutation, party commands, pet commands, movement, combat, chat interception, timers, and the wider phBot callback surface remain unsupported.
 
 ## Migration guidance
 
