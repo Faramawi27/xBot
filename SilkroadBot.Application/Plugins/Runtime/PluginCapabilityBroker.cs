@@ -6,8 +6,8 @@ using SilkroadBot.Application.Skills;
 namespace SilkroadBot.Application.Plugins.Runtime;
 
 /// <summary>
-/// Handles the small, read-only capability surface exposed to Python plugins.
-/// Every operation is permission checked at invocation time and scoped to a verified client session.
+/// Handles permission-checked Python plugin capabilities. Character and skill reads are scoped
+/// to verified client sessions; UI panel publishing is bounded and declarative.
 /// </summary>
 public sealed class PluginCapabilityBroker
 {
