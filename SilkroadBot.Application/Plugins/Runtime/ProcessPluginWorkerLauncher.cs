@@ -136,8 +136,19 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
     {
         private int _disposed;
         private readonly SemaphoreSlim _writeLock = new(1, 1);
+        private Func<PluginIpcEnvelope, CancellationToken, ValueTask<PluginIpcEnvelope>>? _requestHandler;
+        private readonly CancellationTokenSource _readerCancellation = new();
+        private readonly Task _readerTask;
 
-        public string PluginId { get; } = pluginId;
+        public ProcessPluginWorkerSession(string pluginId, Process process, TimeSpan shutdownTimeout)
+        {
+            PluginId = pluginId;
+            this.process = process;
+            this.shutdownTimeout = shutdownTimeout;
+            _readerTask = Task.Run(ReadWorkerMessagesAsync);
+        }
+
+        public string PluginId { get; }
         public bool HasExited
         {
             get
@@ -149,6 +160,85 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
 
         public Task WaitForExitAsync(CancellationToken cancellationToken = default) =>
             process.WaitForExitAsync(cancellationToken);
+
+        public void SetRequestHandler(Func<PluginIpcEnvelope, CancellationToken, ValueTask<PluginIpcEnvelope>> handler)
+        {
+            ArgumentNullException.ThrowIfNull(handler);
+            if (Interlocked.CompareExchange(ref _requestHandler, handler, null) is not null)
+                throw new InvalidOperationException("A worker request handler is already registered.");
+        }
+
+        private async Task ReadWorkerMessagesAsync()
+        {
+            try
+            {
+                while (!_readerCancellation.IsCancellationRequested)
+                {
+                    var frame = await PluginIpcFrameTransport.ReadFrameAsync(
+                        process.StandardOutput.BaseStream, _readerCancellation.Token).ConfigureAwait(false);
+                    if (frame is null)
+                        return;
+                    if (!PluginIpcEnvelopeCodec.TryDecode(frame, out var message, out _) || message is null ||
+                        message.MessageType != PluginIpcMessageType.Request ||
+                        !string.Equals(message.PluginId, PluginId, StringComparison.Ordinal))
+                    {
+                        Kill();
+                        return;
+                    }
+
+                    var handler = Volatile.Read(ref _requestHandler);
+                    if (handler is null)
+                    {
+                        await SendErrorAsync(message, "BROKER_UNAVAILABLE", "The host capability broker is unavailable.").ConfigureAwait(false);
+                        continue;
+                    }
+
+                    PluginIpcEnvelope response;
+                    try
+                    {
+                        response = await handler(message, _readerCancellation.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (_readerCancellation.IsCancellationRequested)
+                    {
+                        return;
+                    }
+                    catch
+                    {
+                        await SendErrorAsync(message, "REQUEST_FAILED", "The host could not complete the capability request.").ConfigureAwait(false);
+                        continue;
+                    }
+
+                    await WriteEnvelopeAsync(response, _readerCancellation.Token).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) when (_readerCancellation.IsCancellationRequested) { }
+            catch (IOException) { }
+            catch (InvalidDataException) { Kill(); }
+            catch (ObjectDisposedException) { }
+        }
+
+        private ValueTask SendErrorAsync(PluginIpcEnvelope request, string code, string message) =>
+            WriteEnvelopeAsync(new PluginIpcEnvelope(
+                PluginIpcEnvelopeCodec.CurrentProtocolVersion,
+                PluginIpcMessageType.Error,
+                request.MessageId,
+                PluginId,
+                System.Text.Json.JsonSerializer.SerializeToElement(new { ok = false, error = new { code, message } })),
+                _readerCancellation.Token);
+
+        private async ValueTask WriteEnvelopeAsync(PluginIpcEnvelope envelope, CancellationToken cancellationToken)
+        {
+            if (!PluginIpcEnvelopeCodec.TryEncode(envelope, out var bytes, out _))
+                throw new InvalidOperationException("Could not encode worker response message.");
+            await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                if (HasExited)
+                    return;
+                await PluginIpcFrameTransport.WriteFrameAsync(process.StandardInput.BaseStream, bytes, cancellationToken).ConfigureAwait(false);
+            }
+            finally { _writeLock.Release(); }
+        }
 
         public async ValueTask SendEventAsync(
             PluginEvent pluginEvent,
@@ -261,7 +351,11 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
 
             if (!HasExited)
                 Kill();
+            _readerCancellation.Cancel();
+            try { await _readerTask.ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
             process.Dispose();
+            _readerCancellation.Dispose();
             _writeLock.Dispose();
         }
     }
