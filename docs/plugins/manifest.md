@@ -43,6 +43,16 @@ Each plugin is placed in its own directory under the configured plugins root and
 
 These names describe requested capabilities, not granted access. A future permission screen and runtime broker must require explicit user approval before exposing any capability to a plugin. No network, filesystem-wide, process-memory, or game-command capability is defined by this initial contract.
 
+## Permission grant foundation
+
+The application now includes an in-memory, thread-safe `PluginPermissionGrantStore`:
+
+- New plugin IDs start with no grants, regardless of manifest requests.
+- The host can explicitly grant or revoke one known capability at a time.
+- Grants can be queried per plugin and cleared when a plugin is removed.
+- Grants are scoped to the current application session and are not persisted.
+- The store is a foundation for a future approval UI and runtime capability broker; it does not itself launch plugins or enforce access inside a Python process.
+
 ## Discovery and safety
 
 - Manifest JSON is limited to 64 KiB and parsed with strict options.
@@ -53,4 +63,4 @@ These names describe requested capabilities, not granted access. A future permis
 - Discovery does not import, start, or execute Python code.
 - The manifest validator does not provide a security sandbox. Python execution must later be hosted in a separately designed process boundary with explicit IPC and permission enforcement.
 
-The current implementation is the discovery/validation foundation only; runtime, event subscriptions, custom UI, and phBot compatibility remain future work.
+The current implementation is the discovery and in-memory grant foundation only; runtime, event subscriptions, custom UI, and phBot compatibility remain future work.
