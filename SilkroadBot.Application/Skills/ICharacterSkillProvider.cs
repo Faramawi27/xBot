@@ -6,7 +6,7 @@ namespace SilkroadBot.Application.Skills;
 /// </summary>
 public interface ICharacterSkillProvider
 {
-    event EventHandler<CharacterSkillSnapshot>? SnapshotChanged;
+    event Action<CharacterSkillSnapshot>? SnapshotChanged;
 
     Task<CharacterSkillSnapshot?> GetCurrentSnapshotAsync(
         CancellationToken cancellationToken = default);
