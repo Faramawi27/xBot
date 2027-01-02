@@ -115,7 +115,7 @@ public sealed class PluginWorkerSupervisorTests
         session.ExitUnexpectedly();
         await session.WaitForExitAsync();
 
-        await WaitUntilAsync(() => supervisor.GetStatus("sample.plugin")?.State == PluginWorkerState.Stopped);
+        await WaitUntilAsync(() => supervisor.GetStatus("sample.plugin")?.State == PluginWorkerState.Stopped && session.DisposeCount == 1);
 
         Assert.Equal(1, session.DisposeCount);
     }
