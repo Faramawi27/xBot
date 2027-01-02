@@ -61,6 +61,39 @@ public sealed class ClientAdapterRegistryTests
             Task.FromResult<CharacterSkillSnapshot?>(null);
     }
 
+    [Fact]
+    public void FindCharacterSessionProvider_DoesNotAssumeEveryClientAdapterProvidesLoginTelemetry()
+    {
+        var registry = new ClientAdapterRegistry([new SilkroadClient1611Adapter()]);
+
+        Assert.Null(registry.FindCharacterSessionProvider("1.611"));
+        Assert.Null(registry.FindCharacterSessionProvider("1.610"));
+    }
+
+    [Fact]
+    public void FindCharacterSessionProvider_ReturnsOnlyExplicitCapability()
+    {
+        var adapter = new CharacterSessionCapableAdapter();
+        var registry = new ClientAdapterRegistry([adapter]);
+
+        Assert.Same(adapter, registry.FindCharacterSessionProvider("1.611"));
+    }
+
+    private sealed class CharacterSessionCapableAdapter : IClientAdapter, ICharacterSessionProvider
+    {
+        public string Id => "character-session-test";
+        public string DisplayName => "Character-session test adapter";
+        public string ClientVersion => "1.611";
+        public bool SupportsClientVersion(string clientVersion) =>
+            string.Equals(clientVersion?.Trim(), ClientVersion, StringComparison.OrdinalIgnoreCase);
+
+        public event Action<SilkroadBot.Application.Connections.CharacterSessionSnapshot>? SnapshotChanged;
+
+        public Task<SilkroadBot.Application.Connections.CharacterSessionSnapshot?> GetCurrentSnapshotAsync(
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<SilkroadBot.Application.Connections.CharacterSessionSnapshot?>(null);
+    }
+
     private sealed class DuplicateIdAdapter : IClientAdapter
     {
         public string Id => "SILKROAD-CLIENT-1.611";
