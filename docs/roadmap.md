@@ -101,6 +101,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Add a bounded, validated in-memory navigation graph and least-cost route planner with directed-edge and disconnected-route tests.
 - [x] Integrate route planning into the cancellable task framework with per-session plan snapshots, progress reporting, cancellation checks, and process-exit cleanup.
 - [x] Define and test a bounded, strict, versioned xBot JSON interchange format for importing navigation graphs; this is not a native Silkroad client map parser.
+- [x] Add deterministic nearest-node resolution with an explicit caller-supplied snap-distance limit and reject out-of-range coordinates.
 - [ ] Establish verified client navigation data formats and parsers from representative client assets; the generic xBot JSON import does not satisfy this requirement.
 - [x] Implement per-session cancellable task orchestration, progress snapshots, one-active-task-per-session enforcement, safe failure codes, cancellation tests, and process-exit cancellation.
 - [x] Add sequential task plans with aggregate progress and fail-fast cancellation; automatic retries remain intentionally disabled until individual task idempotency is established.
