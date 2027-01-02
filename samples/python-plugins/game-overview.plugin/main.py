@@ -3,6 +3,8 @@
 import xbot
 from xbot_plugin_sdk import PluginRequestError, log, publish_panel, run
 
+ACTIVE_SESSION_ID = None
+
 
 def _read_status(reader):
     try:
@@ -57,11 +59,15 @@ def refresh(session_id=None):
 
 
 def on_event(event):
+    global ACTIVE_SESSION_ID
     event_name = event.get("eventName", "unknown")
+    session_id = event.get("sessionId")
+    if isinstance(session_id, str) and session_id:
+        ACTIVE_SESSION_ID = session_id
 
     if event_name == "plugin.ui.action":
         if event.get("actionId") == "refresh":
-            refresh(event.get("sessionId"))
+            refresh(ACTIVE_SESSION_ID)
         return
 
     if event_name == "plugin.ui.control.changed":
