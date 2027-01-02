@@ -15,6 +15,7 @@ using SilkroadBot.Application.Inventory;
 using SilkroadBot.Application.Party;
 using SilkroadBot.Application.Pets;
 using SilkroadBot.Application.Training;
+using SilkroadBot.Application.Combat;
 using SilkroadBot.Domain.Connections.Adapters;
 using SilkroadBot.Infrastructure.Connections;
 using SilkroadBot.Infrastructure.Connections.Adapters;
@@ -66,6 +67,7 @@ public static class ServiceRegistration
         services.AddSingleton<PartyStateStore>();
         services.AddSingleton<PetStateStore>();
         services.AddSingleton<CharacterTrainingTelemetryStateStore>();
+        services.AddSingleton<MonsterTelemetryStateStore>();
         services.AddSingleton(SkillReferenceCatalogStore.Shared);
         services.AddSingleton<CharacterSkillSnapshotEnricher>();
         services.AddSingleton(CharacterSkillPresentationService.Shared);
@@ -92,6 +94,7 @@ public static class ServiceRegistration
         services.AddSingleton<ClientInstallationInspector>();
         services.AddSingleton<BotEngineCoordinator>();
         services.AddSingleton<SessionTrainingRuntimeService>();
+        services.AddSingleton<SessionAttackRuntimeService>();
 
         return services;
     }
