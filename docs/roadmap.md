@@ -76,7 +76,10 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Add a sample Python plugin demonstrating the worker bootstrap and event callback contract.
 - [x] Add automated Python SDK protocol tests and run them in GitHub Actions alongside the .NET suite.
 - [x] Implement correlated worker-to-host request/response IPC and the first read-only capability broker: current character/session data requires CharacterRead; learned skills require SkillsRead.
-- [ ] Build the plugin permission approval UI and persistent grant management.
+- [x] Build the WPF plugin manager: discover per-user Python plugin folders, display plugin metadata and worker state, and approve/revoke requested permissions individually.
+- [x] Gate plugin starts on explicit approval of every requested permission; reject grants for capabilities not declared in the manifest.
+- [x] Connect UI Start/Stop actions to the supervised Python worker lifecycle and display safe worker state/error codes.
+- [ ] Persist permission grants across application sessions; current grants remain in-memory only.
 - [ ] Define any phBot compatibility layer independently; do not copy code without verified licensing.
 
 ## Phase 5 — Navigation and task framework
