@@ -3,14 +3,16 @@ using SilkroadBot.Application.Training;
 namespace SilkroadBot.Application.Training;
 
 /// <summary>Verified level and world position observed for one client process session.</summary>
-public sealed record CharacterTrainingTelemetrySnapshot(
-    CharacterTelemetry Telemetry,
-    DateTimeOffset CapturedAtUtc)
+public sealed record CharacterTrainingTelemetrySnapshot
 {
-    public CharacterTrainingTelemetrySnapshot
+    public CharacterTrainingTelemetrySnapshot(CharacterTelemetry telemetry, DateTimeOffset capturedAtUtc)
     {
-        ArgumentNullException.ThrowIfNull(Telemetry);
+        Telemetry = telemetry ?? throw new ArgumentNullException(nameof(telemetry));
+        CapturedAtUtc = capturedAtUtc;
     }
+
+    public CharacterTelemetry Telemetry { get; }
+    public DateTimeOffset CapturedAtUtc { get; }
 }
 
 /// <summary>Optional client-adapter capability for live character level and coordinates.</summary>
