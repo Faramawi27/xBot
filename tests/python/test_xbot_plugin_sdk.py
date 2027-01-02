@@ -128,5 +128,61 @@ class PythonWorkerSdkTests(unittest.TestCase):
         self.assertEqual(0, process.wait(timeout=5))
 
 
+    def test_callback_can_request_permission_checked_host_capability(self):
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / "result.json"
+            session_id = str(uuid.uuid4())
+            script = (
+                "import json\\n"
+                "from pathlib import Path\\n"
+                "from xbot_plugin_sdk import run, request\\n"
+                f"marker = Path({str(marker)!r})\\n"
+                "def on_event(event):\\n"
+                "    result = request('character.get_current', event['sessionId'], timeout=5)\\n"
+                "    marker.write_text(json.dumps(result), encoding='utf-8')\\n"
+                "run(on_event=on_event)\\n"
+            )
+            process = self.start_worker(script)
+            ready = read_frame(process.stdout)
+            self.assertEqual("ready", ready["MessageType"])
+
+            process.stdin.write(encode_frame({
+                "ProtocolVersion": 1,
+                "MessageType": "event",
+                "MessageId": str(uuid.uuid4()),
+                "PluginId": "sample.test",
+                "Payload": {"eventName": "character.session.changed", "sessionId": session_id},
+            }))
+            process.stdin.flush()
+
+            request_message = read_frame(process.stdout)
+            self.assertEqual("request", request_message["MessageType"])
+            self.assertEqual("character.get_current", request_message["Payload"]["capability"])
+            process.stdin.write(encode_frame({
+                "ProtocolVersion": 1,
+                "MessageType": "response",
+                "MessageId": request_message["MessageId"],
+                "PluginId": "sample.test",
+                "Payload": {"ok": True, "result": {"characterName": "TestCharacter"}},
+            }))
+            process.stdin.flush()
+
+            deadline = __import__("time").monotonic() + 5
+            while not marker.exists() and __import__("time").monotonic() < deadline:
+                __import__("time").sleep(0.01)
+            self.assertTrue(marker.exists())
+            self.assertEqual({"characterName": "TestCharacter"}, json.loads(marker.read_text(encoding="utf-8")))
+
+            process.stdin.write(encode_frame({
+                "ProtocolVersion": 1,
+                "MessageType": "shutdown",
+                "MessageId": str(uuid.uuid4()),
+                "PluginId": "sample.test",
+                "Payload": {},
+            }))
+            process.stdin.flush()
+            self.assertEqual(0, process.wait(timeout=5))
+
+
 if __name__ == "__main__":
     unittest.main()
