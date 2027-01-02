@@ -33,6 +33,13 @@ public sealed class ClientAdapterRegistry
     public IClientSkillAdapter? FindSkillAdapter(string clientVersion) =>
         Find(clientVersion) as IClientSkillAdapter;
 
+    /// <summary>
+    /// Resolves login/selected-character telemetry only when the adapter explicitly
+    /// implements that capability. Ordinary client identification is insufficient.
+    /// </summary>
+    public ICharacterSessionProvider? FindCharacterSessionProvider(string clientVersion) =>
+        Find(clientVersion) as ICharacterSessionProvider;
+
     public IClientAdapter? Find(string clientVersion)
     {
         if (string.IsNullOrWhiteSpace(clientVersion))
