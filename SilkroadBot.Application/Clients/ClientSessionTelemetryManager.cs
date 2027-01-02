@@ -178,9 +178,9 @@ public sealed class ClientSessionTelemetryManager : IDisposable
 
     private void Stop(Guid sessionId)
     {
-        ActiveTelemetry item;
+        ActiveTelemetry? item;
         lock (gate)
-            if (!active.Remove(sessionId, out item))
+            if (!active.Remove(sessionId, out item) || item is null)
                 return;
 
         SetStatus(sessionId, ClientTelemetryState.Stopped, "Client telemetry session stopped.");
