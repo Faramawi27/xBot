@@ -26,6 +26,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Define a server-independent client adapter contract and version-based registry.
 - [x] Register the initial Silkroad client 1.611 identity independently from the DuckRoad server profile.
 - [x] Track stable runtime identities for all executable-fingerprint-verified client processes, preserving session IDs across refreshes and removing exited processes.
+- [x] Preserve the verified server/client-version context on each process session and publish metadata changes without changing the stable session ID.
 - [x] Establish a separate immutable character login/selected-character snapshot model and per-process-session state store; default state remains Unknown.
 - [x] Define an optional character-session provider capability and bridge initial/live provider snapshots into the session store with stale-update protection.
 - [x] Coordinate character and learned-skill state cleanup with verified process-session exit and coordinator disposal.
