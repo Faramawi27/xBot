@@ -34,6 +34,29 @@ public sealed class PluginWorkerEventBridgeTests
     }
 
     [Fact]
+    public async Task Attach_StopsDeliveryImmediatelyWhenPermissionIsRevoked()
+    {
+        var grants = new PluginPermissionGrantStore();
+        grants.Grant("sample.plugin", PluginPermission.CharacterRead);
+        var dispatcher = new PluginEventDispatcher(grants);
+        var bridge = new PluginWorkerEventBridge(dispatcher);
+        var worker = new FakeWorkerSession("sample.plugin");
+
+        using var subscriptions = bridge.Attach(worker);
+        grants.Revoke("sample.plugin", PluginPermission.CharacterRead);
+
+        await dispatcher.PublishAsync(new CharacterSessionChangedEvent(
+            Guid.NewGuid(),
+            new CharacterSessionSnapshot(
+                ClientLoginState.NotLoggedIn,
+                null,
+                "TestServer",
+                DateTimeOffset.UtcNow)));
+
+        Assert.Empty(worker.Events);
+    }
+
+    [Fact]
     public async Task Attach_StopsDeliveringAfterSubscriptionDisposed()
     {
         var grants = new PluginPermissionGrantStore();
