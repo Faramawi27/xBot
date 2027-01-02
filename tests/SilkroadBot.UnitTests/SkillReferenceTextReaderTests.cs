@@ -80,6 +80,12 @@ public sealed class SkillReferenceTextReaderTests
             secondReader, new SkillReferenceTextLayout(-1, 1, 2),
             out catalog, out _));
         Assert.Null(catalog);
+
+        using var duplicateColumnReader = new StringReader("1\tSkill\ticon.ddj");
+        Assert.False(SkillReferenceTextReader.TryRead(
+            duplicateColumnReader, new SkillReferenceTextLayout(0, 0, 2),
+            out catalog, out _));
+        Assert.Null(catalog);
     }
 
     [Fact]
