@@ -7,59 +7,84 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,18">
             <TextBlock Text="Skill Library" FontSize="23" FontWeight="Bold"/>
-            <TextBlock Text="Load skill icon assets from your local Silkroad client. Skill reference metadata integration is the next stage."
+            <TextBlock Text="Import skill metadata from a tab-separated export and resolve its icon paths against your local Media.pk2 archive."
                        Foreground="#888888" Margin="0,6,0,0" TextWrapping="Wrap"/>
         </StackPanel>
 
         <Border Grid.Row="1" Background="#F5F6F8" BorderBrush="#E5E7EB"
-                BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <TextBlock Text="Media.pk2 archive" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="ArchivePathText" Text="No archive selected"
-                               Foreground="#888888" Margin="0,5,12,0"
-                               TextTrimming="CharacterEllipsis"/>
-                </StackPanel>
-                <Button Grid.Column="1" Content="SELECT MEDIA.PK2" Width="155" Height="36"
-                        Padding="10,0" Click="SelectArchiveButton_Click"/>
-            </Grid>
+                BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Media.pk2 archive" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="ArchivePathText" Text="No archive selected"
+                                   Foreground="#888888" Margin="0,5,12,0"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="SELECT MEDIA.PK2" Width="155" Height="36"
+                            Padding="10,0" Click="SelectArchiveButton_Click"/>
+                </Grid>
+                <Separator Margin="0,12"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Skill reference export" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="ReferencePathText" Text="No reference file selected"
+                                   Foreground="#888888" Margin="0,5,12,0"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="Expected tab-separated columns: Skill ID, Name, UI_IconFile (in that order)."
+                                   Foreground="#888888" FontSize="11" Margin="0,4,12,0"
+                                   TextWrapping="Wrap"/>
+                        <CheckBox x:Name="HasHeaderCheckBox" Content="First row contains column headers"
+                                  IsChecked="True" Margin="0,7,0,0"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="IMPORT SKILLS" Width="155" Height="36"
+                            Padding="10,0" VerticalAlignment="Top"
+                            Click="SelectReferenceButton_Click"/>
+                </Grid>
+            </StackPanel>
         </Border>
 
         <Border Grid.Row="2" BorderBrush="#E5E7EB" BorderThickness="1"
-                CornerRadius="8" Padding="20">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="180"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Width="144" Height="144" Background="#F1F3F5"
-                        BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="8"
-                        HorizontalAlignment="Left" VerticalAlignment="Top">
-                    <Image x:Name="DefaultIconImage" Stretch="Uniform" Margin="8"/>
-                </Border>
-                <StackPanel Grid.Column="1" Margin="20,0,0,0">
-                    <TextBlock Text="Default skill icon preview" FontSize="17" FontWeight="Bold"/>
-                    <TextBlock x:Name="ArchiveStatusText"
-                               Text="Select a Media.pk2 file to inspect the default icon."
-                               Foreground="#6B7280" Margin="0,10,0,0"
-                               TextWrapping="Wrap"/>
-                    <TextBlock Text="Current limitations" FontWeight="SemiBold" Margin="0,22,0,7"/>
-                    <TextBlock Text="• Encrypted PK2 indexes are detected but not decoded yet."
-                               Foreground="#888888" TextWrapping="Wrap" Margin="0,2"/>
-                    <TextBlock Text="• Skill names and IDs require client reference-data integration."
-                               Foreground="#888888" TextWrapping="Wrap" Margin="0,2"/>
-                    <TextBlock Text="• The archive is opened read-only; xBot does not modify game files."
-                               Foreground="#888888" TextWrapping="Wrap" Margin="0,2"/>
-                </StackPanel>
-            </Grid>
+                CornerRadius="8" Padding="8">
+            <DataGrid x:Name="SkillsGrid" AutoGenerateColumns="False"
+                      IsReadOnly="True" CanUserAddRows="False"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      SelectionMode="Single" RowHeaderWidth="0">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Skill ID" Binding="{Binding SkillId}" Width="100"/>
+                    <DataGridTextColumn Header="Skill name" Binding="{Binding Name}" Width="2*"/>
+                    <DataGridTextColumn Header="UI icon file" Binding="{Binding UiIconFile}" Width="2*"/>
+                    <DataGridTextColumn Header="Archive path" Binding="{Binding IconArchivePath}" Width="2*"/>
+                </DataGrid.Columns>
+            </DataGrid>
         </Border>
+
+        <Grid Grid.Row="3" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="ArchiveStatusText"
+                       Text="Select a Media.pk2 archive and a tab-separated skill reference export."
+                       Foreground="#6B7280" VerticalAlignment="Center"
+                       TextWrapping="Wrap" Margin="0,0,12,0"/>
+            <Border Grid.Column="1" Width="72" Height="72" Background="#F1F3F5"
+                    BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="6">
+                <Image x:Name="DefaultIconImage" Stretch="Uniform" Margin="5"/>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>
