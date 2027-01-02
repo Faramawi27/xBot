@@ -63,6 +63,8 @@ public static class ServiceRegistration
         services.AddSingleton<CharacterSessionLifecycleCoordinator>();
         services.AddSingleton<ClientSessionTelemetryManager>();
         services.AddSingleton<PluginPermissionGrantStore>();
+        services.AddSingleton<PluginManifestDiscovery>();
+        services.AddSingleton<PluginManagementService>();
         services.AddSingleton<PluginEventDispatcher>();
         services.AddSingleton<PluginWorkerEventBridge>();
         services.AddSingleton<PluginCapabilityBroker>();
