@@ -20,7 +20,7 @@ public sealed class SkillIconArchiveReaderTests
 
             Assert.True(result, error);
             Assert.False(usedDefault);
-            Assert.Equal((byte)0x11, dds[DdjPayloadReader.JoyMaxHeaderLength + 128]);
+            Assert.Equal((byte)0x11, dds[128]);
         }
         finally { File.Delete(path); }
     }
@@ -38,7 +38,7 @@ public sealed class SkillIconArchiveReaderTests
 
             Assert.True(result, error);
             Assert.True(usedDefault);
-            Assert.Equal((byte)0x33, dds[DdjPayloadReader.JoyMaxHeaderLength + 128]);
+            Assert.Equal((byte)0x33, dds[128]);
         }
         finally { File.Delete(path); }
     }
