@@ -9,8 +9,9 @@ public sealed class PluginManifestDiscoveryTests
     public void Discover_FindsValidPluginButDoesNotGrantPermissionsOrExecuteIt()
     {
         using var folder = new TemporaryPluginFolder();
-        folder.WriteManifest("""{"id":"sample.plugin","name":"Sample","version":"1.0.0","apiVersion":"1.0","entryPoint":"main.py","permissions":["skills.read"]}""");
-        folder.WriteFile("main.py", "# Python entry point; discovery must not execute this file.");
+        var pluginFolder = folder.CreatePlugin("sample");
+        pluginFolder.WriteManifest("""{"id":"sample.plugin","name":"Sample","version":"1.0.0","apiVersion":"1.0","entryPoint":"main.py","permissions":["skills.read"]}""");
+        pluginFolder.WriteFile("main.py", "# Python entry point; discovery must not execute this file.");
 
         var result = new PluginManifestDiscovery().Discover(folder.Root);
 
@@ -56,7 +57,7 @@ public sealed class PluginManifestDiscoveryTests
     public void Discover_ReportsMissingEntryPoint()
     {
         using var folder = new TemporaryPluginFolder();
-        folder.WriteManifest("""{"id":"sample.plugin","name":"Sample","version":"1.0.0","apiVersion":"1.0","entryPoint":"main.py","permissions":[]}""");
+        folder.CreatePlugin("sample").WriteManifest("""{"id":"sample.plugin","name":"Sample","version":"1.0.0","apiVersion":"1.0","entryPoint":"main.py","permissions":[]}""");
 
         var result = new PluginManifestDiscovery().Discover(folder.Root);
 
