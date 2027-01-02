@@ -106,12 +106,14 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                     scope = null;
                     characterBridge = null;
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception)
                 {
                     if (skillStarted) skillManager.Stop(session.SessionId);
                     characterBridge?.Dispose();
                     scope?.Dispose();
-                    // The adapter may be unavailable for this process; other sessions continue.
+                    // Adapter failures are isolated to this process; cancellation still propagates.
+                    if (cancellationToken.IsCancellationRequested)
+                        throw;
                 }
             }
         }
