@@ -51,6 +51,8 @@ public static class ServiceRegistration
         services.AddSingleton<ClientManagerService>();
         services.AddSingleton<TrainingAreaService>();
         services.AddSingleton<CharacterSkillStateStore>();
+        services.AddSingleton<SkillReferenceCatalogStore>();
+        services.AddSingleton<CharacterSkillSnapshotEnricher>();
 
         // Server Adapters
         services.AddSingleton<IServerAdapter, DuckRoadAdapter>();
