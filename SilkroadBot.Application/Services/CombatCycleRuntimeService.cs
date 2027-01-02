@@ -1,6 +1,6 @@
+using SilkroadBot.Application.Combat;
 using SilkroadBot.Application.Skills;
 using SilkroadBot.Application.Training;
-using SilkroadBot.Domain.Combat;
 
 namespace SilkroadBot.Application.Services;
 
