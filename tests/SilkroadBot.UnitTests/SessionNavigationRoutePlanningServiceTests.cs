@@ -98,6 +98,16 @@ public sealed class SessionNavigationRoutePlanningServiceTests
 
         var result = service.Plan(Guid.Empty, Graph(), "C", 5);
 
-        Assert.Equal(SessionNavigationPlanStatus.WaitingForPosition, result.Status);
+        Assert.Equal(SessionNavigationPlanStatus.InvalidRequest, result.Status);
+    }
+
+    [Fact]
+    public void Plan_RejectsInvalidSnapDistance()
+    {
+        var service = new SessionNavigationRoutePlanningService(new CharacterTrainingTelemetryStateStore());
+
+        var result = service.Plan(Guid.NewGuid(), Graph(), "C", double.NaN);
+
+        Assert.Equal(SessionNavigationPlanStatus.InvalidRequest, result.Status);
     }
 }
