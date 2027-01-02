@@ -65,6 +65,7 @@ public static class ServiceRegistration
         services.AddSingleton<PluginPermissionGrantStore>();
         services.AddSingleton<PluginEventDispatcher>();
         services.AddSingleton<PluginWorkerEventBridge>();
+        services.AddSingleton<PluginCapabilityBroker>();
         services.AddSingleton<PluginWorkerLaunchOptions>();
         services.AddSingleton<IPluginWorkerLauncher, ProcessPluginWorkerLauncher>();
         services.AddSingleton<PluginWorkerSupervisor>();
