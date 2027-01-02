@@ -22,18 +22,20 @@ public sealed class SessionAttackRuntimeService
 
     public AttackDecision Evaluate(Guid sessionId, AttackSettings settings)
     {
+        ArgumentNullException.ThrowIfNull(settings);
         if (sessionId == Guid.Empty)
             return new AttackDecision(AttackDecisionStatus.WaitingForTelemetry, null, 0,
                 "A verified client session is required.");
 
-        var character = characterStore.GetCurrent(sessionId);
-        if (character?.Telemetry is not { IsAvailable: true, CharacterLevel: not null, X: not null, Y: not null } observed)
+        var character = characterStore.GetCurrent(sessionId)?.Telemetry;
+        if (character is null || !character.IsAvailable ||
+            character.CharacterLevel is null || character.X is null || character.Y is null)
             return new AttackDecision(AttackDecisionStatus.WaitingForTelemetry, null, 0,
                 "Waiting for verified character level and position data.");
 
         var monsters = monsterStore.GetCurrent(sessionId);
         return AttackDecisionEngine.Evaluate(
-            observed.CharacterLevel!.Value, observed.X!.Value, observed.Y!.Value,
+            character.CharacterLevel.Value, character.X.Value, character.Y.Value,
             monsters?.Monsters, settings);
     }
 }
