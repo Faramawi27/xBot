@@ -6,15 +6,15 @@ namespace SilkroadBot.UnitTests;
 public sealed class PluginWorkerSupervisorTests
 {
     [Fact]
-    public async Task StartAsync_TracksProcessStartedWithoutClaimingReady()
+    public async Task StartAsync_TracksReadyWorkerAfterLauncherHandshake()
     {
         var session = new FakeSession("sample.plugin", exitOnShutdown: true);
         var supervisor = new PluginWorkerSupervisor(new FakeLauncher(session));
 
         var status = await supervisor.StartAsync(CreatePlugin());
 
-        Assert.Equal(PluginWorkerState.ProcessStarted, status.State);
-        Assert.Equal(PluginWorkerState.ProcessStarted, supervisor.GetStatus("sample.plugin")?.State);
+        Assert.Equal(PluginWorkerState.Ready, status.State);
+        Assert.Equal(PluginWorkerState.Ready, supervisor.GetStatus("sample.plugin")?.State);
         Assert.Single(supervisor.GetStatuses());
     }
 
@@ -96,7 +96,7 @@ public sealed class PluginWorkerSupervisorTests
         var started = await supervisor.StartAsync(CreatePlugin());
         await supervisor.StopAsync("sample.plugin");
 
-        Assert.Equal(PluginWorkerState.ProcessStarted, started.State);
+        Assert.Equal(PluginWorkerState.Ready, started.State);
         Assert.Equal(PluginWorkerState.Stopped, supervisor.GetStatus("sample.plugin")?.State);
     }
 
