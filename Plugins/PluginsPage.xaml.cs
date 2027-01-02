@@ -20,6 +20,7 @@ public partial class PluginsPage : UserControl
     {
         _manager = manager ?? throw new ArgumentNullException(nameof(manager));
         _manager.WorkerStatusChanged += Manager_WorkerStatusChanged;
+        _manager.UiPanelChanged += Manager_UiPanelChanged;
         PluginsFolderText.Text = manager.PluginsRoot;
         RefreshPlugins();
         IsEnabled = true;
@@ -36,6 +37,59 @@ public partial class PluginsPage : UserControl
                     ? row with { State = status.State.ToString() }
                     : row).ToArray();
         });
+    }
+
+    private void Manager_UiPanelChanged(PluginUiPanelSnapshot? panel)
+    {
+        _ = Dispatcher.InvokeAsync(RenderSelectedPluginPanel);
+    }
+
+    private void RenderSelectedPluginPanel()
+    {
+        PluginUiPanelHost.Children.Clear();
+        if (_manager is null || _selectedPlugin is null)
+            return;
+        var panel = _manager.GetUiPanel(_selectedPlugin.Manifest.Id);
+        if (panel is null)
+        {
+            PluginUiPanelHost.Children.Add(new TextBlock
+            {
+                Text = "No panel published. Grant ui.panel and call xbot.publish_panel() from the plugin.",
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = System.Windows.Media.Brushes.Gray
+            });
+            return;
+        }
+
+        PluginUiPanelHost.Children.Add(new TextBlock
+        {
+            Text = panel.Title,
+            FontSize = 16,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 0, 0, 6)
+        });
+        if (!string.IsNullOrWhiteSpace(panel.Description))
+            PluginUiPanelHost.Children.Add(new TextBlock
+            {
+                Text = panel.Description,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = System.Windows.Media.Brushes.Gray,
+                Margin = new Thickness(0, 0, 0, 8)
+            });
+        foreach (var item in panel.Items)
+        {
+            PluginUiPanelHost.Children.Add(new TextBlock
+            {
+                Text = item.Label,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 6, 0, 1)
+            });
+            PluginUiPanelHost.Children.Add(new TextBlock
+            {
+                Text = item.Value,
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
     }
 
     private void RefreshPlugins()
@@ -77,6 +131,7 @@ public partial class PluginsPage : UserControl
     private void ShowSelectedPlugin()
     {
         PermissionsPanel.Children.Clear();
+        RenderSelectedPluginPanel();
         if (_manager is null || _selectedPlugin is null)
         {
             SelectedPluginNameText.Text = "Select a plugin";
@@ -132,7 +187,7 @@ public partial class PluginsPage : UserControl
         try
         {
             _manager.SetPermission(_selectedPlugin.Manifest.Id, permission, checkBox.IsChecked == true);
-            PluginStatusText.Text = "Permission choice updated for this application session.";
+            PluginStatusText.Text = "Permission choice saved to the local xBot database.";
         }
         catch (Exception exception)
         {
@@ -193,7 +248,7 @@ public partial class PluginsPage : UserControl
         PluginPermission.SkillsRead => "Read learned skills",
         PluginPermission.InventoryRead => "Read inventory (not yet available)",
         PluginPermission.PartyRead => "Read party (not yet available)",
-        PluginPermission.UiPanel => "Add a plugin UI panel (not yet available)",
+        PluginPermission.UiPanel => "Publish a read-only plugin UI panel",
         PluginPermission.PluginStorage => "Use plugin storage (not yet available)",
         _ => permission.ToString()
     };
