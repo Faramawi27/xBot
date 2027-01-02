@@ -105,7 +105,7 @@ def publish_panel(
     actions: list[dict[str, str]] | None = None,
     timeout: float = 10.0,
 ) -> Any:
-    """Publish a bounded, read-only panel in xBot (requires the ui.panel permission)."""
+    """Publish a bounded declarative panel in xBot (requires the ui.panel permission)."""
     panel: dict[str, Any] = {"title": title, "items": items or [], "actions": actions or []}
     if description is not None:
         panel["description"] = description
