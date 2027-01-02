@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <Content Include="python\xbot_plugin_sdk.py" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="python\phbot_compat.py" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
