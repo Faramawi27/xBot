@@ -42,3 +42,8 @@ run(on_event=on_event)
 The manifest must request `ui.panel`, and the user must explicitly approve that permission in the xBot Plugins page. Panels contain a title, optional description, and up to 20 label/value items; the host limits serialized panel definitions to 16 KiB. Panels can include up to 10 action buttons and up to 20 controls. Controls support `text`, `toggle` (`true`/`false`), and `select` (value must be one of the declared options). Text changes are sent when the field loses focus; toggle and select changes are sent immediately. xBot validates every changed value against the published control definition and sends a `plugin.ui.control.changed` event containing `controlId` and `value` to the owning worker. Action buttons send `plugin.ui.action` with the action ID. Handle both event types in `on_event`. Arbitrary HTML, XAML, scripts, and unrestricted host commands are not accepted. xBot removes a plugin's panel when its worker stops or exits.
 
 The `ui.publish` capability does not require a game session ID. Character and skill reads still require a valid session ID and their independent permissions.
+
+
+## phBot-style migration compatibility
+
+The application ships `phbot_compat.py` beside the Python SDK. Migrated plugins can import it as `phBot` and use `log`, `get_version`, `get_character_data`, `get_skills`, and `run_plugin`. Character and skill reads require the matching manifest permissions. Unsupported game-control, packet, inventory, party, and position APIs raise `CompatibilityError`; they are not silently emulated. See [phBot compatibility API](phbot-compatibility.md) for the supported surface and migration rules.
