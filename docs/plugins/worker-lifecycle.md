@@ -16,7 +16,7 @@ xBot now has a host-side worker supervisor and a process launcher abstraction.
 
 The desktop build now ships `python/xbot_plugin_sdk.py` beside the application. The launcher adds that directory to `PYTHONPATH`. A plugin entry point can import `run` from `xbot_plugin_sdk` and call `run(on_event=...)`. The SDK sends the versioned `ready` envelope on stdout before entering its message loop. The launcher waits for this exact message, verifies protocol version and plugin ID, and fails startup on invalid, mismatched, or timed-out handshakes. Startup timeout defaults to five seconds.
 
-The SDK reserves stdout for framed IPC; use `log()` for stderr diagnostics. The host sends event envelopes with event ID/name, contract version, client session ID, occurrence time, and the typed event data. The SDK passes the event payload to `on_event`. A callback exception is logged to stderr and does not terminate the worker message loop. Host `request` messages are currently ignored; capability handling is intentionally unavailable until the permission-checked broker exists.
+The SDK reserves stdout for framed IPC; use `log()` for stderr diagnostics. The host sends event envelopes with event ID/name, contract version, client session ID, occurrence time, and the typed event data. The SDK passes the event payload to `on_event`. A callback exception is logged to stderr and does not terminate the worker message loop. Python plugins can call `request(capability, session_id, timeout=...)` from an event callback. The SDK sends a request frame with a unique message ID and waits for the matching host response while the worker's main IPC reader remains active.
 
 ## Lifecycle states
 
@@ -42,10 +42,10 @@ The host writes a framed `shutdown` envelope to worker stdin, waits for the conf
 
 This is the process ownership/lifecycle foundation, not a completed Python plugin runtime:
 
-- Host-to-worker event delivery is implemented for character-session and learned-skill events; worker-to-host request/response correlation and the permission-checked capability broker are still pending.
-- The SDK currently accepts shutdown and event frames; host capability requests are deliberately ignored until the permission broker is implemented.
+- Worker-to-host request/response correlation and a permission-checked read-only capability broker are implemented. Initial capabilities are `character.get_current` (CharacterRead) and `skills.get_current` (SkillsRead), both scoped to an explicit client session ID.
+- The SDK caps outstanding requests at 64, supports per-request timeouts, and raises `PluginRequestError` for host-side denials or failures.
 - No OS sandbox or restricted token/job-object policy is configured. A separate process alone is not a security sandbox.
 - Plugin stdout must follow the framed IPC contract; arbitrary print output will corrupt the channel. Plugin diagnostics belong on stderr.
 - The supervisor's `Ready` state means the Python SDK handshake completed; it does not mean the plugin has game telemetry or that game automation is active.
 
-The next stage is worker-to-host request/response routing, capability enforcement, and the plugin approval UI.
+The next stage is the plugin approval UI, persistent permission grants, and a broader capability surface with per-operation tests.
