@@ -4,6 +4,8 @@ using SilkroadBot.Application.Inventory;
 using SilkroadBot.Application.Party;
 using SilkroadBot.Application.Pets;
 using SilkroadBot.Application.Tasks;
+using SilkroadBot.Application.Navigation;
+using SilkroadBot.Domain.Navigation;
 
 namespace SilkroadBot.UnitTests;
 
@@ -104,6 +106,26 @@ public sealed class CharacterSessionLifecycleCoordinatorTests
             await Task.Delay(10);
 
         Assert.Equal(BotTaskState.Cancelled, taskCoordinator.GetSnapshot(session.SessionId)?.State);
+    }
+
+    [Fact]
+    public void ProcessExit_ClearsNavigationPlanForEndedSession()
+    {
+        var registry = new VerifiedClientProcessSessionRegistry();
+        var characterStore = new CharacterSessionStateStore();
+        var skillStore = new CharacterSkillStateStore();
+        using var skillManager = new CharacterSkillSessionManager(skillStore);
+        var navigationStore = new NavigationPlanStateStore();
+        using var lifecycle = new CharacterSessionLifecycleCoordinator(
+            registry, characterStore, skillStore, skillManager, navigationPlanStore: navigationStore);
+        var session = Assert.Single(registry.Refresh([VerifiedClient(404)]));
+        navigationStore.Publish(new NavigationPlanSnapshot(
+            session.SessionId, "route", NavigationRouteStatus.Found, ["A", "B"], 1,
+            "Planned", DateTimeOffset.UtcNow));
+
+        registry.Refresh([]);
+
+        Assert.Null(navigationStore.Get(session.SessionId));
     }
 
     private sealed class CancellationTask(TaskCompletionSource started) : IBotTask
