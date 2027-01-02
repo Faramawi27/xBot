@@ -141,7 +141,8 @@ public sealed class PluginWorkerSupervisor : IAsyncDisposable
             var ownsDisposal = false;
             lock (_sync)
             {
-                if (_sessions.TryGetValue(session.PluginId, out var current) && ReferenceEquals(current, session))
+                if (_sessions.TryGetValue(session.PluginId, out var current) && ReferenceEquals(current, session) &&
+                    (!_statuses.TryGetValue(session.PluginId, out var status) || status.State != PluginWorkerState.Stopping))
                 {
                     _sessions.Remove(session.PluginId);
                     SetStatusLocked(new PluginWorkerStatus(session.PluginId, PluginWorkerState.Stopped, DateTimeOffset.UtcNow));
