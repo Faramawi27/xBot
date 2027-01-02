@@ -184,6 +184,8 @@ public sealed class PluginWorkerSupervisorTests
         public Task WaitForExitAsync(CancellationToken cancellationToken = default) =>
             _exit.Task.WaitAsync(cancellationToken);
 
+        public void SetRequestHandler(Func<PluginIpcEnvelope, CancellationToken, ValueTask<PluginIpcEnvelope>> handler) { }
+
         public ValueTask SendEventAsync(PluginEvent pluginEvent, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
