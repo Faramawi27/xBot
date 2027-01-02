@@ -6,6 +6,7 @@ using SilkroadBot.Application.Abstractions.Repositories;
 using SilkroadBot.Application.Connections;
 using SilkroadBot.Application.Clients;
 using SilkroadBot.Application.Plugins;
+using SilkroadBot.Application.Plugins.Events;
 using SilkroadBot.Application.Services;
 using SilkroadBot.Application.Skills;
 using SilkroadBot.Application.Training;
@@ -61,6 +62,7 @@ public static class ServiceRegistration
         services.AddSingleton<CharacterSessionLifecycleCoordinator>();
         services.AddSingleton<ClientSessionTelemetryManager>();
         services.AddSingleton<PluginPermissionGrantStore>();
+        services.AddSingleton<PluginEventDispatcher>();
 
         // Server Adapters
         services.AddSingleton<IServerAdapter, DuckRoadAdapter>();
