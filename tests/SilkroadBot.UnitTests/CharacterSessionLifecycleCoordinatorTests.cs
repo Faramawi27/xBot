@@ -1,5 +1,8 @@
 using SilkroadBot.Application.Connections;
 using SilkroadBot.Application.Skills;
+using SilkroadBot.Application.Inventory;
+using SilkroadBot.Application.Party;
+using SilkroadBot.Application.Pets;
 
 namespace SilkroadBot.UnitTests;
 
@@ -12,8 +15,11 @@ public sealed class CharacterSessionLifecycleCoordinatorTests
         var characterStore = new CharacterSessionStateStore();
         var skillStore = new CharacterSkillStateStore();
         using var skillManager = new CharacterSkillSessionManager(skillStore);
+        var inventoryStore = new InventoryStateStore();
+        var partyStore = new PartyStateStore();
+        var petStore = new PetStateStore();
         using var coordinator = new CharacterSessionLifecycleCoordinator(
-            registry, characterStore, skillStore, skillManager);
+            registry, characterStore, skillStore, skillManager, inventoryStore, partyStore, petStore);
         var first = Assert.Single(registry.Refresh([VerifiedClient(101)]));
         var second = Assert.Single(registry.Refresh([VerifiedClient(101), VerifiedClient(202)])
             .Where(x => x.Process.ProcessId == 202));
@@ -22,11 +28,17 @@ public sealed class CharacterSessionLifecycleCoordinatorTests
         characterStore.Publish(second.SessionId, LoggedIn("Second"));
         skillStore.Publish(first.SessionId, Skills("First"));
         skillStore.Publish(second.SessionId, Skills("Second"));
+        inventoryStore.Publish(first.SessionId, new InventorySnapshot("First", 10, [], DateTimeOffset.UtcNow));
+        partyStore.Publish(first.SessionId, new PartySnapshot("First", [], DateTimeOffset.UtcNow));
+        petStore.Publish(first.SessionId, new PetSnapshot("First", [], DateTimeOffset.UtcNow));
 
         registry.Refresh([VerifiedClient(202)]);
 
         Assert.False(characterStore.TryGetCurrent(first.SessionId, out _));
         Assert.False(skillStore.GetSessionIds().Contains(first.SessionId));
+        Assert.Null(inventoryStore.GetCurrent(first.SessionId));
+        Assert.Null(partyStore.GetCurrent(first.SessionId));
+        Assert.Null(petStore.GetCurrent(first.SessionId));
         Assert.Equal("Second", characterStore.GetCurrent(second.SessionId).CharacterName);
         Assert.Equal("Second", skillStore.GetCurrent(second.SessionId)?.CharacterName);
         Assert.DoesNotContain(first.SessionId, coordinator.ActiveSessionIds);
