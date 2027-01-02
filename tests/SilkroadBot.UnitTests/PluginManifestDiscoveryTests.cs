@@ -36,6 +36,23 @@ public sealed class PluginManifestDiscoveryTests
     }
 
     [Fact]
+    public void Discover_RejectsDuplicatePluginIds()
+    {
+        using var folder = new TemporaryPluginFolder();
+        var first = folder.CreatePlugin("first");
+        first.WriteManifest("""{"id":"same.plugin","name":"First","version":"1.0.0","apiVersion":"1.0","entryPoint":"main.py","permissions":[]}""");
+        first.WriteFile("main.py", "# first");
+        var second = folder.CreatePlugin("second");
+        second.WriteManifest("""{"id":"same.plugin","name":"Second","version":"1.0.0","apiVersion":"1.0","entryPoint":"main.py","permissions":[]}""");
+        second.WriteFile("main.py", "# second");
+
+        var result = new PluginManifestDiscovery().Discover(folder.Root);
+
+        Assert.Single(result.Plugins);
+        Assert.Contains(result.Issues, issue => issue.Message.Contains("Duplicate plugin ID", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Discover_ReportsMissingEntryPoint()
     {
         using var folder = new TemporaryPluginFolder();
