@@ -51,13 +51,16 @@ public sealed class BotEngineCoordinator : IAsyncDisposable
                 foreach (var module in modules)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    runtime.Initialized.Add(module);
                     try
                     {
                         await module.InitializeAsync(options, cancellationToken).ConfigureAwait(false);
-                        runtime.Initialized.Add(module);
                     }
                     catch (Exception exception) when (!module.IsRequired && exception is not OperationCanceledException)
                     {
+                        runtime.Initialized.Remove(module);
+                        try { await module.StopAsync(options, CancellationToken.None).ConfigureAwait(false); }
+                        catch { }
                         runtime.OptionalModuleFailures.Add(module.Id);
                     }
                 }
