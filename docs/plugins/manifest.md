@@ -45,13 +45,13 @@ These names describe requested capabilities, not granted access. A future permis
 
 ## Permission grant foundation
 
-The application now includes an in-memory, thread-safe `PluginPermissionGrantStore`:
+The application includes a thread-safe `PluginPermissionGrantStore` backed by the existing SQLite database:
 
 - New plugin IDs start with no grants, regardless of manifest requests.
 - The host can explicitly grant or revoke one known capability at a time.
 - Grants can be queried per plugin and cleared when a plugin is removed.
-- Grants are scoped to the current application session and are not persisted.
-- The store is a foundation for a future approval UI and runtime capability broker; it does not itself launch plugins or enforce access inside a Python process.
+- Grants are loaded from SQLite on application startup and saved transactionally when granted, revoked, or cleared.
+- The WPF Plugins page is the explicit approval surface. The runtime capability broker checks current grants at invocation time, including after a permission is revoked.
 
 ## Discovery and safety
 
@@ -63,4 +63,4 @@ The application now includes an in-memory, thread-safe `PluginPermissionGrantSto
 - Discovery does not import, start, or execute Python code.
 - The manifest validator does not provide a security sandbox. Python execution must later be hosted in a separately designed process boundary with explicit IPC and permission enforcement.
 
-The current implementation is the discovery and in-memory grant foundation only; the bounded IPC envelope codec is now defined, while Python worker launch, transport, event subscriptions over IPC, custom UI, and phBot compatibility remain future work.
+The current implementation includes discovery, persistent grants, a WPF approval manager, supervised Python workers, bounded IPC, and the first read-only capability broker. OS-level sandboxing, a custom plugin UI bridge, and phBot compatibility remain future work.
