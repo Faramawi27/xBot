@@ -1,0 +1,13 @@
+{
+  "id": "sample.xbot-game-overview",
+  "name": "xBot Game Overview",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "entryPoint": "main.py",
+  "permissions": [
+    "ui.panel",
+    "inventory.read",
+    "party.read",
+    "pets.read"
+  ]
+}
