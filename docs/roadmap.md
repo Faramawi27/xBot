@@ -23,6 +23,9 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Pure combat and training decision logic with unit tests.
 - [ ] Define and implement a cancellable bot-engine lifecycle.
 - [ ] Add structured logging, diagnostics, and state-change events.
+- [x] Define a server-independent client adapter contract and version-based registry.
+- [x] Register the initial Silkroad client 1.611 identity independently from the DuckRoad server profile.
+- [ ] Implement and verify client-specific telemetry readers; version registration alone is not telemetry support.
 - [ ] Connect a verified client telemetry provider.
 
 ## Phase 3 — Skills and client assets
