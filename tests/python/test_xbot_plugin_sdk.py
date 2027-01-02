@@ -89,6 +89,11 @@ class PythonWorkerSdkTests(unittest.TestCase):
             }))
             process.stdin.flush()
 
+            deadline = __import__("time").monotonic() + 5
+            while not marker.exists() and __import__("time").monotonic() < deadline:
+                __import__("time").sleep(0.01)
+            self.assertTrue(marker.exists())
+
             process.stdin.write(encode_frame({
                 "ProtocolVersion": 1,
                 "MessageType": "shutdown",
