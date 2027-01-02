@@ -78,6 +78,27 @@ public sealed class ClientSessionTelemetryManagerTests
         Assert.Empty(manager.ActiveSessionIds);
         Assert.Empty(factory.Created);
         Assert.Equal(ClientLoginState.Unknown, characterStore.GetCurrent(session.SessionId).LoginState);
+        Assert.Equal(ClientTelemetryState.Unsupported, manager.GetStatus(session.SessionId)?.State);
+    }
+
+    [Fact]
+    public async Task ReconcileAsync_FactoryFailure_ReportsFailedStatusWithoutClaimingActive()
+    {
+        var registry = new VerifiedClientProcessSessionRegistry();
+        var characterStore = new CharacterSessionStateStore();
+        var skillStore = new CharacterSkillStateStore();
+        using var skillManager = new CharacterSkillSessionManager(skillStore);
+        var factory = new FakeFactory { FailOnCreate = true };
+        using var manager = new ClientSessionTelemetryManager(
+            registry, new ClientAdapterRegistry([factory]), characterStore, skillManager);
+
+        var session = Assert.Single(registry.Refresh([Verified(1001)]));
+        await manager.ReconcileAsync();
+
+        Assert.Empty(manager.ActiveSessionIds);
+        Assert.Equal(ClientTelemetryState.Failed, manager.GetStatus(session.SessionId)?.State);
+        Assert.Contains("test factory failure", manager.GetStatus(session.SessionId)?.Message);
+        Assert.Equal(ClientLoginState.Unknown, characterStore.GetCurrent(session.SessionId).LoginState);
     }
 
     private static GameClientSessionResult Verified(int processId, string version = "1.611") =>
@@ -104,9 +125,11 @@ public sealed class ClientSessionTelemetryManagerTests
         public bool SupportsClientVersion(string clientVersion) =>
             string.Equals(clientVersion?.Trim(), ClientVersion, StringComparison.OrdinalIgnoreCase);
         public List<FakeScope> Created { get; } = [];
+        public bool FailOnCreate { get; init; }
 
         public IClientSessionTelemetrySession CreateSession(ClientSessionTelemetryContext context)
         {
+            if (FailOnCreate) throw new InvalidOperationException("test factory failure");
             var scope = new FakeScope(context);
             Created.Add(scope);
             return scope;
