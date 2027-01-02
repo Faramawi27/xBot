@@ -63,7 +63,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [ ] Verify real icons against the target DuckRoad client.
 
 ## Phase 4 — Event and plugin foundation
-- [ ] Implement stable versioned event contracts.
+- [x] Define versioned host-to-plugin event envelopes and typed character-session/learned-skill event payloads; dispatcher, transport, and live adapter emission remain pending.
 - [x] Define a versioned Python plugin manifest, validate IDs/versions/API compatibility, reject unsafe entry-point paths, and map only known requested capabilities.
 - [x] Implement per-folder plugin manifest discovery, strict bounded JSON parsing, entry-point existence checks, and per-plugin failure isolation; discovery never executes code or grants requested permissions.
 - [ ] Implement plugin lifecycle, cancellation, and fault isolation.
