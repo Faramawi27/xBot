@@ -27,7 +27,14 @@ public sealed class CharacterSkillStateStore
         ArgumentNullException.ThrowIfNull(snapshot);
 
         lock (gate)
+        {
+            // Do not let a delayed initial read overwrite a newer adapter event.
+            if (snapshots.TryGetValue(sessionId, out var current) &&
+                current.CapturedAt > snapshot.CapturedAt)
+                return;
+
             snapshots[sessionId] = snapshot;
+        }
 
         SnapshotChanged?.Invoke(sessionId, snapshot);
     }
