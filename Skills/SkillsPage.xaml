@@ -11,14 +11,20 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,18">
-            <TextBlock Text="Skill Library" FontSize="23" FontWeight="Bold"/>
-            <TextBlock Text="Import skill metadata from a tab-separated export and resolve its icon paths against your local Media.pk2 archive."
+            <TextBlock Text="Character Skills" FontSize="23" FontWeight="Bold"/>
+            <TextBlock Text="Learned skills will appear automatically when xBot connects to a supported, logged-in character. Search is available below as an optional filter for reference data."
                        Foreground="#888888" Margin="0,6,0,0" TextWrapping="Wrap"/>
+            <Border Background="#FFF7E6" BorderBrush="#F2D49B" BorderThickness="1"
+                    CornerRadius="7" Padding="10" Margin="0,12,0,0">
+                <TextBlock Text="Live skill adapter not connected yet. No character skills are being reported; the reference tools below do not represent your character's learned skills."
+                           Foreground="#805B18" TextWrapping="Wrap"/>
+            </Border>
         </StackPanel>
 
         <Border Grid.Row="1" Background="#F5F6F8" BorderBrush="#E5E7EB"
                 BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14">
             <StackPanel>
+                <TextBlock Text="Optional reference-data tools" FontWeight="SemiBold" Margin="0,0,0,8"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -40,11 +46,11 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Skill reference export" FontWeight="SemiBold"/>
+                        <TextBlock Text="Skill reference export (optional)" FontWeight="SemiBold"/>
                         <TextBlock x:Name="ReferencePathText" Text="No reference file selected"
                                    Foreground="#888888" Margin="0,5,12,0"
                                    TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="Tab-separated export. Set the zero-based ID, name, and icon column indexes below."
+                        <TextBlock Text="This is reference metadata only, not a live character skill list. Tab-separated export; configure zero-based columns."
                                    Foreground="#888888" FontSize="11" Margin="0,4,12,0"
                                    TextWrapping="Wrap"/>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
@@ -58,7 +64,7 @@
                         <CheckBox x:Name="HasHeaderCheckBox" Content="First row contains column headers"
                                   IsChecked="True" Margin="0,7,0,0"/>
                     </StackPanel>
-                    <Button Grid.Column="1" Content="IMPORT SKILLS" Width="155" Height="36"
+                    <Button Grid.Column="1" Content="IMPORT REFERENCE" Width="155" Height="36"
                             Padding="10,0" VerticalAlignment="Top"
                             Click="SelectReferenceButton_Click"/>
                 </Grid>
@@ -75,10 +81,10 @@
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="SkillSearchTextBox" Height="34" Padding="9,5"
                              VerticalContentAlignment="Center"
-                             ToolTip="Search by skill ID, name, or icon file"
+                             ToolTip="Optional filter: skill ID, name, or icon file"
                              TextChanged="SkillSearchTextBox_TextChanged"/>
                     <TextBlock x:Name="SkillCountText" Grid.Column="1"
-                               Text="0 skills" Foreground="#6B7280"
+                               Text="0 reference skills" Foreground="#6B7280"
                                VerticalAlignment="Center" Margin="12,0,4,0"/>
                 </Grid>
                 <DataGrid x:Name="SkillsGrid" AutoGenerateColumns="False"
@@ -87,8 +93,8 @@
                           SelectionMode="Single" RowHeaderWidth="0"
                           SelectionChanged="SkillsGrid_SelectionChanged">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Skill ID" Binding="{Binding SkillId}" Width="100"/>
-                        <DataGridTextColumn Header="Skill name" Binding="{Binding Name}" Width="2*"/>
+                        <DataGridTextColumn Header="Reference ID" Binding="{Binding SkillId}" Width="100"/>
+                        <DataGridTextColumn Header="Reference name" Binding="{Binding Name}" Width="2*"/>
                         <DataGridTextColumn Header="UI icon file" Binding="{Binding UiIconFile}" Width="2*"/>
                         <DataGridTextColumn Header="Archive path" Binding="{Binding IconArchivePath}" Width="2*"/>
                     </DataGrid.Columns>
@@ -102,7 +108,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="ArchiveStatusText"
-                       Text="Select a Media.pk2 archive and a tab-separated skill reference export. Select a skill row to preview its icon."
+                       Text="Waiting for a live client adapter. Reference data can optionally be loaded to resolve names and icons."
                        Foreground="#6B7280" VerticalAlignment="Center"
                        TextWrapping="Wrap" Margin="0,0,12,0"/>
             <Border Grid.Column="1" Width="72" Height="72" Background="#F1F3F5"
