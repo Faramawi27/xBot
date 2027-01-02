@@ -57,6 +57,7 @@ public static class ServiceRegistration
         services.AddSingleton<CharacterSkillSnapshotEnricher>();
         services.AddSingleton(CharacterSkillPresentationService.Shared);
         services.AddSingleton<CharacterSkillSessionManager>();
+        services.AddSingleton<CharacterSessionLifecycleCoordinator>();
 
         // Server Adapters
         services.AddSingleton<IServerAdapter, DuckRoadAdapter>();
