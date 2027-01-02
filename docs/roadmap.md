@@ -43,6 +43,8 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Resolve learned-skill capability only from adapters that explicitly implement the skill-provider contract; ordinary version registration does not imply live skill support.
 - [x] Bridge adapter snapshots and change notifications into the shared per-session skill store.
 - [x] Enrich only observed learned skills with optional names/icons from the shared reference catalog, preserving adapter-provided metadata and never adding unlearned catalog entries.
+- [x] Provide one shared presentation service that publishes enriched session snapshots and refreshes consumers when reference metadata changes.
+- [ ] Bind the Skills, Attack, and Buff UI controls to the active character session and shared presentation service.
 - [x] Prevent stale initial snapshots from replacing newer skill updates.
 - [ ] Implement and verify a supported client adapter that publishes learned skills and change notifications.
 - [ ] Render live character skill snapshots in the Skills page and share the same source with Attack and Buff.
