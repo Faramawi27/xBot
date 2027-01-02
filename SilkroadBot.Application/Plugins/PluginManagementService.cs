@@ -16,12 +16,13 @@ public sealed class PluginManagementService
     public PluginManagementService(
         PluginManifestDiscovery discovery,
         PluginPermissionGrantStore grants,
-        PluginWorkerSupervisor workers)
+        PluginWorkerSupervisor workers,
+        string? pluginsRoot = null)
     {
         _discovery = discovery ?? throw new ArgumentNullException(nameof(discovery));
         _grants = grants ?? throw new ArgumentNullException(nameof(grants));
         _workers = workers ?? throw new ArgumentNullException(nameof(workers));
-        _pluginsRoot = Path.Combine(
+        _pluginsRoot = pluginsRoot ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "SilkroadBot", "Plugins");
     }
