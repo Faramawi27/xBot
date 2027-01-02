@@ -55,7 +55,7 @@ public sealed class SessionNavigationRoutePlanningService
                 null, null, "Waiting for verified character world coordinates from the client adapter.");
 
         var position = NavigationPositionResolver.ResolveNearestNode(
-            graph, positionSnapshot.X, positionSnapshot.Y, maximumSnapDistance);
+            graph, positionSnapshot.X, positionSnapshot.Y, maximumSnapDistance, positionSnapshot.RegionId);
         if (!position.IsFound)
             return new(position.Status == NavigationPositionResolutionStatus.InvalidRequest
                     ? SessionNavigationPlanStatus.InvalidRequest
