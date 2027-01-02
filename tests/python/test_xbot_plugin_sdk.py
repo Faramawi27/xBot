@@ -206,6 +206,9 @@ class PythonWorkerSdkTests(unittest.TestCase):
                 "from xbot_plugin_sdk import run, publish_panel\n"
                 f"marker = Path({str(marker)!r})\n"
                 "def on_event(event):\n"
+                "    if event.get('eventName') == 'plugin.ui.action':\n"
+                "        marker.write_text(json.dumps({'actionId': event.get('actionId')}), encoding='utf-8')\n"
+                "        return\n"
                 "    result = publish_panel('Plugin status', description='Worker ready', "
                 "items=[{'label': 'Mode', 'value': 'Monitoring'}], actions=[{'id': 'refresh', 'label': 'Refresh'}], timeout=5)\n"
                 "    marker.write_text(json.dumps(result), encoding='utf-8')\n"
@@ -247,6 +250,25 @@ class PythonWorkerSdkTests(unittest.TestCase):
                 except (FileNotFoundError, json.JSONDecodeError):
                     __import__("time").sleep(0.01)
             self.assertEqual({"title": "Plugin status", "itemCount": 1}, observed_result)
+
+            process.stdin.write(encode_frame({
+                "ProtocolVersion": 1,
+                "MessageType": "event",
+                "MessageId": str(uuid.uuid4()),
+                "PluginId": "sample.test",
+                "Payload": {"eventName": "plugin.ui.action", "actionId": "refresh"},
+            }))
+            process.stdin.flush()
+            deadline = __import__("time").monotonic() + 5
+            observed_action = None
+            while __import__("time").monotonic() < deadline:
+                try:
+                    observed_action = json.loads(marker.read_text(encoding="utf-8"))
+                    if observed_action.get("actionId") == "refresh":
+                        break
+                except (FileNotFoundError, json.JSONDecodeError):
+                    __import__("time").sleep(0.01)
+            self.assertEqual({"actionId": "refresh"}, observed_action)
 
             process.stdin.write(encode_frame({
                 "ProtocolVersion": 1,
