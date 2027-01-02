@@ -23,9 +23,9 @@ if __name__ == "__main__":
 | `get_version()` | Returns the xBot compatibility version string. | None |
 | `get_character_data()` | Returns the current verified session's character snapshot, or `None` when unavailable. | `character.read` |
 | `get_skills()` | Returns the learned-skill list for the current verified session, or `None` when unavailable. | `skills.read` |
-| `get_inventory()` | Returns an inventory snapshot with capacity, empty slots, and observed items, or `None` when unavailable. | `inventory.read` |
-| `get_party()` | Returns the current party member list, or `None` when unavailable. | `party.read` |
-| `get_pets()` | Returns observed summoned pet states, or `None` when unavailable. | `pets.read` |
+| `get_inventory()` | Returns an inventory snapshot with capacity, empty slots, and observed items, or `None` when unavailable. | `inventory.read` |\n| `get_inventory_items()` / `find_item(name)` | Lists observed items or finds one by display/server name. | `inventory.read` |\n| `get_empty_inventory_slots()` | Returns the observed empty-slot count. | `inventory.read` |
+| `get_party()` / `get_party_members()` | Returns the current party member list, or `None` when unavailable. | `party.read` |\n| `get_party_leader()` / `find_party_member(name)` | Finds the leader or a named member in the observed party. | `party.read` |
+| `get_pets()` | Returns observed pet states, or `None` when unavailable. | `pets.read` |\n| `get_summoned_pets()` / `get_pet_by_type(type)` / `get_mount()` | Filters currently summoned pets or finds a pet by kind/mount state. | `pets.read` |
 | `run_plugin(module)` | Runs the module using xBot events and maps verified login transitions to optional `joined_game()` / `left_game()` hooks. | Depends on APIs used |
 
 The current callback's verified process-session ID is scoped to that callback thread. Character and skill reads use xBot's permission-checked host capability broker; the compatibility module does not scrape process memory or read game files.
