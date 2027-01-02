@@ -94,3 +94,18 @@ Prefer an independently implemented, read-only PK2 reader and a clearly licensed
 - Encrypted PK2 indexes are detected but not yet decoded.
 - The metadata contract and catalog are implemented; client-specific reference-data parsing remains outstanding. Bounded icon caching is implemented.
 - No real in-game icon rendering is claimed at this stage.
+
+
+## Skills page integration
+
+The Skills page can import a tab-separated text export with the explicit default
+column mapping: skill ID at column 0, name at column 1, and UI icon filename
+at column 2. The first-row header option is exposed in the UI. This is an
+interchange format for verified exports, not a parser for proprietary binary
+reference files.
+
+Imported metadata is displayed in the skill table. Selecting a row resolves
+its normalized icon archive path against the selected Media.pk2 and loads only
+that icon on demand. Decoded WPF bitmaps are reused through the bounded LRU
+cache. The archive remains read-only. Missing or encrypted archive entries are
+reported rather than silently treated as successfully loaded.
