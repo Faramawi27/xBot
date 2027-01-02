@@ -638,7 +638,7 @@
 
                         <StackPanel Grid.Row="0" Margin="0,0,0,14">
                             <TextBlock Text="Client Manager" FontSize="23" FontWeight="Bold"/>
-                            <TextBlock Text="Save game client paths while the game is closed, then detect running instances."
+                            <TextBlock Text="Save game client paths while the game is closed, then detect running instances. Telemetry shows adapter status only; it does not confirm character login or bot-engine activity."
                                        Foreground="#888888" Margin="0,6,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
 
