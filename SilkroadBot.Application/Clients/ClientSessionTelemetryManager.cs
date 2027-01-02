@@ -4,6 +4,7 @@ using SilkroadBot.Application.Inventory;
 using SilkroadBot.Application.Party;
 using SilkroadBot.Application.Pets;
 using SilkroadBot.Application.Training;
+using SilkroadBot.Application.Combat;
 using SilkroadBot.Application.Plugins.Events;
 
 namespace SilkroadBot.Application.Clients;
@@ -22,6 +23,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
     private readonly PartyStateStore partyStore;
     private readonly PetStateStore petStore;
     private readonly CharacterTrainingTelemetryStateStore trainingTelemetryStore;
+    private readonly MonsterTelemetryStateStore monsterTelemetryStore;
     private readonly PluginEventDispatcher? pluginEventDispatcher;
     private readonly SemaphoreSlim reconcileGate = new(1, 1);
     private readonly object gate = new();
@@ -38,7 +40,8 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         PartyStateStore? partyStore = null,
         PetStateStore? petStore = null,
         PluginEventDispatcher? pluginEventDispatcher = null,
-        CharacterTrainingTelemetryStateStore? trainingTelemetryStore = null)
+        CharacterTrainingTelemetryStateStore? trainingTelemetryStore = null,
+        MonsterTelemetryStateStore? monsterTelemetryStore = null)
     {
         this.processRegistry = processRegistry ?? throw new ArgumentNullException(nameof(processRegistry));
         this.adapterRegistry = adapterRegistry ?? throw new ArgumentNullException(nameof(adapterRegistry));
@@ -48,6 +51,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         this.partyStore = partyStore ?? new PartyStateStore();
         this.petStore = petStore ?? new PetStateStore();
         this.trainingTelemetryStore = trainingTelemetryStore ?? new CharacterTrainingTelemetryStateStore();
+        this.monsterTelemetryStore = monsterTelemetryStore ?? new MonsterTelemetryStateStore();
         this.pluginEventDispatcher = pluginEventDispatcher;
         processRegistry.SessionsChanged += OnSessionsChanged;
         _ = ReconcileSafelyAsync();
@@ -135,6 +139,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                 var partyBridges = new List<PartySessionBridge>();
                 var petBridges = new List<PetSessionBridge>();
                 CharacterTrainingTelemetryBridge? trainingBridge = null;
+                MonsterTelemetryBridge? monsterBridge = null;
                 try
                 {
                     var context = new ClientSessionTelemetryContext(session);
@@ -180,11 +185,17 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                         await trainingBridge.StartAsync(cancellationToken).ConfigureAwait(false);
                     }
 
+                    if (scope.MonsterTelemetryProvider is { } monsterProvider)
+                    {
+                        monsterBridge = new MonsterTelemetryBridge(session.SessionId, monsterProvider, monsterTelemetryStore);
+                        await monsterBridge.StartAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
                     lock (gate)
                     {
                         ObjectDisposedException.ThrowIf(disposed, this);
                         active.Add(session.SessionId, new ActiveTelemetry(context, scope, characterBridge,
-                            inventoryBridges, partyBridges, petBridges, trainingBridge));
+                            inventoryBridges, partyBridges, petBridges, trainingBridge, monsterBridge));
                     }
                     SetStatus(session.SessionId, ClientTelemetryState.Active, "Client telemetry is active.");
                     scope = null;
@@ -193,6 +204,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                     partyBridges = [];
                     petBridges = [];
                     trainingBridge = null;
+                    monsterBridge = null;
                 }
                 catch (Exception exception)
                 {
@@ -204,6 +216,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                     foreach (var bridge in partyBridges) bridge.Dispose();
                     foreach (var bridge in petBridges) bridge.Dispose();
                     trainingBridge?.Dispose();
+                    monsterBridge?.Dispose();
                     characterBridge?.Dispose();
                     scope?.Dispose();
                     // Adapter failures are isolated to this process; cancellation still propagates.
@@ -248,6 +261,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         foreach (var bridge in item.PartyBridges) bridge.Dispose();
         foreach (var bridge in item.PetBridges) bridge.Dispose();
         item.TrainingBridge?.Dispose();
+        item.MonsterBridge?.Dispose();
         item.CharacterBridge?.Dispose();
         item.Scope.Dispose();
     }
@@ -282,5 +296,6 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         IReadOnlyList<InventorySessionBridge> InventoryBridges,
         IReadOnlyList<PartySessionBridge> PartyBridges,
         IReadOnlyList<PetSessionBridge> PetBridges,
-        CharacterTrainingTelemetryBridge? TrainingBridge);
+        CharacterTrainingTelemetryBridge? TrainingBridge,
+        MonsterTelemetryBridge? MonsterBridge);
 }
