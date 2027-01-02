@@ -16,6 +16,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
     private readonly SilkroadBot.Application.Pets.PetStateStore? petStore;
     private readonly SilkroadBot.Application.Training.CharacterTrainingTelemetryStateStore? trainingTelemetryStore;
     private readonly SilkroadBot.Application.Combat.MonsterTelemetryStateStore? monsterTelemetryStore;
+    private readonly SilkroadBot.Application.Services.CombatCycleRuntimeService? combatCycleRuntime;
     private HashSet<Guid> activeSessionIds = [];
     private bool disposed;
 
@@ -28,7 +29,8 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
         SilkroadBot.Application.Party.PartyStateStore? partyStore = null,
         SilkroadBot.Application.Pets.PetStateStore? petStore = null,
         SilkroadBot.Application.Training.CharacterTrainingTelemetryStateStore? trainingTelemetryStore = null,
-        SilkroadBot.Application.Combat.MonsterTelemetryStateStore? monsterTelemetryStore = null)
+        SilkroadBot.Application.Combat.MonsterTelemetryStateStore? monsterTelemetryStore = null,
+        SilkroadBot.Application.Services.CombatCycleRuntimeService? combatCycleRuntime = null)
     {
         this.processRegistry = processRegistry ?? throw new ArgumentNullException(nameof(processRegistry));
         this.characterStore = characterStore ?? throw new ArgumentNullException(nameof(characterStore));
@@ -39,6 +41,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
         this.petStore = petStore;
         this.trainingTelemetryStore = trainingTelemetryStore;
         this.monsterTelemetryStore = monsterTelemetryStore;
+        this.combatCycleRuntime = combatCycleRuntime;
 
         processRegistry.SessionsChanged += OnSessionsChanged;
         Reconcile(processRegistry.GetCurrent());
@@ -80,6 +83,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
             petStore?.Clear(sessionId);
             trainingTelemetryStore?.Clear(sessionId);
             monsterTelemetryStore?.Clear(sessionId);
+            combatCycleRuntime?.ClearSession(sessionId);
         }
     }
 
@@ -106,6 +110,8 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
             partyStore?.Clear(sessionId);
             petStore?.Clear(sessionId);
             trainingTelemetryStore?.Clear(sessionId);
+            monsterTelemetryStore?.Clear(sessionId);
+            combatCycleRuntime?.ClearSession(sessionId);
         }
     }
 }
