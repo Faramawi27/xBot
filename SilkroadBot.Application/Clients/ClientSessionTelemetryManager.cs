@@ -16,6 +16,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
     private readonly SemaphoreSlim reconcileGate = new(1, 1);
     private readonly object gate = new();
     private readonly Dictionary<Guid, ActiveTelemetry> active = [];
+    private readonly Dictionary<Guid, ClientSessionTelemetryStatus> statuses = [];
     private bool disposed;
 
     public ClientSessionTelemetryManager(
@@ -32,9 +33,34 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         _ = ReconcileSafelyAsync();
     }
 
+    public event Action<ClientSessionTelemetryStatus>? StatusChanged;
+
     public IReadOnlyCollection<Guid> ActiveSessionIds
     {
         get { lock (gate) return active.Keys.ToArray(); }
+    }
+
+    public IReadOnlyList<ClientSessionTelemetryStatus> GetStatuses()
+    {
+        lock (gate) return statuses.Values.OrderBy(x => x.SessionId).ToArray();
+    }
+
+    public ClientSessionTelemetryStatus? GetStatus(Guid sessionId)
+    {
+        lock (gate) return statuses.GetValueOrDefault(sessionId);
+    }
+
+    private void SetStatus(Guid sessionId, ClientTelemetryState state, string message)
+    {
+        var status = new ClientSessionTelemetryStatus(sessionId, state, message, DateTimeOffset.UtcNow);
+        lock (gate) statuses[sessionId] = status;
+        var handlers = StatusChanged;
+        if (handlers is null) return;
+        foreach (Action<ClientSessionTelemetryStatus> handler in handlers.GetInvocationList())
+        {
+            try { handler(status); }
+            catch { /* Diagnostics subscribers must not interrupt telemetry lifecycle. */ }
+        }
     }
 
     private void OnSessionsChanged(IReadOnlyList<VerifiedClientProcessSession> sessions) =>
@@ -73,7 +99,14 @@ public sealed class ClientSessionTelemetryManager : IDisposable
 
                 var factory = adapterRegistry.FindSessionTelemetryFactory(session.ClientVersion ?? string.Empty);
                 if (factory is null)
+                {
+                    SetStatus(session.SessionId, ClientTelemetryState.Unsupported,
+                        $"No telemetry provider is registered for client version '{session.ClientVersion ?? "unknown"}'.");
                     continue;
+                }
+
+                SetStatus(session.SessionId, ClientTelemetryState.Starting,
+                    $"Starting telemetry for client version '{session.ClientVersion}'.");
 
                 IClientSessionTelemetrySession? scope = null;
                 CharacterSessionBridge? characterBridge = null;
@@ -103,11 +136,14 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                         ObjectDisposedException.ThrowIf(disposed, this);
                         active.Add(session.SessionId, new ActiveTelemetry(context, scope, characterBridge));
                     }
+                    SetStatus(session.SessionId, ClientTelemetryState.Active, "Client telemetry is active.");
                     scope = null;
                     characterBridge = null;
                 }
-                catch (Exception)
+                catch (Exception exception)
                 {
+                    SetStatus(session.SessionId, ClientTelemetryState.Failed,
+                        $"Telemetry startup failed: {exception.Message}");
                     if (skillStarted) skillManager.Stop(session.SessionId);
                     characterBridge?.Dispose();
                     scope?.Dispose();
@@ -136,6 +172,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
             if (!active.Remove(sessionId, out item))
                 return;
 
+        SetStatus(sessionId, ClientTelemetryState.Stopped, "Client telemetry session stopped.");
         characterStore.Clear(sessionId);
         skillManager.Stop(sessionId);
         item.CharacterBridge?.Dispose();
