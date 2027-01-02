@@ -41,6 +41,30 @@ public sealed class NavigationPositionResolverTests
         Assert.Equal("A", result.NodeId);
     }
 
+    [Fact]
+    public void ResolveNearestNode_RestrictsCandidatesToSuppliedRegion()
+    {
+        var graph = new NavigationGraph(
+            [new NavigationNode("Wrong", 0, 0, "A"), new NavigationNode("Right", 5, 0, "B")],
+            []);
+
+        var result = NavigationPositionResolver.ResolveNearestNode(graph, 0, 0, 10, "B");
+
+        Assert.Equal(NavigationPositionResolutionStatus.Found, result.Status);
+        Assert.Equal("Right", result.NodeId);
+    }
+
+    [Fact]
+    public void ResolveNearestNode_ReturnsOutOfRangeWhenRegionHasNoNodes()
+    {
+        var graph = new NavigationGraph([new NavigationNode("A", 0, 0, "A")], []);
+
+        var result = NavigationPositionResolver.ResolveNearestNode(graph, 0, 0, 10, "Missing");
+
+        Assert.Equal(NavigationPositionResolutionStatus.NoNodeWithinRange, result.Status);
+        Assert.Null(result.NodeId);
+    }
+
     [Theory]
     [InlineData(double.NaN, 0, 1)]
     [InlineData(0, double.PositiveInfinity, 1)]
