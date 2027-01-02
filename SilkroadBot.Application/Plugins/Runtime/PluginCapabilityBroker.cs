@@ -57,7 +57,7 @@ public sealed class PluginCapabilityBroker
                 if (!request.Payload.TryGetProperty("panel", out var panelElement))
                     return Error(request, "INVALID_ARGUMENTS", "A panel definition is required.");
                 var panel = _uiPanels.Publish(pluginId, panelElement);
-                return Success(request, new { title = panel.Title, itemCount = panel.Items.Count });
+                return Success(request, new { title = panel.Title, itemCount = panel.Items.Count, actionCount = panel.Actions.Count, controlCount = panel.Controls.Count });
             }
 
             if (!request.Payload.TryGetProperty("sessionId", out var sessionElement) ||
