@@ -126,3 +126,5 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - No client/server compatibility claim is made without evidence.
 - Unsupported encrypted formats and unavailable telemetry are reported explicitly.
 - No anti-cheat bypass, stealth/evasion, credential theft, exploit, or unauthorized packet-injection features.
+
+- [x] Add optional region-aware position snapping and a synthetic two-region graph fixture for Navigation UI smoke tests; real Silkroad map data remains unimplemented.
