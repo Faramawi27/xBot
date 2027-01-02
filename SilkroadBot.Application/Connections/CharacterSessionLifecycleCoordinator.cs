@@ -101,6 +101,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
             inventoryStore?.Clear(sessionId);
             partyStore?.Clear(sessionId);
             petStore?.Clear(sessionId);
+            trainingTelemetryStore?.Clear(sessionId);
         }
     }
 }
