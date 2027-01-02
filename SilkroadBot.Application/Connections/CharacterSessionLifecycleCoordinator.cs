@@ -126,6 +126,7 @@ public sealed class CharacterSessionLifecycleCoordinator : IDisposable
             combatCycleRuntime?.ClearSession(sessionId);
             taskCoordinator?.RequestCancellation(sessionId);
             navigationPlanStore?.Clear(sessionId);
+            worldPositionStore?.Clear(sessionId);
         }
     }
 }
