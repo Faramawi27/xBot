@@ -697,6 +697,7 @@
                                 <DataGridTextColumn Header="Locale" Binding="{Binding Locale}" Width="*"/>
                                 <DataGridTextColumn Header="Server Profile" Binding="{Binding ServerProfile}" Width="1.1*"/>
                                 <DataGridTextColumn Header="Process" Binding="{Binding ProcessStatus}" Width="*"/>
+                                <DataGridTextColumn Header="Telemetry" Binding="{Binding TelemetryStatus}" Width="*"/>
                                 <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="65"/>
                                 <DataGridTextColumn Header="Executable Path" Binding="{Binding ExecutablePath}" Width="2.2*"/>
                             </DataGrid.Columns>
