@@ -9,6 +9,7 @@ using SilkroadBot.Application.Plugins;
 using SilkroadBot.Application.Plugins.Events;
 using SilkroadBot.Application.Plugins.Runtime;
 using SilkroadBot.Application.Services;
+using SilkroadBot.Application.Runtime;
 using SilkroadBot.Application.Skills;
 using SilkroadBot.Application.Inventory;
 using SilkroadBot.Application.Party;
@@ -88,6 +89,7 @@ public static class ServiceRegistration
         services.AddSingleton<IClientAdapter, SilkroadClient1611Adapter>();
         services.AddSingleton<ClientAdapterRegistry>();
         services.AddSingleton<ClientInstallationInspector>();
+        services.AddSingleton<BotEngineCoordinator>();
 
         return services;
     }
