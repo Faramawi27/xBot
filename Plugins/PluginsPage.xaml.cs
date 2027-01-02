@@ -90,9 +90,6 @@ public partial class PluginsPage : UserControl
                 TextWrapping = TextWrapping.Wrap
             });
         }
-    }
-
-
         foreach (var action in panel.Actions)
         {
             var button = new Button
