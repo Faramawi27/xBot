@@ -120,7 +120,7 @@ public sealed class BotTaskCoordinatorTests
                 return;
             await Task.Delay(10);
         }
-        Assert.Fail("Task did not reach a terminal state.");
+        Assert.True(false, "Task did not reach a terminal state.");
     }
 
     private sealed class DelegateTask(
