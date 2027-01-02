@@ -28,6 +28,10 @@ Example:
 - Maximum document size is 10 MiB, 100,000 nodes, 500,000 edges, and JSON depth 32.
 - The reader never loads external files, follows paths, scans client folders, or executes imported content.
 
+## Read-only file import
+
+The Infrastructure layer exposes `NavigationGraphFileReader` for a user-selected JSON file. It opens the file read-only with shared read access, checks the 10 MiB size limit before parsing, and delegates schema validation to the domain reader. It never modifies the source file or scans the client installation. The current WPF interface does not yet expose a dedicated graph-import screen.
+
 ## Position-to-node resolution
 
 `NavigationPositionResolver` can map a supplied coordinate to its nearest graph node. The caller must explicitly provide a maximum snap distance in the same coordinate units as the graph; no unit conversion or default tolerance is assumed. Ties are resolved deterministically by ordinal node ID. A coordinate outside the allowed distance returns `NoNodeWithinRange` rather than silently snapping to a distant node.
