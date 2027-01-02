@@ -28,6 +28,30 @@ public sealed class PlanNavigationRouteTaskTests
     }
 
     [Fact]
+    public async Task TaskCoordinator_RunsNavigationPlanAsCancellableSessionTask()
+    {
+        var store = new NavigationPlanStateStore();
+        var graph = new NavigationGraph(
+            [new NavigationNode("start", 0, 0), new NavigationNode("goal", 1, 0)],
+            [new NavigationEdge("start", "goal", 1)]);
+        var task = new PlanNavigationRouteTask("integrated-route", graph, "start", "goal", store);
+        var coordinator = new BotTaskCoordinator();
+        var session = Guid.NewGuid();
+
+        var started = coordinator.Start(session, task);
+        Assert.True(started.Started);
+
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
+        while (DateTimeOffset.UtcNow < deadline &&
+               coordinator.GetSnapshot(session)?.State is not (BotTaskState.Completed or BotTaskState.Failed))
+            await Task.Delay(10);
+
+        Assert.Equal(BotTaskState.Completed, coordinator.GetSnapshot(session)?.State);
+        Assert.True(store.Get(session)?.IsFound);
+        Assert.Equal(100, coordinator.GetSnapshot(session)?.ProgressPercentage);
+    }
+
+    [Fact]
     public async Task Execute_PublishesUnreachableResultWithoutThrowing()
     {
         var store = new NavigationPlanStateStore();
