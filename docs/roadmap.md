@@ -63,14 +63,14 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [ ] Verify real icons against the target DuckRoad client.
 
 ## Phase 4 — Event and plugin foundation
-- [x] Define versioned host-to-plugin event envelopes and typed character-session/learned-skill event payloads.
-- [x] Add a permission-aware asynchronous in-process dispatcher with subscription disposal, dispatch-time grant checks, cancellation propagation, and per-handler fault isolation; Python IPC transport and live adapter emission remain pending.
+- [x] Define versioned host-to-plugin event envelopes and typed character-session, learned-skill, Inventory, Party, and Pets event payloads.
+- [x] Add a permission-aware asynchronous dispatcher with subscription disposal, dispatch-time grant checks, cancellation propagation, per-handler fault isolation, and framed Python worker event transport.
 - [x] Define a bounded, versioned JSON IPC envelope codec and length-prefixed stream framing for the Python worker boundary, with strict fields, message allowlisting, cancellation, and payload-size/depth limits; process stdin/stdout are used as the local worker IPC channel.
 - [x] Define a versioned Python plugin manifest, validate IDs/versions/API compatibility, reject unsafe entry-point paths, and map only known requested capabilities.
 - [x] Implement per-folder plugin manifest discovery, strict bounded JSON parsing, entry-point existence checks, and per-plugin failure isolation; discovery never executes code or grants requested permissions.
 - [x] Implement Python worker process launch/supervision with per-plugin ownership, status tracking, unexpected-exit monitoring, graceful shutdown, and forced process-tree termination.
 - [x] Ship a minimal Python worker SDK and validate a versioned ready handshake before reporting a plugin worker as Ready.
-- [x] Bridge character-session and learned-skill events to Python workers over framed stdin IPC, gated by explicit CharacterRead/SkillsRead grants and detached on worker shutdown; live adapter telemetry and worker-to-host request/response routing remain pending.
+- [x] Bridge character-session, learned-skill, Inventory, Party, and Pets events to Python workers over framed stdin IPC, gated by independent explicit grants and detached on worker shutdown; live adapter telemetry remains pending.
 - [x] Add a thread-safe permission grant store with no implicit grants and explicit grant/revoke/clear operations; persist grants in the existing SQLite database.
 - [x] Add a permission-gated `ui.publish` capability and Python SDK `publish_panel()` helper for bounded declarative panels rendered inside the WPF Plugins page.
 - [x] Render validated action buttons and route clicks back to the owning Python worker as `plugin.ui.action` IPC events.
