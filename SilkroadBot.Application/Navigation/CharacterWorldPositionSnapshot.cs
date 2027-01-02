@@ -97,7 +97,7 @@ public sealed class CharacterWorldPositionBridge : IDisposable
         try
         {
             var initial = await provider.GetCurrentPositionAsync(cancellationToken).ConfigureAwait(false);
-            if (initial is not null) store.Publish(sessionId, initial);
+            if (initial is { IsValid: true }) store.Publish(sessionId, initial);
             started = true;
         }
         catch
@@ -111,7 +111,7 @@ public sealed class CharacterWorldPositionBridge : IDisposable
     {
         if (disposed) return;
         if (snapshot is null) store.Clear(sessionId);
-        else store.Publish(sessionId, snapshot);
+        else if (snapshot.IsValid) store.Publish(sessionId, snapshot);
     }
 
     public void Dispose()
