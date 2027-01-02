@@ -177,10 +177,14 @@ class PythonWorkerSdkTests(unittest.TestCase):
             process.stdin.flush()
 
             deadline = __import__("time").monotonic() + 5
-            while not marker.exists() and __import__("time").monotonic() < deadline:
-                __import__("time").sleep(0.01)
-            self.assertTrue(marker.exists())
-            self.assertEqual({"characterName": "TestCharacter"}, json.loads(marker.read_text(encoding="utf-8")))
+            observed_result = None
+            while __import__("time").monotonic() < deadline:
+                try:
+                    observed_result = json.loads(marker.read_text(encoding="utf-8"))
+                    break
+                except (FileNotFoundError, json.JSONDecodeError):
+                    __import__("time").sleep(0.01)
+            self.assertEqual({"characterName": "TestCharacter"}, observed_result)
 
             process.stdin.write(encode_frame({
                 "ProtocolVersion": 1,
