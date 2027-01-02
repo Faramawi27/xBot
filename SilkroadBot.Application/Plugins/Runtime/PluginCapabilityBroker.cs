@@ -2,6 +2,9 @@ using System.Text.Json;
 using SilkroadBot.Application.Connections;
 using SilkroadBot.Application.Plugins;
 using SilkroadBot.Application.Skills;
+using SilkroadBot.Application.Inventory;
+using SilkroadBot.Application.Party;
+using SilkroadBot.Application.Pets;
 
 namespace SilkroadBot.Application.Plugins.Runtime;
 
@@ -13,23 +16,35 @@ public sealed class PluginCapabilityBroker
 {
     public const string CharacterGetCurrent = "character.get_current";
     public const string SkillsGetCurrent = "skills.get_current";
+    public const string InventoryGetCurrent = "inventory.get_current";
+    public const string PartyGetCurrent = "party.get_current";
+    public const string PetsGetCurrent = "pets.get_current";
     public const string UiPublish = "ui.publish";
 
     private readonly PluginPermissionGrantStore _grants;
     private readonly CharacterSessionStateStore _characters;
     private readonly CharacterSkillPresentationService _skills;
     private readonly PluginUiPanelStore? _uiPanels;
+    private readonly InventoryStateStore? _inventory;
+    private readonly PartyStateStore? _party;
+    private readonly PetStateStore? _pets;
 
     public PluginCapabilityBroker(
         PluginPermissionGrantStore grants,
         CharacterSessionStateStore characters,
         CharacterSkillPresentationService skills,
-        PluginUiPanelStore? uiPanels = null)
+        PluginUiPanelStore? uiPanels = null,
+        InventoryStateStore? inventory = null,
+        PartyStateStore? party = null,
+        PetStateStore? pets = null)
     {
         _grants = grants ?? throw new ArgumentNullException(nameof(grants));
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _skills = skills ?? throw new ArgumentNullException(nameof(skills));
         _uiPanels = uiPanels;
+        _inventory = inventory;
+        _party = party;
+        _pets = pets;
     }
 
     public PluginIpcEnvelope Handle(string pluginId, PluginIpcEnvelope request)
@@ -96,6 +111,56 @@ public sealed class PluginCapabilityBroker
                             level = skill.Level,
                             name = skill.Name,
                             icon = skill.UiIconFile
+                        }).ToArray()
+                    });
+
+                case InventoryGetCurrent:
+                    if (!_grants.IsGranted(pluginId, PluginPermission.InventoryRead))
+                        return Error(request, "PERMISSION_DENIED", "InventoryRead permission is required.");
+                    var inventory = _inventory?.GetCurrent(sessionId);
+                    if (inventory is null)
+                        return Error(request, "NOT_AVAILABLE", "No inventory snapshot is available for this session.");
+                    return Success(request, new
+                    {
+                        characterName = inventory.CharacterName, capacity = inventory.Capacity,
+                        emptySlots = inventory.EmptySlots, capturedAt = inventory.CapturedAt,
+                        items = inventory.Items.Select(item => new
+                        {
+                            slot = item.Slot, itemId = item.ItemId, name = item.Name,
+                            serverName = item.ServerName, quantity = item.Quantity,
+                            plusLevel = item.PlusLevel, equipped = item.Equipped
+                        }).ToArray()
+                    });
+
+                case PartyGetCurrent:
+                    if (!_grants.IsGranted(pluginId, PluginPermission.PartyRead))
+                        return Error(request, "PERMISSION_DENIED", "PartyRead permission is required.");
+                    var party = _party?.GetCurrent(sessionId);
+                    if (party is null)
+                        return Error(request, "NOT_AVAILABLE", "No party snapshot is available for this session.");
+                    return Success(request, new
+                    {
+                        characterName = party.CharacterName, capturedAt = party.CapturedAt,
+                        members = party.Members.Select(member => new
+                        {
+                            name = member.Name, level = member.Level, playerId = member.PlayerId,
+                            isLeader = member.IsLeader, job = member.Job
+                        }).ToArray()
+                    });
+
+                case PetsGetCurrent:
+                    if (!_grants.IsGranted(pluginId, PluginPermission.PetsRead))
+                        return Error(request, "PERMISSION_DENIED", "PetsRead permission is required.");
+                    var pets = _pets?.GetCurrent(sessionId);
+                    if (pets is null)
+                        return Error(request, "NOT_AVAILABLE", "No pet snapshot is available for this session.");
+                    return Success(request, new
+                    {
+                        characterName = pets.CharacterName, capturedAt = pets.CapturedAt,
+                        pets = pets.Pets.Select(pet => new
+                        {
+                            uniqueId = pet.UniqueId, name = pet.Name, kind = pet.Kind.ToString(),
+                            isSummoned = pet.IsSummoned, isMounted = pet.IsMounted, health = pet.Health
                         }).ToArray()
                     });
 
