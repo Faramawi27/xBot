@@ -88,6 +88,7 @@ public sealed class PluginCapabilityBrokerTests
         var panel = Assert.IsType<PluginUiPanelSnapshot>(panels.Get("sample.plugin"));
         Assert.Equal("Plugin status", panel.Title);
         Assert.Equal("Monitoring", Assert.Single(panel.Items).Value);
+        Assert.Equal("refresh", Assert.Single(panel.Actions).Id);
     }
 
     [Fact]
@@ -124,7 +125,7 @@ public sealed class PluginCapabilityBrokerTests
 
     private static PluginIpcEnvelope CreatePanelRequest()
     {
-        using var payload = JsonDocument.Parse("""{"capability":"ui.publish","panel":{"title":"Plugin status","description":"Worker ready","items":[{"label":"Mode","value":"Monitoring"}]}}""");
+        using var payload = JsonDocument.Parse("""{"capability":"ui.publish","panel":{"title":"Plugin status","description":"Worker ready","items":[{"label":"Mode","value":"Monitoring"}],"actions":[{"id":"refresh","label":"Refresh"}]}}""");
         return new PluginIpcEnvelope(
             PluginIpcEnvelopeCodec.CurrentProtocolVersion,
             PluginIpcMessageType.Request,
