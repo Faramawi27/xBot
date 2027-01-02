@@ -60,7 +60,7 @@ public sealed class PluginManagementServiceTests
                   "version": "1.0.0",
                   "apiVersion": "1.0",
                   "entryPoint": "main.py",
-                  "permissions": ["CharacterRead"]
+                  "permissions": ["character.read"]
                 }
                 """);
         }
