@@ -79,7 +79,7 @@ public sealed class PluginManagementServiceTests
             Directory.CreateDirectory(plugin);
             File.WriteAllText(Path.Combine(plugin, "main.py"), "print('test')");
             File.WriteAllText(Path.Combine(plugin, "plugin.json"),
-                $"""
+                $$"""
                 {
                   "id": "sample.test",
                   "name": "Sample Test",
