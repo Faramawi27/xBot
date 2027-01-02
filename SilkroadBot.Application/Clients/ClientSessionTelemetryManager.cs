@@ -190,7 +190,13 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                         await trainingBridge.StartAsync(cancellationToken).ConfigureAwait(false);
                     }
 
-                    if (scope.WorldPositionProvider is { } positionProvider)\n                    {\n                        worldPositionBridge = new CharacterWorldPositionBridge(session.SessionId, positionProvider, worldPositionStore);\n                        await worldPositionBridge.StartAsync(cancellationToken).ConfigureAwait(false);\n                    }\n\n                    if (scope.MonsterTelemetryProvider is { } monsterProvider)
+                    if (scope.WorldPositionProvider is { } positionProvider)
+                    {
+                        worldPositionBridge = new CharacterWorldPositionBridge(session.SessionId, positionProvider, worldPositionStore);
+                        await worldPositionBridge.StartAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
+                    if (scope.MonsterTelemetryProvider is { } monsterProvider)
                     {
                         monsterBridge = new MonsterTelemetryBridge(session.SessionId, monsterProvider, monsterTelemetryStore);
                         await monsterBridge.StartAsync(cancellationToken).ConfigureAwait(false);
@@ -210,6 +216,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                     petBridges = [];
                     trainingBridge = null;
                     monsterBridge = null;
+                    worldPositionBridge = null;
                 }
                 catch (Exception exception)
                 {
@@ -222,6 +229,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
                     foreach (var bridge in petBridges) bridge.Dispose();
                     trainingBridge?.Dispose();
                     monsterBridge?.Dispose();
+                    worldPositionBridge?.Dispose();
                     characterBridge?.Dispose();
                     scope?.Dispose();
                     // Adapter failures are isolated to this process; cancellation still propagates.
@@ -267,6 +275,7 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         foreach (var bridge in item.PetBridges) bridge.Dispose();
         item.TrainingBridge?.Dispose();
         item.MonsterBridge?.Dispose();
+        item.WorldPositionBridge?.Dispose();
         item.CharacterBridge?.Dispose();
         item.Scope.Dispose();
     }
@@ -302,5 +311,6 @@ public sealed class ClientSessionTelemetryManager : IDisposable
         IReadOnlyList<PartySessionBridge> PartyBridges,
         IReadOnlyList<PetSessionBridge> PetBridges,
         CharacterTrainingTelemetryBridge? TrainingBridge,
-        MonsterTelemetryBridge? MonsterBridge);
+        MonsterTelemetryBridge? MonsterBridge,
+        CharacterWorldPositionBridge? WorldPositionBridge);
 }
