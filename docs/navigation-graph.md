@@ -43,3 +43,6 @@ This resolver does not read live game coordinates itself. A verified client adap
 - Graph import does not establish coordinate units, world origin, map regions, collision, terrain, or teleport semantics.
 - No verified native client map parser, coordinate snapping, collision/terrain handling, teleport logic, or live character movement is included.
 - A route is a planning result, not proof that a client can traverse it. A compatible adapter must supply validated map and position data before in-game navigation can be considered.
+
+
+A synthetic UI-testing sample is available at `samples/navigation/example-navigation-graph.json`. Its node names, coordinates, and costs are invented test data and **must not** be treated as Silkroad world coordinates or used for live navigation. It exists only to verify file import, destination selection, and route display.
