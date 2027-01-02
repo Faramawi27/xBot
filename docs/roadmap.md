@@ -37,6 +37,8 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Define optional inventory, party, and pet telemetry provider contracts and per-session snapshot bridges with initial reads, change notifications, stale-update protection, and disposal cleanup.
 - [x] Define session-scoped character level/position telemetry snapshots, state store, provider contract, bridge, stale-update protection, and process-lifecycle cleanup.
 - [x] Connect session-scoped training telemetry snapshots to the deterministic training-area decision service.
+- [x] Define session-scoped monster telemetry snapshots, provider contract, bridge, stale-update protection, and process-lifecycle cleanup.
+- [x] Connect verified character and monster snapshots to session-scoped attack target selection.
 - [ ] Implement and verify client-specific telemetry readers; version registration alone is not telemetry support.
 - [ ] Connect a verified client telemetry provider. The current Silkroad 1.611 adapter does not implement login or selected-character telemetry; the new provider contract is not a live integration.
 - [x] Add a session registry for verified client processes and feed it from periodic connection-page refreshes.
