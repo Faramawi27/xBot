@@ -15,6 +15,7 @@ using SilkroadBot.Application.Party;
 using SilkroadBot.Application.Pets;
 using SilkroadBot.Application.Training;
 using SilkroadBot.Domain.Connections.Adapters;
+using SilkroadBot.Infrastructure.Connections;
 using SilkroadBot.Infrastructure.Connections.Adapters;
 using SilkroadBot.Infrastructure.Data;
 using SilkroadBot.Infrastructure.Repositories;
@@ -86,6 +87,7 @@ public static class ServiceRegistration
         services.AddSingleton<ServerAdapterRegistry>();
         services.AddSingleton<IClientAdapter, SilkroadClient1611Adapter>();
         services.AddSingleton<ClientAdapterRegistry>();
+        services.AddSingleton<ClientInstallationInspector>();
 
         return services;
     }
