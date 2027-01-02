@@ -65,6 +65,7 @@ public static class ServiceRegistration
         services.AddSingleton<InventoryStateStore>();
         services.AddSingleton<PartyStateStore>();
         services.AddSingleton<PetStateStore>();
+        services.AddSingleton<CharacterTrainingTelemetryStateStore>();
         services.AddSingleton(SkillReferenceCatalogStore.Shared);
         services.AddSingleton<CharacterSkillSnapshotEnricher>();
         services.AddSingleton(CharacterSkillPresentationService.Shared);
