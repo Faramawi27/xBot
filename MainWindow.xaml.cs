@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private readonly ClientManagerService _clientManagerService;
     private readonly GameClientSessionService _gameClientSessionService;
     private readonly VerifiedClientProcessSessionRegistry _verifiedClientSessions;
+    private readonly ClientSessionTelemetryManager _clientSessionTelemetryManager;
     private readonly TrainingAreaService _trainingAreaService;
     private Guid? _editingTrainingAreaId;
     private readonly DispatcherTimer _sessionRefreshTimer;
@@ -57,6 +58,9 @@ public partial class MainWindow : Window
         _clientManagerService = clientManagerService;
         _gameClientSessionService = gameClientSessionService;
         _verifiedClientSessions = verifiedClientSessions;
+        _clientSessionTelemetryManager = clientSessionTelemetryManager;
+        _clientSessionTelemetryManager.StatusChanged += ClientTelemetryStatusChanged;
+        Closing += (_, _) => _clientSessionTelemetryManager.StatusChanged -= ClientTelemetryStatusChanged;
         _ = characterSessionLifecycleCoordinator; // Keep process-session cleanup active for the window lifetime.
         _ = clientSessionTelemetryManager; // Keep per-process telemetry startup/shutdown active for the window lifetime.
         _trainingAreaService = trainingAreaService;
@@ -1397,12 +1401,22 @@ public partial class MainWindow : Window
         AddLog("Saved clients and running game processes refreshed");
     }
 
+    private void ClientTelemetryStatusChanged(ClientSessionTelemetryStatus status)
+    {
+        _ = Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (ClientManagerPage.Visibility == Visibility.Visible)
+                RefreshClientInstances();
+        }));
+    }
+
     private void RefreshClientInstances()
     {
         try
         {
             var savedClients = _clientManagerService.GetInstances();
             var runningClients = _gameClientService.FindRunningClients();
+            var verifiedSessions = _verifiedClientSessions.GetCurrent();
             var rows = savedClients.Select(saved =>
             {
                 var process = runningClients.FirstOrDefault(running =>
@@ -1416,7 +1430,8 @@ public partial class MainWindow : Window
                     ServerProfile = saved.ServerProfile,
                     ExecutablePath = saved.ExecutablePath,
                     ProcessStatus = process is null ? "Not running" : "Running",
-                    ProcessId = process?.ProcessId.ToString() ?? "-"
+                    ProcessId = process?.ProcessId.ToString() ?? "-",
+                    TelemetryStatus = GetTelemetryStatus(process?.ProcessId, verifiedSessions)
                 };
             }).ToList();
 
@@ -1432,7 +1447,8 @@ public partial class MainWindow : Window
                     ServerProfile = "-",
                     ExecutablePath = process.ExecutablePath,
                     ProcessStatus = "Running (not saved)",
-                    ProcessId = process.ProcessId.ToString()
+                    ProcessId = process.ProcessId.ToString(),
+                    TelemetryStatus = GetTelemetryStatus(process.ProcessId, verifiedSessions)
                 });
             }
 
@@ -1446,6 +1462,31 @@ public partial class MainWindow : Window
                 "Client Manager", MessageBoxButton.OK, MessageBoxImage.Error);
             AddLog("Client Manager refresh failed");
         }
+    }
+
+    private string GetTelemetryStatus(
+        int? processId,
+        IReadOnlyList<VerifiedClientProcessSession> verifiedSessions)
+    {
+        if (processId is null)
+            return "Not running";
+
+        var session = verifiedSessions.FirstOrDefault(x => x.Process.ProcessId == processId.Value);
+        if (session is null)
+            return "Not verified";
+
+        var status = _clientSessionTelemetryManager.GetStatus(session.SessionId);
+        return status is null
+            ? "Checking..."
+            : status.State switch
+            {
+                ClientTelemetryState.Unsupported => "Unsupported",
+                ClientTelemetryState.Starting => "Starting",
+                ClientTelemetryState.Active => "Active",
+                ClientTelemetryState.Failed => "Failed",
+                ClientTelemetryState.Stopped => "Stopped",
+                _ => "Unknown"
+            };
     }
 
     private void ClientInstancesDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1513,6 +1554,7 @@ public partial class MainWindow : Window
         public string ExecutablePath { get; set; } = string.Empty;
         public string ProcessStatus { get; set; } = string.Empty;
         public string ProcessId { get; set; } = "-";
+        public string TelemetryStatus { get; set; } = "-";
     }
 
     // ==========================================
