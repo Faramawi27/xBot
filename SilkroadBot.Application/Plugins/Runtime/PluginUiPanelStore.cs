@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace SilkroadBot.Application.Plugins.Runtime;
 
-/// <summary>Stores bounded declarative panels published by permission-approved plugins.</summary>
+/// <summary>Stores bounded declarative panels and action definitions published by permission-approved plugins.</summary>
 public sealed class PluginUiPanelStore
 {
     private const int MaxPanelBytes = 16 * 1024;
