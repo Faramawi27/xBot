@@ -1,4 +1,5 @@
 using SilkroadBot.Application.Plugins;
+using System.Text.Json;
 using SilkroadBot.Application.Plugins.Runtime;
 
 namespace SilkroadBot.UnitTests;
@@ -43,24 +44,49 @@ public sealed class PluginManagementServiceTests
             manager.SetPermission("sample.test", PluginPermission.SkillsRead, true));
     }
 
+
+    [Fact]
+    public void SetPermission_RevokingUiPanelPermissionClearsPublishedPanel()
+    {
+        using var fixture = new PluginFixture("ui.panel");
+        var grants = new PluginPermissionGrantStore();
+        grants.Grant("sample.test", PluginPermission.UiPanel);
+        var panels = new PluginUiPanelStore();
+        using var document = JsonDocument.Parse("""{"title":"Panel","items":[]}""");
+        panels.Publish("sample.test", document.RootElement);
+        var manager = new PluginManagementService(
+            new PluginManifestDiscovery(),
+            grants,
+            new PluginWorkerSupervisor(new FakeLauncher(new FakeSession("sample.test"))),
+            fixture.Root,
+            panels);
+
+        manager.Refresh();
+        Assert.NotNull(panels.Get("sample.test"));
+
+        Assert.True(manager.SetPermission("sample.test", PluginPermission.UiPanel, false));
+
+        Assert.Null(panels.Get("sample.test"));
+    }
+
     private sealed class PluginFixture : IDisposable
     {
         public string Root { get; } = Path.Combine(Path.GetTempPath(), "xbot-plugin-test-" + Guid.NewGuid().ToString("N"));
 
-        public PluginFixture()
+        public PluginFixture(string permission = "character.read")
         {
             var plugin = Path.Combine(Root, "sample");
             Directory.CreateDirectory(plugin);
             File.WriteAllText(Path.Combine(plugin, "main.py"), "print('test')");
             File.WriteAllText(Path.Combine(plugin, "plugin.json"),
-                """
+                $"""
                 {
                   "id": "sample.test",
                   "name": "Sample Test",
                   "version": "1.0.0",
                   "apiVersion": "1.0",
                   "entryPoint": "main.py",
-                  "permissions": ["character.read"]
+                  "permissions": ["{{permission}}"]
                 }
                 """);
         }
