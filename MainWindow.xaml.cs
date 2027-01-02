@@ -16,6 +16,7 @@ using SilkroadBot.Domain.Connections.Adapters;
 using SilkroadBot.Application.Training;
 using SilkroadBot.Application.Clients;
 using SilkroadBot.Application.Plugins;
+using SilkroadBot.Infrastructure.Connections;
 
 namespace SilkroadBot;
 
@@ -31,6 +32,7 @@ public partial class MainWindow : Window
     private readonly ClientSessionTelemetryManager _clientSessionTelemetryManager;
     private readonly TrainingAreaService _trainingAreaService;
     private readonly PluginManagementService _pluginManagementService;
+    private readonly ClientInstallationInspector _clientInstallationInspector;
     private Guid? _editingTrainingAreaId;
     private readonly DispatcherTimer _sessionRefreshTimer;
 
@@ -50,7 +52,8 @@ public partial class MainWindow : Window
         CharacterSessionLifecycleCoordinator characterSessionLifecycleCoordinator,
         ClientSessionTelemetryManager clientSessionTelemetryManager,
         TrainingAreaService trainingAreaService,
-        PluginManagementService pluginManagementService)
+        PluginManagementService pluginManagementService,
+        ClientInstallationInspector clientInstallationInspector)
     {
         InitializeComponent();
 
@@ -68,6 +71,7 @@ public partial class MainWindow : Window
         _ = clientSessionTelemetryManager; // Keep per-process telemetry startup/shutdown active for the window lifetime.
         _trainingAreaService = trainingAreaService;
         _pluginManagementService = pluginManagementService;
+        _clientInstallationInspector = clientInstallationInspector;
         PluginsPage.Initialize(_pluginManagementService);
 
         _sessionRefreshTimer = new DispatcherTimer
@@ -1402,6 +1406,52 @@ public partial class MainWindow : Window
         {
             MessageBox.Show($"Could not remove client profile:\n\n{ex.Message}",
                 "Client Manager", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void InspectClientButton_Click(object sender, RoutedEventArgs e)
+    {
+        var executablePath = ClientExecutablePathTextBox.Text;
+        if (string.IsNullOrWhiteSpace(executablePath) || !File.Exists(executablePath))
+        {
+            ClientFingerprintStatusText.Text = "Select a valid sro_client.exe first.";
+            return;
+        }
+
+        try
+        {
+            ClientFingerprintStatusText.Text = "Inspecting selected client files (read-only)...";
+            var fingerprint = await _clientInstallationInspector.InspectAsync(executablePath);
+
+            var dialog = new SaveFileDialog
+            {
+                Title = "Save xBot client fingerprint report",
+                Filter = "JSON report (*.json)|*.json",
+                FileName = "xbot-client-fingerprint.json",
+                AddExtension = true,
+                DefaultExt = ".json",
+                OverwritePrompt = true
+            };
+
+            if (dialog.ShowDialog(this) != true)
+            {
+                ClientFingerprintStatusText.Text = $"Fingerprint ready. EXE SHA-256: {fingerprint.ExecutableSha256}";
+                return;
+            }
+
+            var json = JsonSerializer.Serialize(fingerprint, new JsonSerializerOptions { WriteIndented = true });
+            await File.WriteAllTextAsync(dialog.FileName, json);
+            ClientFingerprintStatusText.Text =
+                $"Report saved. EXE SHA-256: {fingerprint.ExecutableSha256}" +
+                (fingerprint.MediaArchive is null
+                    ? " | Media.pk2 not found beside executable."
+                    : $" | Media.pk2 SHA-256: {fingerprint.MediaArchive.Sha256}");
+            AddLog("Generated read-only client installation fingerprint report");
+        }
+        catch (Exception ex)
+        {
+            ClientFingerprintStatusText.Text = "Client inspection failed: " + ex.Message;
+            AddLog("Client installation fingerprint failed");
         }
     }
 
