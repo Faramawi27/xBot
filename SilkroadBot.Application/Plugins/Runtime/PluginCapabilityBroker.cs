@@ -13,19 +13,23 @@ public sealed class PluginCapabilityBroker
 {
     public const string CharacterGetCurrent = "character.get_current";
     public const string SkillsGetCurrent = "skills.get_current";
+    public const string UiPublish = "ui.publish";
 
     private readonly PluginPermissionGrantStore _grants;
     private readonly CharacterSessionStateStore _characters;
     private readonly CharacterSkillPresentationService _skills;
+    private readonly PluginUiPanelStore? _uiPanels;
 
     public PluginCapabilityBroker(
         PluginPermissionGrantStore grants,
         CharacterSessionStateStore characters,
-        CharacterSkillPresentationService skills)
+        CharacterSkillPresentationService skills,
+        PluginUiPanelStore? uiPanels = null)
     {
         _grants = grants ?? throw new ArgumentNullException(nameof(grants));
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _skills = skills ?? throw new ArgumentNullException(nameof(skills));
+        _uiPanels = uiPanels;
     }
 
     public PluginIpcEnvelope Handle(string pluginId, PluginIpcEnvelope request)
@@ -40,14 +44,28 @@ public sealed class PluginCapabilityBroker
         {
             if (request.Payload.ValueKind != JsonValueKind.Object ||
                 !request.Payload.TryGetProperty("capability", out var capabilityElement) ||
-                capabilityElement.ValueKind != JsonValueKind.String ||
-                !request.Payload.TryGetProperty("sessionId", out var sessionElement) ||
+                capabilityElement.ValueKind != JsonValueKind.String)
+                return Error(request, "INVALID_ARGUMENTS", "A capability is required.");
+
+            var capability = capabilityElement.GetString();
+            if (capability == UiPublish)
+            {
+                if (!_grants.IsGranted(pluginId, PluginPermission.UiPanel))
+                    return Error(request, "PERMISSION_DENIED", "UiPanel permission is required.");
+                if (_uiPanels is null)
+                    return Error(request, "CAPABILITY_NOT_SUPPORTED", "Plugin panels are not available.");
+                if (!request.Payload.TryGetProperty("panel", out var panelElement))
+                    return Error(request, "INVALID_ARGUMENTS", "A panel definition is required.");
+                var panel = _uiPanels.Publish(pluginId, panelElement);
+                return Success(request, new { title = panel.Title, itemCount = panel.Items.Count });
+            }
+
+            if (!request.Payload.TryGetProperty("sessionId", out var sessionElement) ||
                 sessionElement.ValueKind != JsonValueKind.String ||
                 !Guid.TryParse(sessionElement.GetString(), out var sessionId) ||
                 sessionId == Guid.Empty)
-                return Error(request, "INVALID_ARGUMENTS", "A capability and valid sessionId are required.");
+                return Error(request, "INVALID_ARGUMENTS", "A valid sessionId is required for this capability.");
 
-            var capability = capabilityElement.GetString();
             switch (capability)
             {
                 case CharacterGetCurrent:
