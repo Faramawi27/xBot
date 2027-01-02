@@ -3,6 +3,10 @@ from xbot_plugin_sdk import log, publish_panel, run
 
 def on_event(event: dict) -> None:
     event_name = event.get("eventName", "unknown")
+    if event_name == "plugin.ui.control.changed":
+        log("Hello Worker control changed:", event.get("controlId"), event.get("value"))
+        return
+
     if event_name == "plugin.ui.action":
         action_id = event.get("actionId", "")
         log("Hello Worker UI action:", action_id)
@@ -11,6 +15,10 @@ def on_event(event: dict) -> None:
             description="The host delivered your button action to this Python worker.",
             items=[{"label": "Last action", "value": action_id}],
             actions=[{"id": "refresh", "label": "Refresh panel"}],
+            controls=[
+                {"id": "enabled", "label": "Enabled", "type": "toggle", "value": "true"},
+                {"id": "mode", "label": "Mode", "type": "select", "value": "Safe", "options": ["Safe", "Fast"]},
+            ],
         )
         return
 
