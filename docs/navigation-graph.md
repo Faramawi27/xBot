@@ -36,7 +36,7 @@ The Infrastructure layer exposes `NavigationGraphFileReader` for a user-selected
 
 `NavigationPositionResolver` can map a supplied coordinate to its nearest graph node. The caller must explicitly provide a maximum snap distance in the same coordinate units as the graph; no unit conversion or default tolerance is assumed. Ties are resolved deterministically by ordinal node ID. A coordinate outside the allowed distance returns `NoNodeWithinRange` rather than silently snapping to a distant node.
 
-This resolver does not read live game coordinates itself. A verified client adapter must supply the position, and the caller must establish that its coordinate system matches the imported graph.
+This resolver does not read live game coordinates itself. A verified client adapter must implement the optional `ICharacterWorldPositionProvider` capability to supply the position. xBot bridges it into a process-session-scoped store, rejects stale or non-finite snapshots, and clears it when the process session ends. The caller must still establish that its coordinate system matches the imported graph. Training level telemetry is separate and is not used as a substitute for world-position telemetry.
 
 ## Limits and non-goals
 
