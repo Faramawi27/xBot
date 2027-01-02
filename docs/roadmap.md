@@ -74,7 +74,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Add a thread-safe permission grant store with no implicit grants and explicit grant/revoke/clear operations; persist grants in the existing SQLite database.
 - [x] Add a permission-gated `ui.publish` capability and Python SDK `publish_panel()` helper for bounded declarative panels rendered inside the WPF Plugins page.
 - [x] Render validated action buttons and route clicks back to the owning Python worker as `plugin.ui.action` IPC events.
-- [ ] Add richer input controls (text fields, toggles, selectors) with validated action payloads.
+- [x] Add bounded text fields, toggles, and selectors to plugin panels; validate values against the published control definition and route changes to the owning worker as `plugin.ui.control.changed` events.
 - [x] Add a sample Python plugin demonstrating the worker bootstrap and event callback contract.
 - [x] Add automated Python SDK protocol tests and run them in GitHub Actions alongside the .NET suite.
 - [x] Implement correlated worker-to-host request/response IPC and the first read-only capability broker: current character/session data requires CharacterRead; learned skills require SkillsRead.
