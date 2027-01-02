@@ -12,6 +12,11 @@ Use `request(capability, session_id, timeout=...)` for permission-checked sessio
 
 - `character.get_current` requires `character.read`.
 - `skills.get_current` requires `skills.read`.
+- `inventory.get_current` requires `inventory.read`.
+- `party.get_current` requires `party.read`.
+- `pets.get_current` requires `pets.read`.
+
+Inventory, party, and pet requests return `NOT_AVAILABLE` until a client adapter publishes a verified session snapshot. These are read-only APIs; no item use/movement, party command, or pet command is exposed.
 
 ## Declarative plugin panels
 
