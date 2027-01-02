@@ -114,6 +114,25 @@ public sealed class CharacterSessionLifecycleCoordinatorTests
     }
 
     [Fact]
+    public void ProcessExit_ClearsWorldPositionForEndedSession()
+    {
+        var registry = new VerifiedClientProcessSessionRegistry();
+        var characterStore = new CharacterSessionStateStore();
+        var skillStore = new CharacterSkillStateStore();
+        using var skillManager = new CharacterSkillSessionManager(skillStore);
+        var positionStore = new CharacterWorldPositionStateStore();
+        using var lifecycle = new CharacterSessionLifecycleCoordinator(
+            registry, characterStore, skillStore, skillManager, worldPositionStore: positionStore);
+        var session = Assert.Single(registry.Refresh([VerifiedClient(405)]));
+        positionStore.Publish(session.SessionId,
+            new CharacterWorldPositionSnapshot(10, 20, 0, "Test", DateTimeOffset.UtcNow));
+
+        registry.Refresh([]);
+
+        Assert.Null(positionStore.GetCurrent(session.SessionId));
+    }
+
+    [Fact]
     public void ProcessExit_ClearsNavigationPlanForEndedSession()
     {
         var registry = new VerifiedClientProcessSessionRegistry();
