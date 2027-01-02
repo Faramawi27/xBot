@@ -11,6 +11,8 @@ public interface IPluginWorkerSession : IAsyncDisposable
     ValueTask SendEventAsync(PluginEvent pluginEvent, CancellationToken cancellationToken = default);
     ValueTask SendUiActionAsync(string actionId, CancellationToken cancellationToken = default) =>
         ValueTask.FromException(new NotSupportedException("Plugin UI actions are not supported by this worker session."));
+    ValueTask SendUiControlChangedAsync(string controlId, string value, CancellationToken cancellationToken = default) =>
+        ValueTask.FromException(new NotSupportedException("Plugin UI controls are not supported by this worker session."));
     ValueTask SendShutdownAsync(CancellationToken cancellationToken = default);
     void Kill();
 }
