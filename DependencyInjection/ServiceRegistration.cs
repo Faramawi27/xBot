@@ -95,6 +95,7 @@ public static class ServiceRegistration
         services.AddSingleton<BotEngineCoordinator>();
         services.AddSingleton<SessionTrainingRuntimeService>();
         services.AddSingleton<SessionAttackRuntimeService>();
+        services.AddSingleton<CombatCycleRuntimeService>();
 
         return services;
     }
