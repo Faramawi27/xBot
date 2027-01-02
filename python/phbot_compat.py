@@ -85,6 +85,85 @@ def get_pets() -> dict[str, Any] | None:
     return result if isinstance(result, dict) else None
 
 
+
+def get_inventory_items() -> list[dict[str, Any]] | None:
+    """Return observed inventory item records, or None when unavailable."""
+    snapshot = get_inventory()
+    if snapshot is None:
+        return None
+    items = snapshot.get("items")
+    return items if isinstance(items, list) else None
+
+
+def find_item(name: str) -> dict[str, Any] | None:
+    """Find the first item by case-insensitive display or server name."""
+    if not isinstance(name, str) or not name.strip():
+        return None
+    items = get_inventory_items()
+    if items is None:
+        return None
+    target = name.strip().casefold()
+    return next((item for item in items if isinstance(item, dict) and
+                 target in (str(item.get("name", "")).casefold(),
+                            str(item.get("serverName", "")).casefold())), None)
+
+
+def get_empty_inventory_slots() -> int | None:
+    """Return the observed number of empty inventory slots."""
+    snapshot = get_inventory()
+    value = snapshot.get("emptySlots") if snapshot is not None else None
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def get_party_members() -> list[dict[str, Any]] | None:
+    return get_party()
+
+
+def get_party_leader() -> dict[str, Any] | None:
+    members = get_party_members()
+    if members is None:
+        return None
+    return next((member for member in members if isinstance(member, dict) and
+                 member.get("isLeader") is True), None)
+
+
+def find_party_member(name: str) -> dict[str, Any] | None:
+    if not isinstance(name, str) or not name.strip():
+        return None
+    members = get_party_members()
+    if members is None:
+        return None
+    target = name.strip().casefold()
+    return next((member for member in members if isinstance(member, dict) and
+                 str(member.get("name", "")).casefold() == target), None)
+
+
+def get_summoned_pets() -> list[dict[str, Any]] | None:
+    snapshot = get_pets()
+    if snapshot is None:
+        return None
+    pets = snapshot.get("pets")
+    return [pet for pet in pets if isinstance(pet, dict) and pet.get("isSummoned") is True] if isinstance(pets, list) else None
+
+
+def get_pet_by_type(pet_type: str) -> dict[str, Any] | None:
+    if not isinstance(pet_type, str) or not pet_type.strip():
+        return None
+    pets = get_summoned_pets()
+    if pets is None:
+        return None
+    target = pet_type.strip().casefold()
+    return next((pet for pet in pets if str(pet.get("kind", "")).casefold() == target), None)
+
+
+def get_mount() -> dict[str, Any] | None:
+    pets = get_summoned_pets()
+    if pets is None:
+        return None
+    return next((pet for pet in pets if pet.get("isMounted") is True or
+                 str(pet.get("kind", "")).casefold() == "mount"), None)
+
+
 def _unsupported(name: str) -> None:
     raise CompatibilityError(
         f"phBot API '{name}' is not implemented by xBot compatibility API 1.0. "
