@@ -98,6 +98,8 @@ Prefer an independently implemented, read-only PK2 reader and a clearly licensed
 
 ## Skills page integration
 
+The application now exposes `SkillReferenceCatalogStore.Shared`, a thread-safe holder for the latest immutable imported catalog. The Skills page publishes a catalog after a successful import, allowing future Attack and Buff views to consume the same metadata rather than reparsing the export.
+
 The Skills page can import a tab-separated text export. Its UI exposes
 zero-based column indexes for skill ID, name, and UI icon filename (defaults
 0, 1, and 2), plus an option to skip a first-row header. This is an
