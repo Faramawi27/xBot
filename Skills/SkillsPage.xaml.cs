@@ -111,6 +111,13 @@ public partial class SkillsPage : UserControl
 
         try
         {
+            var fileInfo = new FileInfo(dialog.FileName);
+            if (fileInfo.Length > 16 * 1024 * 1024)
+            {
+                ArchiveStatusText.Text = "The reference export exceeds the 16 MiB import limit.";
+                return;
+            }
+
             var content = await Task.Run(() => File.ReadAllText(dialog.FileName));
             if (!int.TryParse(IdColumnTextBox.Text, out var idColumn) ||
                 !int.TryParse(NameColumnTextBox.Text, out var nameColumn) ||
@@ -203,7 +210,9 @@ public partial class SkillsPage : UserControl
 
             iconCache.TryAdd(archivePath, entryPath, bitmap);
             DefaultIconImage.Source = bitmap;
-            ArchiveStatusText.Text = $"Showing icon for {skill.Name} (ID {skill.SkillId}).";
+            ArchiveStatusText.Text = result.UsedDefault
+                ? $"No dedicated icon was found for {skill.Name}; showing the default icon."
+                : $"Showing icon for {skill.Name} (ID {skill.SkillId}).";
         }
         catch (Exception ex) when (
             ex is IOException ||
@@ -216,27 +225,22 @@ public partial class SkillsPage : UserControl
         }
     }
 
-    private static (byte[]? Dds, string? Error) ReadSkillIcon(string archivePath, string entryPath)
+    private static (byte[]? Dds, string? Error, bool UsedDefault) ReadSkillIcon(string archivePath, string entryPath)
     {
         using var archive = new Pk2ReadOnlyArchive(archivePath);
-        if (!archive.TryReadFile(entryPath, out var ddj, out var readError))
-            return (null, readError);
-
-        if (!DdjPayloadReader.TryExtractDds(ddj, out var dds, out var extractError))
-            return (null, extractError);
-
-        return (dds, null);
+        return SkillIconArchiveReader.TryReadDds(
+            archive, entryPath, out var dds, out var usedDefault, out var error)
+            ? (dds, null, usedDefault)
+            : (null, error, usedDefault);
     }
 
     private static (byte[]? Dds, string? Error) ReadDefaultIcon(string archivePath)
     {
         using var archive = new Pk2ReadOnlyArchive(archivePath);
-        if (!archive.TryReadFile("icon/icon_default.ddj", out var ddj, out var readError))
-            return (null, readError);
-
-        if (!DdjPayloadReader.TryExtractDds(ddj, out var dds, out var extractError))
-            return (null, extractError);
-
-        return (dds, null);
+        return SkillIconArchiveReader.TryReadDds(
+            archive, SkillIconArchiveReader.DefaultIconArchivePath,
+            out var dds, out _, out var error)
+            ? (dds, null)
+            : (null, error);
     }
 }
