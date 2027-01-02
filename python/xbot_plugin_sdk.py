@@ -91,7 +91,11 @@ def run(
             return
         if message_type == "event" and on_event is not None:
             if isinstance(payload, dict):
-                on_event(payload)
+                try:
+                    on_event(payload)
+                except Exception as exc:
+                    # A plugin callback failure must not terminate the worker's IPC loop.
+                    log("Plugin event callback failed:", type(exc).__name__)
         elif message_type == "request":
             # Host capability requests are intentionally unavailable until the
             # permission-checked request/response broker is implemented.
