@@ -1,0 +1,37 @@
+namespace SilkroadBot.Application.Clients;
+
+/// <summary>Resolves client adapters without coupling them to server addresses.</summary>
+public sealed class ClientAdapterRegistry
+{
+    private readonly IReadOnlyList<IClientAdapter> adapters;
+
+    public ClientAdapterRegistry(IEnumerable<IClientAdapter> adapters)
+    {
+        ArgumentNullException.ThrowIfNull(adapters);
+        var registered = adapters.ToArray();
+
+        if (registered.Any(adapter => adapter is null))
+            throw new ArgumentException("Adapter registrations cannot contain null.", nameof(adapters));
+
+        var duplicateId = registered
+            .GroupBy(adapter => adapter.Id, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(group => string.IsNullOrWhiteSpace(group.Key) || group.Count() > 1);
+
+        if (duplicateId is not null)
+            throw new ArgumentException("Client adapter IDs must be non-empty and unique.", nameof(adapters));
+
+        adapters = registered;
+        this.adapters = Array.AsReadOnly(registered);
+    }
+
+    public IReadOnlyList<IClientAdapter> GetAll() => adapters;
+
+    public IClientAdapter? Find(string clientVersion)
+    {
+        if (string.IsNullOrWhiteSpace(clientVersion))
+            return null;
+
+        return adapters.FirstOrDefault(adapter =>
+            adapter.SupportsClientVersion(clientVersion.Trim()));
+    }
+}
