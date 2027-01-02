@@ -11,13 +11,20 @@ public sealed class SkillReferenceCatalogStore
 
     public static SkillReferenceCatalogStore Shared { get; } = new();
 
+    public event Action<SkillReferenceCatalog?>? CatalogChanged;
+
     public SkillReferenceCatalog? Current => Volatile.Read(ref current);
 
     public void Publish(SkillReferenceCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         Interlocked.Exchange(ref current, catalog);
+        CatalogChanged?.Invoke(catalog);
     }
 
-    public void Clear() => Interlocked.Exchange(ref current, null);
+    public void Clear()
+    {
+        Interlocked.Exchange(ref current, null);
+        CatalogChanged?.Invoke(null);
+    }
 }
