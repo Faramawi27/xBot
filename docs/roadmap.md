@@ -82,7 +82,7 @@ This roadmap reflects the repository as it exists today. A feature is complete o
 - [x] Gate plugin starts on explicit approval of every requested permission; reject grants for capabilities not declared in the manifest.
 - [x] Connect UI Start/Stop actions to the supervised Python worker lifecycle and display safe worker state/error codes.
 - [x] Persist explicitly approved plugin permission grants across application sessions with an additive SQLite migration; revocations and plugin grant clearing are persisted as well.
-- [ ] Define any phBot compatibility layer independently; do not copy code without verified licensing.
+- [x] Define an independently implemented, conservative phBot-style compatibility API for Python plugins, with permission-checked character/skill reads and explicit fail-closed behavior for unsupported game-control APIs. Full phBot API coverage remains pending.
 
 ## Phase 5 — Navigation and task framework
 - [ ] Establish verified navigation data formats and parsers.
