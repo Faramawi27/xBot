@@ -41,10 +41,21 @@ class PhBotCompatibilityTests(unittest.TestCase):
 
     def test_unsupported_game_commands_fail_closed(self):
         for function in (phbot.inject_joymax, phbot.move_to, phbot.use_skill,
-                         phbot.get_inventory, phbot.get_party, phbot.get_position):
+                         phbot.get_position):
             with self.subTest(function=function.__name__):
                 with self.assertRaises(phbot.CompatibilityError):
                     function()
+
+    def test_inventory_party_and_pets_use_separate_read_capabilities(self):
+        phbot.set_session_id("a13c5b0e-7c2f-4d80-9c2e-0e7b6a8f9123")
+        inventory = {"capacity": 100, "items": []}
+        party = [{"name": "Member", "level": 20}]
+        pets = {"pets": [{"uniqueId": 7, "kind": "Pickup"}]}
+        with patch.object(phbot, "request", side_effect=[inventory, {"members": party}, pets]) as request:
+            self.assertEqual(inventory, phbot.get_inventory())
+            self.assertEqual(party, phbot.get_party())
+            self.assertEqual(pets, phbot.get_pets())
+        self.assertEqual(["inventory.get_current", "party.get_current", "pets.get_current"], [call.args[0] for call in request.call_args_list])
 
     def test_run_plugin_maps_joined_and_left_game_hooks_and_raw_event(self):
         calls = []
