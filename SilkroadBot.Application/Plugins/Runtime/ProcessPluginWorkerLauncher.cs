@@ -16,11 +16,11 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
         _options = options ?? new PluginWorkerLaunchOptions();
         if (string.IsNullOrWhiteSpace(_options.PythonExecutablePath))
             throw new ArgumentException("A Python executable path is required.", nameof(options));
-        if (_options.GracefulShutdownTimeout <= TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(options), "Shutdown timeout must be positive.");
+        if (_options.StartupTimeout <= TimeSpan.Zero || _options.GracefulShutdownTimeout <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(options), "Worker startup and shutdown timeouts must be positive.");
     }
 
-    public ValueTask<IPluginWorkerSession> LaunchAsync(
+    public async ValueTask<IPluginWorkerSession> LaunchAsync(
         PluginDescriptor plugin,
         CancellationToken cancellationToken = default)
     {
@@ -55,6 +55,13 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
         startInfo.Environment["XBOT_PLUGIN_API_VERSION"] = plugin.Manifest.ApiVersion;
         startInfo.Environment["XBOT_PLUGIN_PROTOCOL_VERSION"] =
             PluginIpcEnvelopeCodec.CurrentProtocolVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var sdkDirectory = Path.Combine(AppContext.BaseDirectory, "python");
+        var existingPythonPath = startInfo.Environment.TryGetValue("PYTHONPATH", out var pythonPath)
+            ? pythonPath
+            : Environment.GetEnvironmentVariable("PYTHONPATH");
+        startInfo.Environment["PYTHONPATH"] = string.IsNullOrEmpty(existingPythonPath)
+            ? sdkDirectory
+            : sdkDirectory + Path.PathSeparator + existingPythonPath;
 
         var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
         try
@@ -63,12 +70,40 @@ public sealed class ProcessPluginWorkerLauncher : IPluginWorkerLauncher
                 throw new InvalidOperationException("Python worker process could not be started.");
 
             _ = DrainStandardErrorAsync(process.StandardError);
-            return ValueTask.FromResult<IPluginWorkerSession>(
-                new ProcessPluginWorkerSession(plugin.Manifest.Id, process, _options.GracefulShutdownTimeout));
+            using var startupTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            startupTimeout.CancelAfter(_options.StartupTimeout);
+            var readyFrame = await PluginIpcFrameTransport.ReadFrameAsync(
+                process.StandardOutput.BaseStream,
+                startupTimeout.Token).ConfigureAwait(false);
+            if (readyFrame is null ||
+                !PluginIpcEnvelopeCodec.TryDecode(readyFrame, out var ready, out _) ||
+                ready is null ||
+                ready.MessageType != PluginIpcMessageType.Ready ||
+                !string.Equals(ready.PluginId, plugin.Manifest.Id, StringComparison.Ordinal))
+                throw new InvalidDataException("Python worker did not complete a valid ready handshake.");
+
+            return new ProcessPluginWorkerSession(plugin.Manifest.Id, process, _options.GracefulShutdownTimeout);
         }
         catch
         {
-            process.Dispose();
+            try
+            {
+                if (!process.HasExited)
+                    process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync().ConfigureAwait(false);
+            }
+            catch (InvalidOperationException)
+            {
+                // Process startup may have failed before a process handle was created.
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // Best-effort cleanup after a failed worker launch.
+            }
+            finally
+            {
+                process.Dispose();
+            }
             throw;
         }
     }
