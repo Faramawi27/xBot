@@ -27,7 +27,7 @@ Snapshots remain immutable and session-scoped. Skill events carry only observed 
 
 ## Important boundaries
 
-- Events are contracts only. No event dispatcher, Python IPC transport, or plugin subscription runtime is implemented yet.
+- Event contracts and a host-side in-process dispatcher are implemented; Python IPC transport and plugin subscription runtime are still pending.
 - No event is emitted merely because a client process exists or its executable fingerprint was verified.
 - The current Silkroad 1.611 adapter does not provide live login or learned-skill telemetry, so these events are not currently populated from DuckRoad.
 - Inventory, party, health/mana, monster, and gameplay-command events must be added only after a supported adapter can provide trustworthy observations.
