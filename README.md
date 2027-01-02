@@ -60,3 +60,10 @@ xBot will not implement anti-cheat bypass, stealth/evasion, credential theft, se
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [the architecture blueprint](docs/architecture.md), [the roadmap](docs/roadmap.md), and [compatibility tracking](docs/compatibility.md).
+
+
+## Python plugin manager
+
+The Plugins page discovers plugin folders under `%LOCALAPPDATA%\\SilkroadBot\\Plugins`. Each plugin must contain a valid `plugin.json` and its declared Python entry point. Discovery does not execute plugin code. Review each requested permission and explicitly approve it before starting; all requested permissions must be approved. Permissions can be revoked while the worker is running, and capability requests are checked against the current grants.
+
+The manager can start and stop Python worker processes and reports their lifecycle state. A `Ready` state means only that the worker completed the xBot IPC handshake; it does not mean the game client is connected or that automation is running. Permission grants are currently held in memory and reset when the application exits. Python workers are separate processes but are not OS-sandboxed; they run with the current Windows user's permissions.
