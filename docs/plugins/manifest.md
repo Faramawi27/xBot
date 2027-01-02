@@ -41,7 +41,7 @@ Each plugin is placed in its own directory under the configured plugins root and
 - `ui.panel`
 - `plugin.storage`
 
-These names describe requested capabilities, not granted access. The WPF Plugins page requires explicit approval before exposing any capability to a plugin. The `ui.panel` capability currently supports only bounded, read-only panels; it does not expose arbitrary XAML, HTML, script execution, or interactive host controls. No network, filesystem-wide, process-memory, or game-command capability is defined by this initial contract.
+These names describe requested capabilities, not granted access. The WPF Plugins page requires explicit approval before exposing any capability to a plugin. The `ui.panel` capability supports bounded declarative panels with text items and up to 10 action buttons. Button clicks are sent back to the owning worker as `plugin.ui.action` events. It does not expose arbitrary XAML, HTML, script execution, or unrestricted host controls. No network, filesystem-wide, process-memory, or game-command capability is defined by this initial contract.
 
 ## Permission grant foundation
 
@@ -63,4 +63,4 @@ The application includes a thread-safe `PluginPermissionGrantStore` backed by th
 - Discovery does not import, start, or execute Python code.
 - The manifest validator does not provide a security sandbox. Python execution must later be hosted in a separately designed process boundary with explicit IPC and permission enforcement.
 
-The current implementation includes discovery, persistent grants, a WPF approval manager, supervised Python workers, bounded IPC, read-only character/skill capabilities, and a permission-gated declarative panel bridge. A panel definition contains a title, optional description, and up to 20 label/value items; its serialized payload is limited to 16 KiB. Panels are removed when their worker stops or exits. Interactive controls, OS-level sandboxing, and phBot compatibility remain future work.
+The current implementation includes discovery, persistent grants, a WPF approval manager, supervised Python workers, bounded IPC, read-only character/skill capabilities, and a permission-gated declarative panel bridge. A panel definition contains a title, optional description, up to 20 label/value items, and up to 10 action buttons; its serialized payload is limited to 16 KiB. Action IDs are bounded and validated. Clicks are delivered to the owning worker as `plugin.ui.action` IPC events. Panels are removed when their worker stops or exits. Richer input controls, OS-level sandboxing, and phBot compatibility remain future work.
