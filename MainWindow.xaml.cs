@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private readonly ClientManagerService _clientManagerService;
     private readonly GameClientSessionService _gameClientSessionService;
     private readonly VerifiedClientProcessSessionRegistry _verifiedClientSessions;
+    private readonly CharacterSessionLifecycleCoordinator _characterSessionLifecycleCoordinator;
     private readonly TrainingAreaService _trainingAreaService;
     private Guid? _editingTrainingAreaId;
     private readonly DispatcherTimer _sessionRefreshTimer;
@@ -43,6 +44,7 @@ public partial class MainWindow : Window
         ClientManagerService clientManagerService,
         GameClientSessionService gameClientSessionService,
         VerifiedClientProcessSessionRegistry verifiedClientSessions,
+        CharacterSessionLifecycleCoordinator characterSessionLifecycleCoordinator,
         TrainingAreaService trainingAreaService)
     {
         InitializeComponent();
@@ -54,6 +56,7 @@ public partial class MainWindow : Window
         _clientManagerService = clientManagerService;
         _gameClientSessionService = gameClientSessionService;
         _verifiedClientSessions = verifiedClientSessions;
+        _characterSessionLifecycleCoordinator = characterSessionLifecycleCoordinator;
         _trainingAreaService = trainingAreaService;
 
         _sessionRefreshTimer = new DispatcherTimer
