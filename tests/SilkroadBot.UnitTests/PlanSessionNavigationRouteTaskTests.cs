@@ -1,6 +1,5 @@
 using SilkroadBot.Application.Navigation;
 using SilkroadBot.Application.Tasks;
-using SilkroadBot.Application.Training;
 using SilkroadBot.Domain.Navigation;
 
 namespace SilkroadBot.UnitTests;
@@ -12,8 +11,7 @@ public sealed class PlanSessionNavigationRouteTaskTests
     {
         var telemetry = new CharacterWorldPositionStateStore();
         var session = Guid.NewGuid();
-        telemetry.Publish(session, new CharacterTrainingTelemetrySnapshot(
-            new CharacterTelemetry(true, 20, 9, 0), DateTimeOffset.UtcNow));
+        telemetry.Publish(session, new CharacterWorldPositionSnapshot(9, 0, null, null, DateTimeOffset.UtcNow));
         var planning = new SessionNavigationRoutePlanningService(telemetry);
         var store = new NavigationPlanStateStore();
         var graph = new NavigationGraph(
