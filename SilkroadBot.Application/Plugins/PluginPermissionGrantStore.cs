@@ -1,14 +1,29 @@
 namespace SilkroadBot.Application.Plugins;
 
 /// <summary>
-/// Holds user-approved plugin capabilities for the current application session.
-/// Discovery and manifest requests never add grants automatically.
+/// Holds explicitly approved plugin capabilities and persists changes through the configured store.
 /// </summary>
 public sealed class PluginPermissionGrantStore
 {
     private readonly object _sync = new();
-    private readonly Dictionary<string, HashSet<PluginPermission>> _grants =
+    private readonly IPluginPermissionGrantPersistence? _persistence;
+    private Dictionary<string, HashSet<PluginPermission>> _grants =
         new(StringComparer.Ordinal);
+
+    public PluginPermissionGrantStore(IPluginPermissionGrantPersistence? persistence = null)
+    {
+        _persistence = persistence;
+        if (persistence is null)
+            return;
+
+        foreach (var (pluginId, permissions) in persistence.Load())
+        {
+            ValidatePluginId(pluginId);
+            var valid = permissions.Where(Enum.IsDefined).ToHashSet();
+            if (valid.Count > 0)
+                _grants.Add(pluginId, valid);
+        }
+    }
 
     public bool IsGranted(string pluginId, PluginPermission permission)
     {
@@ -24,7 +39,6 @@ public sealed class PluginPermissionGrantStore
         {
             if (!_grants.TryGetValue(pluginId, out var permissions))
                 return Array.Empty<PluginPermission>();
-
             return Array.AsReadOnly(permissions.Order().ToArray());
         }
     }
@@ -35,13 +49,16 @@ public sealed class PluginPermissionGrantStore
         Validate(pluginId, permission);
         lock (_sync)
         {
-            if (!_grants.TryGetValue(pluginId, out var permissions))
-            {
-                permissions = [];
-                _grants.Add(pluginId, permissions);
-            }
+            if (_grants.TryGetValue(pluginId, out var current) && current.Contains(permission))
+                return false;
 
-            return permissions.Add(permission);
+            var next = CloneGrants();
+            if (!next.TryGetValue(pluginId, out var permissions))
+                next.Add(pluginId, permissions = []);
+            permissions.Add(permission);
+            Persist(next);
+            _grants = next;
+            return true;
         }
     }
 
@@ -51,12 +68,15 @@ public sealed class PluginPermissionGrantStore
         Validate(pluginId, permission);
         lock (_sync)
         {
-            if (!_grants.TryGetValue(pluginId, out var permissions) || !permissions.Remove(permission))
+            if (!_grants.TryGetValue(pluginId, out var current) || !current.Contains(permission))
                 return false;
 
-            if (permissions.Count == 0)
-                _grants.Remove(pluginId);
-
+            var next = CloneGrants();
+            next[pluginId].Remove(permission);
+            if (next[pluginId].Count == 0)
+                next.Remove(pluginId);
+            Persist(next);
+            _grants = next;
             return true;
         }
     }
@@ -66,7 +86,32 @@ public sealed class PluginPermissionGrantStore
     {
         ValidatePluginId(pluginId);
         lock (_sync)
-            return _grants.Remove(pluginId);
+        {
+            if (!_grants.ContainsKey(pluginId))
+                return false;
+            var next = CloneGrants();
+            next.Remove(pluginId);
+            Persist(next);
+            _grants = next;
+            return true;
+        }
+    }
+
+    private Dictionary<string, HashSet<PluginPermission>> CloneGrants() =>
+        _grants.ToDictionary(
+            pair => pair.Key,
+            pair => new HashSet<PluginPermission>(pair.Value),
+            StringComparer.Ordinal);
+
+    private void Persist(Dictionary<string, HashSet<PluginPermission>> grants)
+    {
+        if (_persistence is null)
+            return;
+        var snapshot = grants.ToDictionary(
+            pair => pair.Key,
+            pair => (IReadOnlyList<PluginPermission>)Array.AsReadOnly(pair.Value.Order().ToArray()),
+            StringComparer.Ordinal);
+        _persistence.Save(snapshot);
     }
 
     private static void Validate(string pluginId, PluginPermission permission)
